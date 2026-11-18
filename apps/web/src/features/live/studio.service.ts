@@ -18,7 +18,7 @@ async function revalidateStudioAccess(context: LiveContext, sessionId: string) {
   return liveSession(fresh, sessionId);
 }
 
-export async function executeStudio(context: LiveContext, sessionId: string, operation: z.infer<typeof studioOperationSchema>, participation = false) {
+export async function executeStudio(context: LiveContext, sessionId: string, operation: z.infer<typeof studioOperationSchema>, participation = false, rooms = false) {
   if(operation.type==='recordings')return recordingOperation(context,sessionId,operation.operation);
   const { session, canManage } = await liveSession(context, sessionId);
   const user = checked(await context.db.from('users').select('display_name,first_name').eq('id', context.userId).single());
@@ -72,7 +72,7 @@ export async function executeStudio(context: LiveContext, sessionId: string, ope
     next = latest ? studioStateSchema.parse(latest.state) : emptyStudioState();
   }
   const now = new Date().toISOString();
-  const visible = projectStudioState(next, actor, now);
+  const visible = projectStudioState(next, actor, now, rooms);
   const paths = [...new Set([...visible.materials.map((item) => item.asset_path), ...visible.scenes.flatMap((scene) => scene.asset_path ? [scene.asset_path] : [])])];
   const asset_urls: Record<string, string> = {};
   if (paths.length) {
@@ -82,5 +82,5 @@ export async function executeStudio(context: LiveContext, sessionId: string, ope
   // Revalidar membresía tras llamadas al proveedor antes de entregar contenido.
   const finalAccess = await revalidateStudioAccess(context, sessionId);
   if (finalAccess.canManage !== canManage) throw new LiveError(403, 'Los permisos de la sesión cambiaron');
-  return projectStudioResponse(studioResponseSchema.parse({ snapshot: { session_id: sessionId, user_id: actor.id, can_manage: actor.canManage, title: session.title, server_time: now, state: visible, asset_urls } }), participation);
+  return projectStudioResponse(studioResponseSchema.parse({ snapshot: { session_id: sessionId, user_id: actor.id, can_manage: actor.canManage, title: session.title, server_time: now, state: visible, asset_urls } }), participation, rooms);
 }

@@ -10,6 +10,14 @@ La ruta [live-engine-preparation](../../apps/web/src/app/api/internal/jobs/live-
 
 Las solicitudes y la preparación completa se limitan a 32 KiB. El aula admite doce láminas, veinte prácticas y los límites de texto del contrato. Engine rechaza un exceso con diagnóstico, sin truncar ni enviar una preparación parcial. La primera entrega transporta láminas y consignas; guía, respuestas, notas y criterios permanecen en Engine. No se crean quizzes con respuestas inferidas ni archivos ficticios.
 
+La ampliación de salas del 18 de noviembre permite `collaboration` opcional en cada
+práctica: modalidad `individual`, o modalidad `teams` con `team_size` entre 2 y 50.
+Se conserva el manifiesto versión 1 y se admiten prácticas anteriores sin este
+campo. Architect propone el tamaño y el instructor ajusta el reparto efectivo al
+abrir salas; esa operación no modifica el manifiesto. El receptor está preparado;
+el productor Architect todavía no envía estos metadatos. Contrato y compatibilidad
+de clientes en [estudio síncrono](live-studio-runtime.md#salas-por-actividad).
+
 La entrega reemplaza la preparación académica previa y exige sesión programada sin respuestas ni entregas. Conserva UUID determinista por payload y CAS del estudio. El SQL vuelve a comprobar la ventana de preparación y rechaza una revisión anterior del mismo artefacto/sesión, incluso si la clase inicia durante HTTP. Repetir el mismo comando no repite la escritura.
 
 La migración SOFIA [20261103120000](../../supabase/migrations/20261103120000_live_studio_participation.sql) requiere la migración del estudio. Es aditiva y reejecutable; conserva el commit previo privado como núcleo y mantiene denegado el acceso público a ambas funciones. Agrega validación de reacciones, espera de mensajes, fechas de base de datos y guardas de entrega. Una escritura legacy mantiene su JSON anterior; una vez ampliado el estado, se rechaza degradarlo. No mantener backends de ambas generaciones después de activar el formato nuevo.
