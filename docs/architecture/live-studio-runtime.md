@@ -1,6 +1,6 @@
 # Backend del estudio síncrono
 
-Estado: implementación local, pendiente de despliegue. Actualizado: 2026-10-12.
+Estado: implementación local, pendiente de despliegue. Actualizado: 2026-11-18.
 
 La migración `supabase/migrations/20261012193000_live_studio_runtime.sql` depende del aula colaborativa. `POST /api/auth/live/studio` verifica bearer Hub, organización y acceso de curso. El contrato y reducer en `apps/web/src/features/live/live-studio*.ts` son la fuente para la copia generada en Hub.
 
@@ -19,3 +19,29 @@ Rollback: retirar endpoint o volver al cliente anterior, preservando tablas y bu
 ## Preparación y participación coordinadas
 
 La continuación del 3 de noviembre de 2026 añade reacciones y cadencia transaccionales, negociación de respuesta legacy y entrega firmada de preparación desde Engine. El contrato, autorización, límites y migración están en [preparación de sesiones](live-engine-preparation.md). La firma del servidor no sustituye membresía, permiso docente ni comprobación de curso en Learning.
+
+## Salas por actividad
+
+La ampliación local del 18 de noviembre agrega `open_rooms`, `assign_room` y
+`rename_room`, exclusivos de instructor. `room_activity` conserva el ID de práctica,
+el modo y valor efectivos y la fecha de apertura. El cierre elimina asignaciones y
+devuelve presencias al principal, conservando entregas y prácticas. La operación de
+apertura excluye instructores, bloqueos y leases vencidos; la reasignación mantiene
+un solo destino por participante. No se modifica una práctica vinculada mientras
+sus salas sigan abiertas. No requiere nuevas tablas, políticas ni migraciones:
+usa el commit administrativo, CAS y deduplicación existentes.
+
+Hub negocia `X-Soflia-Studio-Rooms: 1`; solo entonces Learning anuncia
+`rooms_version: 1`, conserva `room_activity` y los metadatos `collaboration`, y
+proyecta los integrantes de los equipos asignados al actor. La proyección anterior
+continúa retirando IDs ajenos y todos los campos nuevos. La negociación de salas
+y la de participación son independientes. Las pruebas están en
+[studio-rooms.test.ts](../../apps/web/src/features/live/__tests__/studio-rooms.test.ts)
+y [la ruta HTTP](../../apps/web/src/features/live/__tests__/studio-participation-route.test.ts).
+
+Publicar Learning antes de Hub. La recepción de la propuesta de Architect está
+preparada; la autoría del productor todavía debe adoptar el campo opcional.
+Un rollback a servidor strict anterior exige conservar el lector ampliado o retirar
+antes los campos nuevos del estado persistido. El cambio se preparó en worktrees
+`codex/develop-session-rooms` de ambos repositorios; no se desplegó ni se ejecutaron
+operaciones contra sesiones reales.
