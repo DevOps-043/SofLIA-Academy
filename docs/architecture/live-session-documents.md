@@ -1,6 +1,6 @@
 # Documentos de sesión de Architect a Hub
 
-Estado de la segunda entrega del 17 de noviembre de 2026. Implementación local pendiente de publicación y piloto.
+Segunda entrega del 17 de noviembre de 2026. Implementación de Academy con pruebas locales; pendiente de verificar despliegue y piloto coordinado. Ver [reporte de integración y dependencias](../reports/2026-11-24-academy-main-validation.md), actualizado el 25 de noviembre.
 
 Los materiales incorporan instrumentos de evaluación, contingencias, plantilla vacía de registro y aplicabilidad de ayudas de trabajo, refuerzo posterior y recuperación por ausencia. El paquete consolida 14 documentos. Parte de ellos deriva del contenido aprobado para conservar objetivos, tiempos, consignas, notas y referencias.
 

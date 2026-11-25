@@ -15,7 +15,7 @@ describe('negociación HTTP del estudio',()=>{
     vi.mocked(verifiedHubUser).mockResolvedValue(id);vi.mocked(hubActorContext).mockResolvedValue({userId:id} as never);vi.mocked(executeStudio).mockResolvedValue({} as never);
     const request=new NextRequest('https://learning.example/api/auth/live/studio',{method:'POST',headers:{'Content-Type':'application/json',...(header?{'X-Soflia-Studio-Participation':header}:{})},body:JSON.stringify({organization_slug:'empresa',session_id:id,operation:{type:'snapshot'}})});
     expect((await POST(request)).status).toBe(200);
-    expect(executeStudio).toHaveBeenCalledWith({userId:id},id,{type:'snapshot'},enabled);
+    expect(executeStudio).toHaveBeenCalledWith({userId:id},id,{type:'snapshot'},enabled,0,0);
   });
   it('rechaza identidad no autenticada antes de leer el contexto o ejecutar',async()=>{
     vi.mocked(verifiedHubUser).mockRejectedValue(new LiveError(401,'Sin sesión'));

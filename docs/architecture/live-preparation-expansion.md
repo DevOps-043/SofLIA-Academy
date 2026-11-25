@@ -1,6 +1,6 @@
 # Ampliación de preparación para Hub
 
-Estado: primera entrega implementada localmente, pendiente de publicación y piloto.
+Estado: implementación de Academy con pruebas locales; pendiente de verificar despliegue y piloto coordinado. Actualización: 25 de noviembre de 2026.
 
 Academy conserva autoridad de organización, curso, instructor y sesión. Architect envía el manifiesto firmado y Hub consulta el estudio con bearer. Las lecciones asíncronas se toman en Academy y el vivo en Hub.
 

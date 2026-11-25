@@ -1,8 +1,8 @@
 # Preparación de sesiones desde Engine
 
-Estado: implementación local coordinada, pendiente de despliegue y piloto. Fecha: 2026-11-03.
+Estado: implementación de Academy con pruebas locales, pendiente de verificar despliegue y piloto coordinado. Actualización: 25 de noviembre de 2026.
 
-Engine permite a un revisor de la organización activa consultar sus sesiones de Learning y entregar una preparación aprobada. Learning vuelve a comprobar membresía, permiso docente, organización, curso y estado programado. La primera versión entregaba láminas y prácticas públicas. La ampliación local del 17 de noviembre incorpora bloques, criterios de conducción y notas del ponente, que Academy conserva en el estado privado y excluye de las respuestas de participantes.
+Engine permite a un revisor de la organización activa consultar sus sesiones de Learning y entregar una preparación aprobada. Learning vuelve a comprobar membresía, permiso docente, organización, curso y estado programado. La primera versión entregaba láminas y prácticas públicas. La ampliación del 17 de noviembre incorpora bloques, criterios de conducción y notas del ponente, que Academy conserva en el estado privado y excluye de las respuestas de participantes.
 
 El contrato canónico está en [engine-preparation.contract.ts](../../apps/web/src/features/live/engine-preparation.contract.ts). Hub y Engine mantienen copias verificables mediante sus sincronizadores. La sesión de autoría y la sesión de impartición son identidades diferentes; cada entrega conserva artefacto, sesión de autoría y revisión.
 
