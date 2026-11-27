@@ -8,8 +8,10 @@ import type {
 import { buildPreviewActivity } from './preview-activity'
 import { normalizeQuizData } from './quiz'
 import { extractVideoInfo } from './video'
+import { assertLegacyCourseImportCompatible } from './contracts/hybrid-publication-route'
 
 export function buildCoursePreviewFromPayload(staging: StagingCoursePreview) {
+  if (staging.payload) assertLegacyCourseImportCompatible(staging.payload)
   const payload: Partial<CourseEnginePayload> = staging.payload ?? {}
   const courseData: Partial<CourseEngineCourseData> = payload.course ?? {}
   const modules: CourseEngineModule[] = payload.modules ?? []

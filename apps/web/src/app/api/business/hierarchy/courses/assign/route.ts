@@ -6,6 +6,7 @@ import { apiError } from '@/lib/api/errors'
 import { withZodBody } from '@/lib/api/with-validation'
 import { requireBusiness } from '@/lib/auth/requireBusiness'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { businessCourseScope } from '@/features/business-panel/services/business-course-scope'
 import { logger } from '@/lib/utils/logger'
 
 import { assignCoursesSchema, type AssignCoursesBody } from '../../_schemas'
@@ -158,16 +159,21 @@ async function handlePost(_request: NextRequest, body: AssignCoursesBody) {
       )
     }
 
-    const { data: coursesData } = await supabase
+    const { data: coursesData, error: coursesError } = await supabase
       .from('courses')
       .select('id, title')
       .in('id', course_ids)
+      .or(businessCourseScope(organizationId))
+    if (coursesError) throw coursesError
     const courseTitleMap = new Map(
       (coursesData || []).map((c: { id: string; title: string }) => [
         c.id,
         c.title,
       ]),
     )
+    if (course_ids.some(id => !courseTitleMap.has(id))) {
+      return apiError('COURSE_NOT_FOUND', 'Al menos un curso no está disponible para esta organización', 404)
+    }
 
     const results = []
     const nowISO = new Date().toISOString()

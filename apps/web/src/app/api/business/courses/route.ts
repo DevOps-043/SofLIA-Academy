@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireBusinessCourseCatalog } from '@/features/business-panel/services/business-course-catalog-auth.server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { businessCourseScope } from '@/features/business-panel/services/business-course-scope'
 import { getCourseEnrollmentCounts } from '@/features/courses/services/course-enrollment-counts.server.service'
 import { logger } from '@/lib/utils/logger'
 
@@ -34,6 +35,7 @@ export async function GET() {
         updated_at
       `)
       .eq('is_active', true)
+      .or(businessCourseScope(auth.organizationId))
       .or('approval_status.eq.approved,approval_status.is.null')
       .order('created_at', { ascending: false })
 
@@ -47,7 +49,8 @@ export async function GET() {
     }
 
     // Obtener información de instructores
-    const instructorIds = [...new Set(courses?.map(c => c.instructor_id).filter(Boolean) || [])]
+    const instructorIds = [...new Set((courses ?? []).map(course => course.instructor_id)
+      .filter((id): id is string => id !== null))]
     const instructorMap = new Map()
 
     if (instructorIds.length > 0) {

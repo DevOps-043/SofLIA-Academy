@@ -1,5 +1,6 @@
 import { logger as techDebtLogger } from '@/lib/utils/logger'
 import { NextResponse } from 'next/server'
+import { assertLegacyCourseImportCompatible } from '@/lib/course-import/contracts/hybrid-publication-route'
 
 import { validateCourseImportApiKey } from './course-import/api-key'
 import { upsertImportedCourse } from './course-import/course-upsert'
@@ -29,6 +30,13 @@ export async function POST(request: Request) {
         message: 'Pong: Connection Successful',
         timestamp: new Date().toISOString(),
       })
+    }
+
+    try {
+      assertLegacyCourseImportCompatible(bodyResult.body)
+    } catch (error) {
+      const code = error instanceof Error ? error.message : 'COURSE_IMPORT_INVALID_PAYLOAD'
+      return NextResponse.json({ error: code }, { status: 400 })
     }
 
     const validation = CourseImportPayloadSchema.safeParse(bodyResult.body)
@@ -70,6 +78,9 @@ export async function POST(request: Request) {
       )
     }
   } catch (error: unknown) {
+    if (error instanceof Error && error.message === 'COURSE_IMPORT_TARGET_MANAGED_BY_V2') {
+      return NextResponse.json({ error: error.message }, { status: 409 })
+    }
     techDebtLogger.error('[IMPORT API] Unexpected error:', error)
     return NextResponse.json(
       {

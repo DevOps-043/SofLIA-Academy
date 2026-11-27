@@ -1,0 +1,139 @@
+import 'server-only';
+import { createHash } from 'node:crypto';
+import { fileTypeFromBuffer } from 'file-type';
+import { dialogueActivityConfigSchema } from '@/features/courses/types/dialogue-runtime/dialogue-activity-config.schema';
+import { scanUploadForMalware } from '@/lib/upload/antimalware.server';
+import type { HybridPublicationAsset } from './contracts/hybrid-publication-preparation';
+import { createAdminSupabase } from './admin-client';
+import { HybridPublicationError, type HybridPublicationOperation } from './hybrid-publication-transport.server';
+
+const BUCKET = 'hybrid-publication-assets';
+type Admin = ReturnType<typeof createAdminSupabase>;
+type FileOperation = Exclude<HybridPublicationOperation, { type: 'receive' }>;
+type AssetStorage = ReturnType<Admin['storage']['from']>;
+
+const CONFLICTS = new Set([
+  'HYBRID_PUBLICATION_REVISION_CONFLICT', 'HYBRID_PUBLICATION_ID_CONFLICT',
+  'HYBRID_PUBLICATION_STALE', 'HYBRID_PUBLICATION_ASSET_CONFLICT',
+  'HYBRID_PUBLICATION_ASSET_NOT_RESERVED', 'HYBRID_PUBLICATION_ASSETS_PENDING',
+]);
+
+function databaseError(error: { message: string }): never {
+  if (CONFLICTS.has(error.message)) throw new HybridPublicationError(error.message, 409);
+  if (error.message === 'HYBRID_PUBLICATION_FORBIDDEN') throw new HybridPublicationError(error.message, 403);
+  if (error.message === 'HYBRID_PUBLICATION_ASSET_QUOTA') throw new HybridPublicationError(error.message, 413);
+  if (error.message === 'HYBRID_PUBLICATION_INVALID') throw new HybridPublicationError(error.message, 400);
+  throw new HybridPublicationError('HYBRID_PUBLICATION_UNAVAILABLE', 503);
+}
+
+async function stage(db: Admin, operation: FileOperation, phase: 'reserve' | 'inspect' | 'confirm') {
+  const { source, asset } = operation;
+  const { data, error } = await db.rpc('stage_hybrid_publication_asset', {
+    p_operation: phase,
+    p_actor: operation.actor_id,
+    p_source_organization: source.organization_id,
+    p_source_slug: source.organization_slug,
+    p_artifact: source.artifact_id,
+    p_publication: source.publication_id,
+    p_asset: asset.id,
+    p_mime: asset.mime,
+    p_bytes: asset.bytes,
+    p_sha256: asset.sha256,
+  });
+  if (error) databaseError(error);
+  if (data !== 'RESERVED' && data !== 'VERIFIED') {
+    throw new HybridPublicationError('HYBRID_PUBLICATION_UNAVAILABLE', 503);
+  }
+  return data;
+}
+
+async function checkedBytes(storage: AssetStorage, path: string, asset: HybridPublicationAsset) {
+  const { data: stream, error } = await storage.download(
+    path, {}, { cache: 'no-store', signal: AbortSignal.timeout(15_000) },
+  ).asStream();
+  if (error?.status === 404) throw new HybridPublicationError('HYBRID_PUBLICATION_ASSET_NOT_UPLOADED', 409);
+  if (error || !stream) throw new HybridPublicationError('HYBRID_PUBLICATION_UNAVAILABLE', 503);
+  const bytes = Buffer.alloc(asset.bytes);
+  const reader = stream.getReader();
+  let offset = 0;
+  try {
+    for (let part = await reader.read(); !part.done; part = await reader.read()) {
+      if (part.value.byteLength > bytes.length - offset) {
+        await reader.cancel().catch(() => undefined);
+        throw new HybridPublicationError('HYBRID_PUBLICATION_ASSET_MISMATCH', 422);
+      }
+      bytes.set(part.value, offset);
+      offset += part.value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  if (offset !== bytes.length || createHash('sha256').update(bytes).digest('hex') !== asset.sha256) {
+    throw new HybridPublicationError('HYBRID_PUBLICATION_ASSET_MISMATCH', 422);
+  }
+  return bytes;
+}
+
+async function verifyAsset(bytes: Buffer, asset: HybridPublicationAsset) {
+  const detected = await fileTypeFromBuffer(bytes).catch(() => undefined);
+  if (detected?.mime !== asset.mime) throw new HybridPublicationError('HYBRID_PUBLICATION_ASSET_MISMATCH', 422);
+  if (asset.mime.startsWith('application/')) {
+    const file = new File([new Uint8Array(bytes)], `${asset.id}.${detected.ext}`, { type: asset.mime });
+    const result = await scanUploadForMalware(file, { bucket: BUCKET, detectedMime: asset.mime });
+    if (result.status === 'infected') throw new HybridPublicationError('HYBRID_PUBLICATION_ASSET_REJECTED', 422);
+    if (result.status !== 'clean') throw new HybridPublicationError('HYBRID_PUBLICATION_ASSET_SCAN_UNAVAILABLE', 503);
+  }
+}
+
+export async function executeHybridPublicationOperation(operation: HybridPublicationOperation) {
+  const db = createAdminSupabase();
+  if (operation.type === 'receive') {
+    const { source, lessons } = operation.publication;
+    if (lessons.some(lesson => lesson.activities.some(activity =>
+      activity.type === 'ai_chat' && !dialogueActivityConfigSchema.safeParse(activity.configuration).success,
+    ))) {
+      throw new HybridPublicationError('HYBRID_PUBLICATION_INVALID_DIALOGUE', 400);
+    }
+    const { data, error } = await db.rpc('receive_hybrid_publication', {
+      p_actor: operation.actor_id,
+      p_source_organization: source.organization_id,
+      p_artifact: source.artifact_id,
+      p_revision: source.revision,
+      p_publication: source.publication_id,
+      p_payload: operation.publication,
+    });
+    if (error) databaseError(error);
+    if (data !== 'RECEIVED' && data !== 'APPROVED' && data !== 'REJECTED') {
+      throw new HybridPublicationError('HYBRID_PUBLICATION_UNAVAILABLE', 503);
+    }
+    return { publication_id: source.publication_id, revision: source.revision, status: data };
+  }
+
+  const { source, asset } = operation;
+  const status = await stage(db, operation, operation.type === 'reserve_asset' ? 'reserve' : 'inspect');
+  if (status === 'VERIFIED') return { asset_id: asset.id, status };
+  const storage = db.storage.from(BUCKET);
+  const key = `${source.organization_id}/${source.artifact_id}/${source.publication_id}/${asset.id}/${asset.sha256}`;
+  const incoming = `incoming/${key}`;
+  if (operation.type === 'reserve_asset') {
+    const { data, error } = await storage.createSignedUploadUrl(incoming, { upsert: false });
+    if (error || !data?.signedUrl) throw new HybridPublicationError('HYBRID_PUBLICATION_UNAVAILABLE', 503);
+    return { asset_id: asset.id, status, upload_url: data.signedUrl };
+  }
+
+  const bytes = await checkedBytes(storage, incoming, asset);
+  await verifyAsset(bytes, asset);
+  const verified = `verified/${key}`;
+  const { error } = await storage.upload(verified, bytes, { contentType: asset.mime, cacheControl: '0', upsert: false });
+  if (error) {
+    // La respuesta puede perderse después de una escritura efectiva. Solo se
+    // registra custodia si la copia final ya existe y coincide byte a byte.
+    try {
+      await checkedBytes(storage, verified, asset);
+    } catch {
+      throw new HybridPublicationError('HYBRID_PUBLICATION_UNAVAILABLE', 503);
+    }
+  }
+  await stage(db, operation, 'confirm');
+  return { asset_id: asset.id, status: 'VERIFIED' as const };
+}

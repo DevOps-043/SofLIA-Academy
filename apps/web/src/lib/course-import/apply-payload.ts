@@ -7,6 +7,7 @@ import {
 } from './apply-payload-details'
 import type { CourseEngineLesson, CourseEnginePayload } from './types'
 import { extractVideoInfo } from './video'
+import { assertLegacyCourseImportCompatible } from './contracts/hybrid-publication-route'
 
 type AdminSupabaseClient = ReturnType<typeof createAdminSupabase>
 
@@ -16,6 +17,7 @@ export async function applyPayloadToCourse(
   instructorId: string,
   payload: CourseEnginePayload,
 ): Promise<void> {
+  assertLegacyCourseImportCompatible(payload)
   const validModuleIds: string[] = []
   const validLessonIds: string[] = []
 

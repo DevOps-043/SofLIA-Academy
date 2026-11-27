@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireBusinessCourseCatalog } from '@/features/business-panel/services/business-course-catalog-auth.server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { businessCourseScope } from '@/features/business-panel/services/business-course-scope'
 import { getCourseEnrollmentCounts } from '@/features/courses/services/course-enrollment-counts.server.service'
 import { logger } from '@/lib/utils/logger'
 
@@ -63,6 +64,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         )
       `)
       .eq('is_active', true)
+      .or(businessCourseScope(auth.organizationId))
       .or('approval_status.eq.approved,approval_status.is.null')
       .order('created_at', { ascending: false })
 

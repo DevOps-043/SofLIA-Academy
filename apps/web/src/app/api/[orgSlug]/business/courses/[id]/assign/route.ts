@@ -3,6 +3,7 @@ import { requireBusiness } from '@/lib/auth/requireBusiness'
 import { apiError } from '@/lib/api/errors'
 import { withZodBody } from '@/lib/api/with-validation'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { businessCourseScope } from '@/features/business-panel/services/business-course-scope'
 import { logger } from '@/lib/utils/logger'
 import { SubscriptionService } from '@/features/business-panel/services/subscription.service'
 import { SessionService } from '@/features/auth/services/session.service'
@@ -146,6 +147,7 @@ async function handlePost(
       .from('courses')
       .select('id, title')
       .eq('id', courseId)
+      .or(businessCourseScope(organizationId))
       .eq('is_active', true)
       .eq('approval_status', 'approved')
       .single()

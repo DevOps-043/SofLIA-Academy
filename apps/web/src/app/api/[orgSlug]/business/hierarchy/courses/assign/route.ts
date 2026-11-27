@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireBusiness } from '@/lib/auth/requireBusiness'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { businessCourseScope } from '@/features/business-panel/services/business-course-scope'
 import { logger } from '@/lib/utils/logger'
 import { SubscriptionService } from '@/features/business-panel/services/subscription.service'
 import { apiError } from '@/lib/api/errors'
@@ -133,16 +134,21 @@ async function handlePost(
     }
 
     // Batch fetch course titles instead of N+1 loop
-    const { data: coursesData } = await supabase
+    const { data: coursesData, error: coursesError } = await supabase
       .from('courses')
       .select('id, title')
       .in('id', course_ids)
+      .or(businessCourseScope(organizationId))
+    if (coursesError) throw coursesError
     const courseTitleMap = new Map(
       (coursesData || []).map((c: { id: string; title: string }) => [
         c.id,
         c.title,
       ]),
     )
+    if (course_ids.some(id => !courseTitleMap.has(id))) {
+      return apiError('COURSE_NOT_FOUND', 'Al menos un curso no está disponible para esta organización', 404)
+    }
 
     const results = await Promise.all(
       course_ids.map(async (courseId: string) => {
