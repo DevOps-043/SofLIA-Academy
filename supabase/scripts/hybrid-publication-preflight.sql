@@ -52,6 +52,7 @@ with expected(signature) as (
     ('public.receive_hybrid_publication(uuid,uuid,uuid,bigint,uuid,jsonb)'),
     ('public.stage_hybrid_publication_asset(text,uuid,uuid,text,uuid,uuid,uuid,text,integer,text)'),
     ('public.hybrid_publication_capabilities(uuid,uuid,text,text)'),
+    ('public.hybrid_publication_large_video_limit()'),
     ('public.read_hybrid_publication_status(uuid,uuid,uuid,bigint,uuid)'),
     ('public.list_hybrid_publication_reviews(uuid,uuid)'),
     ('public.finalize_hybrid_video_session(uuid,jsonb,text,text,text,uuid,uuid,jsonb,text[])'),

@@ -131,6 +131,14 @@ esquema parcial o permisos de ejecución de navegador, el anuncio devuelve
 [`hybrid-publication-preflight.sql`](../../supabase/scripts/hybrid-publication-preflight.sql)
 antes de habilitar el emisor.
 
+La [migración de videos grandes](../../supabase/migrations/20261128150000_hybrid_publication_large_videos.sql)
+amplía a 256 MiB el límite de los videos asíncronos y a 1 GiB la cuota por
+publicación. El bucket sigue siendo privado. Los adjuntos y el aula conservan
+25 MiB por archivo. Courseforge carga el original por partes firmadas en Storage.
+Academy verifica el contenido en flujo, copia desde cuarentena y solo después
+registra la custodia. Antes de habilitar el envío, comprobar el límite global
+de Storage y una transferencia real en el entorno autorizado.
+
 El [RPC de estado](../../supabase/migrations/20261128122000_read_hybrid_publication_status.sql)
 se instala después del receptor y aprobación. Autoriza el tenant y el revisor
 antes de consultar el UUID, artefacto y revisión exactos. Devuelve 404 con
