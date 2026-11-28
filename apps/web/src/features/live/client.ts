@@ -29,9 +29,3 @@ export const liveDate = (value: string) =>
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
-export const statusLabel = {
-  scheduled: "Próximamente",
-  live: "En vivo",
-  ended: "Finalizada",
-  cancelled: "Cancelada",
-};

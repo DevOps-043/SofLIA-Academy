@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useState } from "react";
 import useSWR,{mutate as revalidate} from "swr";
 import { ArrowLeft, ArrowUpRight, CalendarDays } from "lucide-react";
-import { liveDate, liveFetch, statusLabel } from "./client";
+import { liveDate, liveFetch } from "./client";
+import { sessionStatusLabel } from "./session-presentation";
 import { LiveTheme } from "./LiveTheme";
 import type { LiveSession } from "./types";
 import styles from "./Live.module.css";
@@ -64,7 +65,7 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
     {notice && <p role="status" className={styles.notice}>{notice}</p>}
     {!data && !error && <p>Cargando sesión…</p>}
     {session && <section className={styles.panel}>
-      <span className={styles.badge}>{session.session_type === "webinar" ? "Webinar" : "Reunión"} · {statusLabel[session.status]}</span>
+      <span className={styles.badge}>{session.session_type === "webinar" ? "Webinar" : "Reunión"} · {sessionStatusLabel(session)}</span>
       <p style={{ marginTop: 18 }}>{session.description}</p>
       <p className={styles.muted}><CalendarDays size={14} /> {liveDate(session.starts_at)} · {session.duration_minutes} min</p>
       {!closed ? <>

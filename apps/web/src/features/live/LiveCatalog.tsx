@@ -9,7 +9,8 @@ import {
   GraduationCap,
   ArrowLeft,
 } from "lucide-react";
-import { liveFetch, liveDate, statusLabel } from "./client";
+import { liveFetch, liveDate } from "./client";
+import { isSessionInPast, sessionStatusLabel } from "./session-presentation";
 import type { LiveCatalog as Catalog, LiveSession } from "./types";
 import { LiveTheme } from "./LiveTheme";
 import styles from "./Live.module.css";
@@ -31,7 +32,7 @@ export function SessionCard({
         className={`${styles.badge} ${session.status === "live" ? styles.live : ""}`}
       >
         <Radio size={12} />
-        {statusLabel[session.status]}
+        {sessionStatusLabel(session)}
       </span>
       <h3>{session.title}</h3>
       <p className={styles.muted}>{session.description}</p>
@@ -65,7 +66,7 @@ export function LiveSessionsWidget({ orgSlug }: { orgSlug: string }) {
   );
   const sessions =
     data?.sessions
-      .filter((s) => ["scheduled", "live"].includes(s.status))
+      .filter((s) => !isSessionInPast(s))
       .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
       .slice(0, 3) || [];
   return (
@@ -117,8 +118,8 @@ export function LiveCatalogPage({ orgSlug }: { orgSlug: string }) {
   const sessions = (data?.sessions || [])
     .filter((s) =>
       tab === "upcoming"
-        ? ["live", "scheduled"].includes(s.status)
-        : ["ended", "cancelled"].includes(s.status),
+        ? !isSessionInPast(s)
+        : isSessionInPast(s),
     )
     .sort((a, b) =>
       tab === "upcoming"

@@ -8,6 +8,12 @@ El cambio `migrate-zoom-video-sdk` del Hub añade Video SDK 2.6.0. Learning mant
 
 ## Preparación
 
+La agenda separa el estado persistido de la fecha prevista: una sesión `scheduled`
+cuyo inicio más duración ya venció aparece en Historial con «Sin cierre registrado».
+Durante el horario previsto muestra «Horario en curso · sin iniciar». Esto no inicia
+ni finaliza el aula, ni cambia asistencia, permisos o grabaciones. Las sesiones `live`
+permanecen vigentes aunque excedan su duración; Learning requiere un cierre explícito.
+
 1. En Learning principal se aplicó con aprobación `supabase/migrations/20261019120000_live_video_sdk.sql` con versión remota 20261103184110; participación tiene versión 20261103184120. Consultar el [reporte de ejecución](reports/live-activation-2026-11-03/execution.md). En otros entornos, revisar y aplicar después de las migraciones del estudio y grabaciones. Es aditiva e idempotente; crea credenciales privadas con RLS y una función accesible exclusivamente por service_role. Revisar el historial remoto antes de usar db push, porque sus versiones difieren de los prefijos locales.
 2. Habilitar Video SDK y grabación cloud en Zoom Build Platform. Configurar en el servidor `ZOOM_VIDEO_SDK_KEY`, `ZOOM_VIDEO_SDK_SECRET` y `ZOOM_VIDEO_ACCOUNT_ID`. Para REST, configurar `ZOOM_VIDEO_API_KEY` si la cuenta admite claves S2S en los endpoints usados. Si requiere JWT, configurar `ZOOM_VIDEO_API_JWT_ISSUER` y `ZOOM_VIDEO_API_JWT_SECRET` con el par de **API credentials** de Platform Studio. El par tiene prioridad y firma JWT de 15 minutos. El importador solicita a Zoom un token temporal distinto para descargar cada grabación. Las claves SDK firman exclusivamente el ingreso. No usar prefijos públicos ni distribuir credenciales administrativas al Hub.
 
