@@ -54,6 +54,7 @@ function assetStream(bytes: Buffer) {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv('COURSEFORGE_API_KEY', secret);
+  vi.stubEnv('ACADEMY_HYBRID_PUBLICATION_ENABLED', 'true');
   backend.from.mockReturnValue(backend);
   backend.download.mockImplementation(() => assetStream(sample));
   backend.upload.mockResolvedValue({ error: null });
@@ -67,6 +68,33 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe('recepción interna de publicación híbrida', () => {
+  it('detiene reservas y recepciones al pausar Academy y conserva la reconciliación', async () => {
+    vi.stubEnv('ACADEMY_HYBRID_PUBLICATION_ENABLED', 'false');
+    expect((await post({ type: 'reserve_asset', ...operation })).status).toBe(503);
+    expect((await post({ type: 'receive', actor_id: actor, publication: fixture })).status).toBe(503);
+    expect(backend.rpc).not.toHaveBeenCalled();
+    expect(backend.from).not.toHaveBeenCalled();
+    backend.rpc.mockResolvedValueOnce({ data: 'RECEIVED', error: null });
+    expect((await post({ type: 'status', actor_id: actor, source: fixture.source })).status).toBe(200);
+  });
+  it('negocia capacidad firmada con el docente autorizado y sin tocar Storage', async () => {
+    const instructor = fixture.course.instructor_id;
+    const body = {
+      type: 'capabilities', actor_id: actor, organization_id: fixture.source.organization_id,
+      organization_slug: fixture.source.organization_slug, instructor_email: 'Docente@example.test',
+    };
+    backend.rpc.mockResolvedValueOnce({ data: instructor, error: null });
+    const response = await post(body);
+    expect(await response.json()).toEqual({ version: '2.0', instructor_id: instructor });
+    expect(backend.rpc).toHaveBeenCalledWith('hybrid_publication_capabilities', {
+      p_actor: actor, p_source_organization: fixture.source.organization_id,
+      p_source_slug: fixture.source.organization_slug, p_instructor_email: 'docente@example.test',
+    });
+    expect(backend.from).not.toHaveBeenCalled();
+    backend.rpc.mockResolvedValueOnce({ error: { message: 'HYBRID_PUBLICATION_INSTRUCTOR_FORBIDDEN' } });
+    expect((await post(body)).status).toBe(409);
+  });
+
   it('verifica los bytes exactos de la firma y deniega replays fuera de ventana', async () => {
     const body = JSON.stringify({ type: 'reserve_asset', ...operation });
     expect((await POST(request(body + ' ', body))).status).toBe(401);

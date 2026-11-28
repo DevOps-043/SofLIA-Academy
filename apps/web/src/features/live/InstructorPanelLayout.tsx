@@ -38,15 +38,17 @@ function InstructorNavigation({
   activeSection,
   onNavigate,
   collapsed = false,
+  showHybrid = false,
 }: {
   orgSlug: string;
   activeSection: string;
   onNavigate?: () => void;
   collapsed?: boolean;
+  showHybrid?: boolean;
 }) {
   return (
     <nav className={styles.navigation} aria-label="Panel del instructor">
-      {instructorSections.map(({ id, label, icon: Icon }) => (
+      {[...instructorSections, ...(showHybrid ? [{ id: "hybrid", label: "Talleres híbridos", icon: Radio }] : [])].map(({ id, label, icon: Icon }) => (
         <Link
           key={id}
           className={styles.navLink}
@@ -88,9 +90,11 @@ function InstructorNavigation({
 export function InstructorPanelLayout({
   children,
   orgSlug,
+  showHybrid = false,
 }: {
   children: ReactNode;
   orgSlug: string;
+  showHybrid?: boolean;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -107,7 +111,7 @@ export function InstructorPanelLayout({
     return () => desktop.removeEventListener("change", closeOnDesktop);
   }, [menuOpen]);
 
-  const navigation = { orgSlug, activeSection };
+  const navigation = { orgSlug, activeSection, showHybrid };
   const CollapseIcon = collapsed ? ChevronRight : ChevronLeft;
 
   return (

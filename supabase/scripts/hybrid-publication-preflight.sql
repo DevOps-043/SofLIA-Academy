@@ -1,4 +1,4 @@
--- SOFIA Academy. Diagnóstico de esquema solamente, sin leer filas de negocio.
+-- SofLIA Academy. Diagnóstico de esquema y configuración de buckets, sin leer objetos ni filas de negocio.
 -- Ejecutar en una instancia autorizada para reconciliar el esquema real.
 with relevant_tables(name) as (
   values ('organizations'), ('organization_users'), ('organization_instructors'),
@@ -10,7 +10,9 @@ with relevant_tables(name) as (
     ('live_sessions'), ('live_activity_responses'),
     ('hybrid_publication_organizations'), ('hybrid_publication_artifacts'),
     ('hybrid_publication_revisions'), ('hybrid_publication_decisions'),
-    ('hybrid_publication_assets')
+    ('hybrid_publication_assets'), ('hybrid_publication_live_sessions'),
+    ('live_scheduling_requests'), ('live_video_credentials'),
+    ('live_studio_state'), ('live_studio_revisions'), ('live_studio_assets')
 ), actual as (
   select name, to_regclass(format('public.%I', name)) as relation
   from relevant_tables
@@ -44,3 +46,27 @@ select name, relation is not null as present,
   ) as policies
 from actual
 order by name;
+
+with expected(signature) as (
+  values ('public.decide_hybrid_publication(uuid,uuid,uuid,text)'),
+    ('public.receive_hybrid_publication(uuid,uuid,uuid,bigint,uuid,jsonb)'),
+    ('public.stage_hybrid_publication_asset(text,uuid,uuid,text,uuid,uuid,uuid,text,integer,text)'),
+    ('public.hybrid_publication_capabilities(uuid,uuid,text,text)'),
+    ('public.read_hybrid_publication_status(uuid,uuid,uuid,bigint,uuid)'),
+    ('public.list_hybrid_publication_reviews(uuid,uuid)'),
+    ('public.finalize_hybrid_video_session(uuid,jsonb,text,text,text,uuid,uuid,jsonb,text[])'),
+    ('public.activate_hybrid_publication(uuid,uuid,uuid)'),
+    ('public.resolve_hybrid_course_media(uuid,uuid,uuid)')
+), declared as (
+  select signature, to_regprocedure(signature) as routine from expected
+)
+select signature, routine is not null as present,
+  has_function_privilege('service_role', routine, 'EXECUTE') as service_can_execute,
+  has_function_privilege('anon', routine, 'EXECUTE') as anon_can_execute,
+  has_function_privilege('authenticated', routine, 'EXECUTE') as authenticated_can_execute
+from declared order by signature;
+
+select id, public, file_size_limit, allowed_mime_types
+from storage.buckets
+where id in ('hybrid-publication-assets', 'live-studio-assets')
+order by id;

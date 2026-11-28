@@ -39,6 +39,7 @@ async function loadQuizAnswerKeyContent(
     const { data } = await supabase
       .from('lesson_materials')
       .select('content_data')
+      .eq('hybrid_retired', false)
       .eq('material_id', input.materialId)
       .eq('lesson_id', input.lessonId)
       .maybeSingle()
@@ -50,6 +51,7 @@ async function loadQuizAnswerKeyContent(
     const { data } = await supabase
       .from('lesson_activities')
       .select('activity_content')
+      .eq('hybrid_retired', false)
       .eq('activity_id', input.activityId)
       .eq('lesson_id', input.lessonId)
       .maybeSingle()

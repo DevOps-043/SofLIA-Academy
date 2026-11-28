@@ -62,6 +62,7 @@ export async function GET(
     const { data: activities, error: activitiesError } = await supabase
       .from('lesson_activities')
       .select(SELECT_COLUMNS.lesson_activities)
+      .eq('hybrid_retired', false)
       .eq('lesson_id', lessonId)
       .order('activity_order_index', { ascending: true })
 

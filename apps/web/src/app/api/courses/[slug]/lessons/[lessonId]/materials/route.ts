@@ -56,6 +56,7 @@ export async function GET(
     const { data: materials, error: materialsError } = await supabase
       .from('lesson_materials')
       .select(SELECT_COLUMNS.lesson_materials)
+      .eq('hybrid_retired', false)
       .eq('lesson_id', lessonId)
       .order('material_order_index', { ascending: true });
 

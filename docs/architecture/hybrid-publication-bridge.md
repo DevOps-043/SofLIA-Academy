@@ -1,7 +1,8 @@
 # Recepción de talleres híbridos
 
-Estado: recepción privada HTTP y persistencia v2 locales. Aprobación y emisión
-deshabilitadas.
+Estado: recepción privada v2 disponible. Aprobación transaccional implementada
+para validación local. La emisión, el acceso de alumnos y la programación
+dependen de la activación posterior.
 
 Traspaso detallado al siguiente chat: en el repositorio courseforge,
 `openspec/changes/implement-hybrid-publication-bridge/reports/continuation.md`.
@@ -22,7 +23,7 @@ El cron puede marcar el inbox como error, sin copiar contenido a staging.
 
 La [migración de almacenamiento](../../supabase/migrations/20261126120000_hybrid_publication_storage.sql)
 agrega el vínculo de organizaciones, artefactos, revisiones y decisiones
-privadas en SOFIA. No requiere backfill. Los snapshots conservan preparaciones
+privadas en SofLIA. No requiere backfill. Los snapshots conservan preparaciones
 con notas, respuestas y archivos referenciados que quedan reservados al servidor.
 El [endpoint interno](../../apps/web/src/app/api/internal/jobs/hybrid-publication/route.ts)
 acepta solicitudes firmadas de Architect. Usa los encabezados
@@ -32,13 +33,16 @@ HMAC-SHA256 y la clave existente `COURSEFORGE_API_KEY`, sobre el prefijo
 `hybrid-publication:v2:<timestamp>:` seguido por los bytes originales del JSON.
 El actor firmado se comprueba contra la membresía de Academy dentro de cada RPC.
 
-El intercambio HTTP usa tres operaciones:
+El intercambio HTTP incluye la consulta firmada de capacidad y las operaciones
+de custodia y recepción:
 
 | Operación | Entrada además de `type` | Resultado |
 | --- | --- | --- |
+| `capabilities` | `actor_id`, `organization_id` de Courseforge, `organization_slug`, `instructor_email` | `version: '2.0'` e `instructor_id` cuando la aprobación y los permisos están disponibles |
 | `reserve_asset` | `actor_id`, `source`, `asset` | `RESERVED` y URL de carga acotada, o `VERIFIED` ante reintento ya confirmado |
 | `confirm_asset` | Los mismos campos de la reserva | `VERIFIED` tras comprobar bytes, SHA-256, formato real y antimalware para PDF/Office |
 | `receive` | `actor_id`, `publication` | `publication_id`, `revision` y estado de la recepción inmutable |
+| `status` | `actor_id`, `source` | Estado actual del mismo UUID y revisión, sin repetir la recepción |
 
 La [migración de archivos](../../supabase/migrations/20261126120500_hybrid_publication_assets.sql)
 reserva cupo por publicación y restringe el bucket privado a archivos PDF, Office,
@@ -64,13 +68,13 @@ dejando revisiones huérfanas. Los IDs de auditoría del actor se desvinculan si
 elimina su cuenta. En un rollback de aplicación, se retira el llamador y se
 conservan revisiones y decisiones.
 
-El alcance tenant del catálogo empresarial y las asignaciones debe cubrir las
-rutas con cliente privilegiado antes de aprobar cursos v2. El registro privado
-se puede probar de forma independiente. El cron, la aprobación legacy y el
+El alcance tenant del catálogo empresarial y las asignaciones también cubre las
+rutas con cliente privilegiado. El registro privado se puede probar de forma
+independiente. El cron, la aprobación legacy y el
 UPSERT directo rechazan destinos protegidos por v2. Antes de activar se
 requiere probar el bucket y los enlaces firmados contra un Storage autorizado,
-confirmar los límites HTTP del hosting y definir la depuración de cuarentenas
-abandonadas. Quedan pendientes la aprobación, la programación y el emisor.
+confirmar los límites HTTP del hosting y conciliar las cuarentenas por estado
+y caducidad. El piloto acredita el acceso real a los archivos y al aula.
 
 La [migración de ámbito del curso](../../supabase/migrations/20261127120000_hybrid_course_tenant_scope.sql)
 debe aplicarse antes de desplegar los lectores que usan
@@ -84,8 +88,69 @@ tienen guardas de escritura también para el cliente privilegiado. Mientras haya
 cursos híbridos vinculados, una reversión debe conservar la columna, las
 funciones y los filtros de los lectores desplegados.
 
+La [migración de aprobación](../../supabase/migrations/20261128120000_approve_hybrid_publication.sql)
+requiere las cuatro migraciones anteriores. El [endpoint de decisión](../../apps/web/src/app/api/%5BorgSlug%5D/business/hybrid-publications/%5BpublicationId%5D/decision/route.ts)
+recibe `POST` JSON con `decision: APPROVED | REJECTED`. La sesión aporta la
+identidad del revisor. Se exige membresía activa de administrador o propietario
+en la misma organización en HTTP y dentro de la transacción. El rechazo es
+terminal y no crea curso. La aprobación revalida al instructor, toma el mismo
+bloqueo que la recepción y rechaza revisiones obsoletas o colisiones de slug.
+Un reintento con la misma decisión recupera el resultado registrado.
+
+Los IDs activos se conservan durante cambios de orden o de módulo. Las filas
+retiradas siguen asociadas al progreso y a las respuestas anteriores. El
+recorrido y las plantillas aprobadas permanecen en el snapshot privado de la
+revisión. Aprobar crea un curso reservado e inactivo, con módulos y lecciones
+sin publicar. Mientras esté reservado, los triggers también impiden
+programar sesiones, asignar, adquirir e inscribir. La activación requiere
+habilitar las lecturas de contenido vigente y las URLs privadas autorizadas.
+Para revertir el llamador, conservar las filas,
+referencias y decisiones, y retirar el acceso al endpoint.
+
 Pruebas locales: `npm run test -w apps/web -- --maxWorkers=1 --pool=threads`
 con los archivos `hybrid-publication-route.test.ts`, `hybrid-compatibility.test.ts`
 y `hybrid-approval-guard.test.ts`. `hybrid-publication-storage.test.ts` ejecuta
 las migraciones en PostgreSQL local con PGlite. Comprueba reintentos, revisiones
 obsoletas, aislamiento de roles y rollback de una recepción en conflicto.
+`hybrid-publication-decision.test.ts` ejecuta la nueva migración en PGlite y
+verifica aprobación, rechazo, rollback y conservación de identidad, avance y
+respuestas bajo índices de orden únicos inmediatos.
+
+La [migración de capacidad](../../supabase/migrations/20261128121000_hybrid_publication_capabilities.sql)
+debe aplicarse después de la de aprobación. La capacidad se anuncia con la
+bandera de Academy habilitada y las funciones de estado, revisión,
+programación, activación y medios instaladas. El servidor resuelve el correo en
+la organización vinculada y devuelve solo el UUID del instructor habilitado.
+La consulta no crea publicaciones ni escribe en Storage.
+
+La [verificación de disponibilidad](../../supabase/migrations/20261128130000_verify_hybrid_publication_readiness.sql)
+extiende esa consulta. Comprueba las funciones del receptor y su custodia,
+los permisos efectivos y los límites de los dos buckets privados. Ante un
+esquema parcial o permisos de ejecución de navegador, el anuncio devuelve
+`HYBRID_PUBLICATION_UNAVAILABLE`. Validar el catálogo con
+[`hybrid-publication-preflight.sql`](../../supabase/scripts/hybrid-publication-preflight.sql)
+antes de habilitar el emisor.
+
+El [RPC de estado](../../supabase/migrations/20261128122000_read_hybrid_publication_status.sql)
+se instala después del receptor y aprobación. Autoriza el tenant y el revisor
+antes de consultar el UUID, artefacto y revisión exactos. Devuelve 404 con
+`HYBRID_PUBLICATION_NOT_FOUND` si la recepción aún no existe.
+
+La [programación](../../supabase/migrations/20261128124000_hybrid_review_and_schedule.sql)
+reutiliza Video SDK. El instructor del curso elige una fecha futura y la
+duración proviene de la plantilla. La transacción verifica la revisión aprobada
+vigente y vincula el aula, la preparación y los adjuntos verificados. La
+restricción por artefacto y plantilla preserva el aula programada entre
+revisiones. La información evaluativa y las notas se proyectan al instructor.
+Cada documento compartido expone únicamente sus secciones de participante.
+
+La [activación](../../supabase/migrations/20261128125000_activate_hybrid_publication.sql)
+publica el curso y el currículo vigente en una transacción. La asignación
+continúa por las rutas empresariales. Cada solicitud al lector de archivos
+requiere una membresía activa con acceso al curso o ser su instructor.
+La URL de lectura se firma por cinco minutos y la API responde sin caché.
+Para pausar el rollout, deshabilitar primero el emisor. Al apagar
+`ACADEMY_HYBRID_PUBLICATION_ENABLED`, Academy detiene nuevas recepciones,
+reservas, decisiones y programaciones. La reconciliación de estado y los
+lectores de cursos activados siguen disponibles. Conservar las migraciones
+y la auditoría.

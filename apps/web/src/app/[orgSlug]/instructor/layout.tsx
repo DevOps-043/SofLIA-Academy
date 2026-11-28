@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { InstructorPanelLayout } from "@/features/live/InstructorPanelLayout";
 import { LiveError, liveNavigationContext } from "@/features/live/server";
+import { hybridWorkspaceEnabled } from "@/features/live/hybrid-publication-config";
 
 export default async function Layout({ children, params }: {
   children: ReactNode;
@@ -13,5 +14,5 @@ export default async function Layout({ children, params }: {
     throw error;
   });
   if (!context?.canTeach) redirect(`/${orgSlug}/business-user/dashboard`);
-  return <InstructorPanelLayout orgSlug={orgSlug}>{children}</InstructorPanelLayout>;
+  return <InstructorPanelLayout orgSlug={orgSlug} showHybrid={hybridWorkspaceEnabled()}>{children}</InstructorPanelLayout>;
 }

@@ -152,6 +152,7 @@ async function resolveCompletedActivityContext(input: {
   const { data: activity } = await input.supabase
     .from('lesson_activities')
     .select('activity_id, activity_title, lesson_id')
+    .eq('hybrid_retired', false)
     .eq('activity_id', input.activityId)
     .maybeSingle();
 

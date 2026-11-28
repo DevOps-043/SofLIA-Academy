@@ -6,10 +6,11 @@ import { scanUploadForMalware } from '@/lib/upload/antimalware.server';
 import type { HybridPublicationAsset } from './contracts/hybrid-publication-preparation';
 import { createAdminSupabase } from './admin-client';
 import { HybridPublicationError, type HybridPublicationOperation } from './hybrid-publication-transport.server';
+import { hybridWorkspaceEnabled } from '@/features/live/hybrid-publication-config';
 
 const BUCKET = 'hybrid-publication-assets';
 type Admin = ReturnType<typeof createAdminSupabase>;
-type FileOperation = Exclude<HybridPublicationOperation, { type: 'receive' }>;
+type FileOperation = Extract<HybridPublicationOperation, { type: 'reserve_asset' | 'confirm_asset' }>;
 type AssetStorage = ReturnType<Admin['storage']['from']>;
 
 const CONFLICTS = new Set([
@@ -21,6 +22,8 @@ const CONFLICTS = new Set([
 function databaseError(error: { message: string }): never {
   if (CONFLICTS.has(error.message)) throw new HybridPublicationError(error.message, 409);
   if (error.message === 'HYBRID_PUBLICATION_FORBIDDEN') throw new HybridPublicationError(error.message, 403);
+  if (error.message === 'HYBRID_PUBLICATION_NOT_FOUND') throw new HybridPublicationError(error.message, 404);
+  if (error.message === 'HYBRID_PUBLICATION_INSTRUCTOR_FORBIDDEN') throw new HybridPublicationError(error.message, 409);
   if (error.message === 'HYBRID_PUBLICATION_ASSET_QUOTA') throw new HybridPublicationError(error.message, 413);
   if (error.message === 'HYBRID_PUBLICATION_INVALID') throw new HybridPublicationError(error.message, 400);
   throw new HybridPublicationError('HYBRID_PUBLICATION_UNAVAILABLE', 503);
@@ -86,7 +89,33 @@ async function verifyAsset(bytes: Buffer, asset: HybridPublicationAsset) {
 }
 
 export async function executeHybridPublicationOperation(operation: HybridPublicationOperation) {
+  if (operation.type !== 'status' && !hybridWorkspaceEnabled()) {
+    throw new HybridPublicationError('HYBRID_PUBLICATION_UNAVAILABLE', 503);
+  }
   const db = createAdminSupabase();
+  if (operation.type === 'capabilities') {
+    const { data, error } = await db.rpc('hybrid_publication_capabilities', {
+      p_actor: operation.actor_id,
+      p_source_organization: operation.organization_id,
+      p_source_slug: operation.organization_slug,
+      p_instructor_email: operation.instructor_email,
+    });
+    if (error) databaseError(error);
+    if (typeof data !== 'string') throw new HybridPublicationError('HYBRID_PUBLICATION_UNAVAILABLE', 503);
+    return { version: '2.0', instructor_id: data };
+  }
+  if (operation.type === 'status') {
+    const { source } = operation;
+    const { data, error } = await db.rpc('read_hybrid_publication_status', {
+      p_actor: operation.actor_id, p_source_organization: source.organization_id,
+      p_artifact: source.artifact_id, p_revision: source.revision, p_publication: source.publication_id,
+    });
+    if (error) databaseError(error);
+    if (data !== 'RECEIVED' && data !== 'APPROVED' && data !== 'REJECTED') {
+      throw new HybridPublicationError('HYBRID_PUBLICATION_UNAVAILABLE', 503);
+    }
+    return { publication_id: source.publication_id, revision: source.revision, status: data };
+  }
   if (operation.type === 'receive') {
     const { source, lessons } = operation.publication;
     if (lessons.some(lesson => lesson.activities.some(activity =>

@@ -89,12 +89,18 @@ it('comparte un paquete válido con Architect y conserva documentos y referencia
   expect(hybridPublicationPackageSchema.safeParse({ ...fixture, assets: [] }).success).toBe(false);
 });
 
-it('el preflight informa las cinco tablas privadas y su RLS', async () => {
+it('el preflight distingue el receptor inicial de las funciones de activación pendientes', async () => {
   const sql = readFileSync(resolve(process.cwd(), '../../supabase/scripts/hybrid-publication-preflight.sql'), 'utf8');
-  const { rows } = await database.query<{ name: string; present: boolean; rls_enabled: boolean }>(sql);
-  const tables = rows.filter(row => row.name.startsWith('hybrid_publication_'));
+  const [relations, routines, buckets] = await database.exec(sql);
+  const tables = relations.rows.filter(row => String(row.name).startsWith('hybrid_publication_') && row.present);
   expect(tables).toHaveLength(5);
-  expect(tables.every(row => row.present && row.rls_enabled)).toBe(true);
+  expect(tables.every(row => row.rls_enabled)).toBe(true);
+  expect(relations.rows).toContainEqual(expect.objectContaining({ name: 'hybrid_publication_live_sessions', present: false }));
+  expect(routines.rows).toHaveLength(9);
+  const installed = routines.rows.filter(row => row.present);
+  expect(installed).toHaveLength(2);
+  expect(installed.every(row => row.service_can_execute && !row.authenticated_can_execute && !row.anon_can_execute)).toBe(true);
+  expect(buckets.rows).toContainEqual(expect.objectContaining({ id: 'hybrid-publication-assets', public: false }));
 });
 
 it('recibe una revisión inmutable, deduplica el reintento y protege el historial', async () => {

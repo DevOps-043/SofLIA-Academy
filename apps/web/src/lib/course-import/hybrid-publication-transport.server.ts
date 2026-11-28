@@ -12,8 +12,15 @@ const actor = { actor_id: z.string().uuid().transform(id => id.toLowerCase()) };
 const asset = { ...actor, source: hybridPublicationSourceSchema, asset: hybridPublicationAssetSchema };
 
 const operationSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('capabilities'), ...actor,
+    organization_id: actor.actor_id,
+    organization_slug: z.string().max(100).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    instructor_email: z.string().trim().email().max(254).transform(value => value.toLowerCase()),
+  }).strict(),
   z.object({ type: z.literal('reserve_asset'), ...asset }).strict(),
   z.object({ type: z.literal('confirm_asset'), ...asset }).strict(),
+  z.object({ type: z.literal('status'), ...actor, source: hybridPublicationSourceSchema }).strict(),
   z.object({ type: z.literal('receive'), ...actor, publication: hybridPublicationPackageSchema }).strict(),
 ]);
 export type HybridPublicationOperation = z.infer<typeof operationSchema>;

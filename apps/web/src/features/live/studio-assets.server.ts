@@ -4,7 +4,7 @@ import { LiveError } from './server';
 import type { StudioState } from './live-studio.contract';
 
 export const STUDIO_ASSET_BUCKET = 'live-studio-assets';
-export const studioAssetMime = new Set(['application/pdf', 'text/plain', 'text/markdown', 'application/json', 'image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif', 'video/mp4', 'video/webm', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/epub+zip']);
+export const studioAssetMime = new Set(['application/pdf', 'text/plain', 'text/markdown', 'application/json', 'image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif', 'video/mp4', 'video/webm', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/epub+zip']);
 
 export async function verifyStudioAssets(context: LiveContext, sessionId: string, previous: StudioState, next: StudioState) {
   const previousMaterials = new Map(previous.materials.map((item) => [item.asset_path, item]));

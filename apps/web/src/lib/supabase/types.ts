@@ -3318,6 +3318,8 @@ export type Database = {
           created_at: string | null
           description: string | null
           duration_total_minutes: number | null
+          hybrid_activated_at: string | null
+          hybrid_organization_id: string | null
           id: string
           instructor_id: string | null
           is_active: boolean | null
@@ -3341,6 +3343,8 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           duration_total_minutes?: number | null
+          hybrid_activated_at?: string | null
+          hybrid_organization_id?: string | null
           id?: string
           instructor_id?: string | null
           is_active?: boolean | null
@@ -3364,6 +3368,8 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           duration_total_minutes?: number | null
+          hybrid_activated_at?: string | null
+          hybrid_organization_id?: string | null
           id?: string
           instructor_id?: string | null
           is_active?: boolean | null
@@ -3625,6 +3631,8 @@ export type Database = {
           created_at: string | null
           estimated_time_minutes: number | null
           external_tool_key: string | null
+          hybrid_retired: boolean
+          hybrid_source_id: string | null
           is_required: boolean | null
           lesson_id: string
           requires_soflia_validation: boolean
@@ -3642,6 +3650,8 @@ export type Database = {
           created_at?: string | null
           estimated_time_minutes?: number | null
           external_tool_key?: string | null
+          hybrid_retired?: boolean
+          hybrid_source_id?: string | null
           is_required?: boolean | null
           lesson_id: string
           requires_soflia_validation?: boolean
@@ -3659,6 +3669,8 @@ export type Database = {
           created_at?: string | null
           estimated_time_minutes?: number | null
           external_tool_key?: string | null
+          hybrid_retired?: boolean
+          hybrid_source_id?: string | null
           is_required?: boolean | null
           lesson_id?: string
           requires_soflia_validation?: boolean
@@ -3954,6 +3966,10 @@ export type Database = {
           estimated_time_minutes: number | null
           external_url: string | null
           file_url: string | null
+          hybrid_asset_id: string | null
+          hybrid_publication_id: string | null
+          hybrid_retired: boolean
+          hybrid_source_id: string | null
           is_downloadable: boolean | null
           lesson_id: string
           material_description: string | null
@@ -3968,6 +3984,10 @@ export type Database = {
           estimated_time_minutes?: number | null
           external_url?: string | null
           file_url?: string | null
+          hybrid_asset_id?: string | null
+          hybrid_publication_id?: string | null
+          hybrid_retired?: boolean
+          hybrid_source_id?: string | null
           is_downloadable?: boolean | null
           lesson_id: string
           material_description?: string | null
@@ -3982,6 +4002,10 @@ export type Database = {
           estimated_time_minutes?: number | null
           external_url?: string | null
           file_url?: string | null
+          hybrid_asset_id?: string | null
+          hybrid_publication_id?: string | null
+          hybrid_retired?: boolean
+          hybrid_source_id?: string | null
           is_downloadable?: boolean | null
           lesson_id?: string
           material_description?: string | null

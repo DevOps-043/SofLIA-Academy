@@ -4,6 +4,8 @@ import { InstructorCourseDetails } from "@/features/instructor/InstructorCourseD
 import { InstructorLearningPaths } from "@/features/instructor/InstructorLearningPaths";
 import { InstructorWorkspace } from "@/features/live/InstructorWorkspace";
 import { LiveSessionDetails } from "@/features/live/LiveSessionDetails";
+import { HybridPublicationWorkspace } from "@/features/live/HybridPublicationWorkspace";
+import { hybridWorkspaceEnabled } from "@/features/live/hybrid-publication-config";
 
 export default async function Page({ params }: {
   params: Promise<{ orgSlug: string; section: string; detail?: string[] }>;
@@ -16,6 +18,10 @@ export default async function Page({ params }: {
     return <InstructorCourseDetails key={section + detail[0]} orgSlug={orgSlug} view={section} courseId={detail[0]} />;
   }
   if (section === "learning-paths") return <InstructorLearningPaths orgSlug={orgSlug} />;
+  if (section === "hybrid") {
+    if (!hybridWorkspaceEnabled()) notFound();
+    return <HybridPublicationWorkspace orgSlug={orgSlug} />;
+  }
   if (section === "dashboard" || section === "courses" || section === "statistics" || section === "in-live"
     || section === "reviews" || section === "messages") {
     return <InstructorWorkspace key={section} orgSlug={orgSlug} view={section} />;
