@@ -3,7 +3,7 @@ import { z } from "zod";
 import { checked, LiveError, type LiveContext } from "@/features/live/server";
 import { ownCourse } from "./course.service";
 
-const messageBody = z.object({
+export const courseMessageSchema = z.object({
   requestId: z.string().uuid(),
   kind: z.enum(["notification", "message", "feedback"]),
   title: z.string().trim().min(1).max(160),
@@ -29,7 +29,7 @@ export async function notifyCourse(context: LiveContext, input: {
 }
 
 export async function sendCourseMessage(context: LiveContext, id: string, body: unknown) {
-  const input = messageBody.parse(body);
+  const input = courseMessageSchema.parse(body);
   if (input.kind === "feedback" && !input.learnerId) {
     throw new LiveError(400, "Selecciona un alumno para la retroalimentación.");
   }

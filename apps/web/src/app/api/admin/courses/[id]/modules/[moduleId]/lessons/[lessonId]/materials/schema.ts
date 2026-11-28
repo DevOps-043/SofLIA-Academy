@@ -9,7 +9,7 @@ const materialTypeEnum = z.enum([
   'reading',
 ])
 
-const contentDataSchema = z.record(z.unknown())
+const contentDataSchema = z.record(z.string(), z.unknown())
 
 // El formulario de materiales envía siempre file_url/external_url, incluso vacíos
 // para tipos que no usan URL (quiz, exercise, reading). Tratamos '' y null como

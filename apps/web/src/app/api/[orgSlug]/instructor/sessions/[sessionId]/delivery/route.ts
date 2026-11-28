@@ -12,7 +12,9 @@ const action = z.discriminatedUnion("type", [
 export async function POST(request: Request, { params }: { params: Promise<{ orgSlug: string; sessionId: string }> }) {
   return handleLive(async () => {
     const { orgSlug, sessionId } = await params;
-    const input = action.parse(await request.json());
+    const parsed = action.safeParse(await request.json());
+    if (!parsed.success) throw parsed.error;
+    const input = parsed.data;
     const context = await liveContext(orgSlug);
     const { session } = await liveSession(context, sessionId, true);
     if (session.instructor_id !== context.userId) throw new LiveError(403, "La sesión pertenece a otro instructor.");

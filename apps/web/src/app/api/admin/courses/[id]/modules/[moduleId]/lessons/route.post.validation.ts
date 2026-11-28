@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { CreateLessonData } from '@/features/admin/services/adminLessons.service'
 import { apiError } from '@/lib/api/errors'
 
-const createLessonBodySchema = z.record(z.unknown())
+const createLessonBodySchema = z.record(z.string(), z.unknown())
 
 export function validateLessonRouteParams(
   moduleId: string,

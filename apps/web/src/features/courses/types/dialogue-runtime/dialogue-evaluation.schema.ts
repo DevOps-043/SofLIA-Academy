@@ -34,7 +34,7 @@ export const dialogueEvaluationResultSchema = z
         memorizedWithoutLogic: z.boolean().default(false),
       })
       .strict()
-      .default({}),
+      .prefault({}),
     feedbackForTutor: z.string().trim().max(1200).default(''),
     backendNotes: z.string().trim().max(1200).default(''),
     evidenceQuotes: z.array(z.string().trim().min(1).max(400)).default([]),

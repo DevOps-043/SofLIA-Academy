@@ -7,7 +7,7 @@ import {
   liveSession,
 } from "@/features/live/server";
 import { buildHubSessionLink } from "@/features/live/hub-link";
-import { changeSessionStatus } from "@/features/live/services/lifecycle.service";
+import { changeSessionStatus, sessionStatusBodySchema } from "@/features/live/services/lifecycle.service";
 import { cancelSessionInvitations } from "@/features/instructor/session-delivery.server";
 type Context = { params: Promise<{ orgSlug: string; sessionId: string }> };
 export async function GET(request: NextRequest, { params }: Context) {
@@ -29,7 +29,9 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     const { orgSlug, sessionId } = await params;
     const context = await liveContext(orgSlug);
     const { session } = await liveSession(context, sessionId, true);
-    const result = await changeSessionStatus(context, session, await request.json());
+    const parsed = sessionStatusBodySchema.safeParse(await request.json());
+    if (!parsed.success) throw parsed.error;
+    const result = await changeSessionStatus(context, session, parsed.data);
     if (result.session.status === "cancelled") {
       try {
         await cancelSessionInvitations(context, result.session);

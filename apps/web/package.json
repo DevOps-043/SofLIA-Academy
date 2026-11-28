@@ -32,7 +32,7 @@
   "dependencies": {
     "@aprende-y-aplica/shared": "*",
     "@aprende-y-aplica/ui": "*",
-    "@asteasolutions/zod-to-openapi": "^7.3.4",
+    "@asteasolutions/zod-to-openapi": "9.1.0",
     "@aws-sdk/client-s3": "3.1151.0",
     "@aws-sdk/lib-storage": "3.1151.0",
     "@emotion/is-prop-valid": "^1.3.1",
@@ -101,7 +101,7 @@
     "nanoid": "3.3.18",
     "next": "15.5.29",
     "next-i18next": "^15.4.2",
-    "nodemailer": "9.1.1",
+    "nodemailer": "10.6.1",
     "openai": "^7.3.0",
     "pdfmake": "^0.2.23",
     "postcss": "8.5.26",
@@ -131,7 +131,7 @@
     "validator": "^13.15.0",
     "video.js": "^8.23.4",
     "xml2js": "^0.6.2",
-    "zod": "^3.25.76",
+    "zod": "4.6.7",
     "zustand": "5.0.2"
   },
   "devDependencies": {

@@ -3,7 +3,7 @@ import { apiError } from '@/lib/api/errors'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
-const courseImportBodySchema = z.record(z.unknown())
+const courseImportBodySchema = z.record(z.string(), z.unknown())
 
 export async function readCourseImportBody(
   request: Request

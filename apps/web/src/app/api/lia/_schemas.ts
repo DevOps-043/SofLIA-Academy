@@ -59,11 +59,11 @@ const currentLessonContextSchema = z
         timeInCurrentLesson: z.string().min(1).max(120),
       })
       .optional(),
-    activities: z.record(z.unknown()).optional(),
-    materials: z.record(z.unknown()).optional(),
-    quiz: z.record(z.unknown()).optional(),
+    activities: z.record(z.string(), z.unknown()).optional(),
+    materials: z.record(z.string(), z.unknown()).optional(),
+    quiz: z.record(z.string(), z.unknown()).optional(),
     userBehaviorContext: optionalTextSchema(10_000),
-    difficultyDetected: z.record(z.unknown()).optional(),
+    difficultyDetected: z.record(z.string(), z.unknown()).optional(),
   })
   .passthrough();
 
@@ -89,11 +89,11 @@ const platformContextSchema = z
     totalCourses: z.number().int().min(0).max(1_000_000).optional(),
     totalUsers: z.number().int().min(0).max(1_000_000).optional(),
     totalOrganizations: z.number().int().min(0).max(1_000_000).optional(),
-    userCourses: z.array(z.record(z.unknown())).max(500).optional(),
-    recentActivity: z.array(z.record(z.unknown())).max(500).optional(),
-    platformStats: z.record(z.unknown()).optional(),
-    coursesWithContent: z.array(z.record(z.unknown())).max(500).optional(),
-    userLessonProgress: z.array(z.record(z.unknown())).max(1_000).optional(),
+    userCourses: z.array(z.record(z.string(), z.unknown())).max(500).optional(),
+    recentActivity: z.array(z.record(z.string(), z.unknown())).max(500).optional(),
+    platformStats: z.record(z.string(), z.unknown()).optional(),
+    coursesWithContent: z.array(z.record(z.string(), z.unknown())).max(500).optional(),
+    userLessonProgress: z.array(z.record(z.string(), z.unknown())).max(1_000).optional(),
     currentLessonContext: currentLessonContextSchema.optional(),
     currentActivityContext: z
       .object({
@@ -131,7 +131,7 @@ export const liaChatSchema = z
       .max(200),
     context: platformContextSchema.optional(),
     stream: z.boolean().optional(),
-    enrichedMetadata: z.record(z.unknown()).optional(),
+    enrichedMetadata: z.record(z.string(), z.unknown()).optional(),
     isBugReport: z.boolean().optional(),
     conversationId: looseIdSchema.optional(),
   })
@@ -155,7 +155,7 @@ export const onboardingChatSchema = z.object({
       .max(100),
   }),
   userName: optionalTextSchema(300),
-  pageContext: z.record(z.unknown()).optional(),
+  pageContext: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type OnboardingChatBody = z.infer<typeof onboardingChatSchema>;

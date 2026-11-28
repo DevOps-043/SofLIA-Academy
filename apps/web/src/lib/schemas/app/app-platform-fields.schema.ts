@@ -6,7 +6,7 @@ export const appPlatformFields = {
   is_active: z.boolean().default(true),
   difficulty_level: z
     .enum(['beginner', 'intermediate', 'advanced'], {
-      errorMap: () => ({ message: 'Nivel de dificultad invalido' }),
+      error: () => ({ message: 'Nivel de dificultad invalido' }),
     })
     .optional()
     .nullable(),

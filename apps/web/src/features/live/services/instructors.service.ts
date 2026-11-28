@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { LiveContext } from "../server";
 import { checked, LiveError } from "../errors";
 import { configuredZoomHost } from "../zoom-host.server";
-const instructorSchema = z
+export const instructorSchema = z
   .object({
     email: z.string().email(),
     zoom_user_id: z.string().trim().max(200).nullable().optional(),

@@ -152,7 +152,7 @@ export function formatDatabaseError(
  * const result = schema.safeParse(data)
  * if (!result.success) {
  *   return NextResponse.json(
- *     formatValidationError(result.error.errors),
+ *     formatValidationError(result.error.issues),
  *     { status: 400 }
  *   )
  * }

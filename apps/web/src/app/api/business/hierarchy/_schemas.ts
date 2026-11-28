@@ -20,7 +20,7 @@ const contactFields = {
   email: z.string().email().max(320).optional().nullable(),
 }
 
-const metadataField = z.record(z.unknown()).optional().nullable()
+const metadataField = z.record(z.string(), z.unknown()).optional().nullable()
 
 export const createRegionSchema = z.object({
   name: z.string().min(1).max(200),
@@ -91,7 +91,7 @@ export const createNodeSchema = z
     code: z.string().max(40).optional().nullable(),
     position: z.number().int().min(0).max(100_000).optional().nullable(),
     manager_id: z.string().uuid().optional().nullable(),
-    properties: z.record(z.unknown()).optional().nullable(),
+    properties: z.record(z.string(), z.unknown()).optional().nullable(),
     metadata: metadataField,
   })
   .passthrough()
@@ -214,7 +214,7 @@ export type CreateHierarchyChatBody = z.infer<
 export const chatMessageSchema = z.object({
   content: z.string().min(1).max(20_000),
   message_type: z.string().max(40).optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
   attachments: z
     .array(
       z.object({

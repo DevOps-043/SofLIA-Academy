@@ -160,7 +160,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json(
         {
           success: false,
-          error: assignmentIdResult.error.errors[0]?.message || 'AssignmentId invalido',
+          error: assignmentIdResult.error.issues[0]?.message || 'AssignmentId invalido',
         },
         { status: 400 },
       )

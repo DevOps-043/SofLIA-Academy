@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const designConfigSchema = z.record(z.unknown())
+const designConfigSchema = z.record(z.string(), z.unknown())
 
 export const certificateTemplateCreateSchema = z.object({
   name: z.string().trim().min(1).max(200),

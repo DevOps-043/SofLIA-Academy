@@ -130,7 +130,7 @@ export type ActivityToolTask = z.infer<typeof activityToolTaskSchema>
 const longTextActivityConfigSchema = z
   .object({
     interactionType: z.literal('long_text'),
-    submission: commonTextSubmissionSchema.default({}),
+    submission: commonTextSubmissionSchema.prefault({}),
     validation: activityValidationConfigSchema.default(
       defaultActivityValidationConfig,
     ),
@@ -174,7 +174,7 @@ const checklistActivityConfigSchema = z
 const externalToolTaskActivityConfigSchema = z
   .object({
     interactionType: z.literal('external_tool_task'),
-    submission: commonTextSubmissionSchema.default({}),
+    submission: commonTextSubmissionSchema.prefault({}),
     validation: activityValidationConfigSchema.default(
       defaultActivityValidationConfig,
     ),
@@ -202,7 +202,7 @@ export const activitySubmissionRequestSchema = z
     organizationId: z.string().uuid().nullable().optional(),
     status: z.enum(['draft', 'submitted']).default('draft'),
     responseText: z.string().max(20000).nullable().optional(),
-    responsePayload: unknownRecordSchema.default({}),
+    responsePayload: unknownRecordSchema.prefault({}),
     evidencePayload: unknownRecordSchema.nullable().optional(),
   })
   .strict()

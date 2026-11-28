@@ -19,7 +19,7 @@ export const CreateNewsSchema = z.object({
     .optional(), // Opcional porque puede ser auto-asignado
   
   category: z.enum(['announcement', 'update', 'event', 'general'], {
-    errorMap: () => ({ message: 'Categoría inválida' })
+    error: () => ({ message: 'Categoría inválida' })
   })
     .optional()
     .nullable(),
@@ -88,12 +88,12 @@ export const CreatePromptSchema = z.object({
     'educacion',
     'otros'
   ], {
-    errorMap: () => ({ message: 'Categoría inválida' })
+    error: () => ({ message: 'Categoría inválida' })
   })
     .optional(),
   
   difficulty_level: z.enum(['beginner', 'intermediate', 'advanced'], {
-    errorMap: () => ({ message: 'Nivel de dificultad inválido' })
+    error: () => ({ message: 'Nivel de dificultad inválido' })
   })
     .optional()
     .default('beginner'),
@@ -124,7 +124,7 @@ export const CreatePromptSchema = z.object({
     .default(true),
   
   ai_model: z.enum(['gpt-4', 'gpt-3.5', 'claude', 'gemini', 'other'], {
-    errorMap: () => ({ message: 'Modelo de IA inválido' })
+    error: () => ({ message: 'Modelo de IA inválido' })
   })
     .optional()
     .nullable(),
@@ -186,7 +186,7 @@ export const CreateReelSchema = z.object({
     'entretenimiento',
     'otros'
   ], {
-    errorMap: () => ({ message: 'Categoría inválida' })
+    error: () => ({ message: 'Categoría inválida' })
   })
     .optional()
     .nullable(),

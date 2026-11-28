@@ -17,7 +17,7 @@ export function assertValidBusinessUserDemographics(
   })
 
   if (!result.success) {
-    throw new Error(result.error.errors[0]?.message || 'Datos demograficos invalidos')
+    throw new Error(result.error.issues[0]?.message || 'Datos demograficos invalidos')
   }
 }
 

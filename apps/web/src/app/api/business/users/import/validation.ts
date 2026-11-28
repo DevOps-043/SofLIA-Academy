@@ -52,7 +52,7 @@ export function validateImportUserRow(
 
   if (!demographicsResult.success) {
     return fail(
-      demographicsResult.error.errors[0]?.message ||
+      demographicsResult.error.issues[0]?.message ||
         'Datos demograficos invalidos',
     )
   }

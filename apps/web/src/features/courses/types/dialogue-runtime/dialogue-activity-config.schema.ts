@@ -39,27 +39,27 @@ export const dialogueActivityConfigSchema = z
         allowRetry: z.boolean().default(true),
       })
       .strict()
-      .default({}),
+      .prefault({}),
     tutor: z
       .object({
         tone: z.string().trim().max(80).default('direct_supportive'),
         maxResponseSentences: z.number().int().min(1).max(8).default(4),
       })
       .strict()
-      .default({}),
+      .prefault({}),
     evaluator: z
       .object({
         model: z.string().trim().max(120).optional(),
         promptVersion: z.string().trim().max(120).default('DIALOGUE_EVALUATOR_RUNTIME@1.1.0'),
       })
       .strict()
-      .default({}),
+      .prefault({}),
     analytics: z
       .object({
         trackEvents: z.array(z.string().trim().min(1).max(100)).default([]),
       })
       .strict()
-      .default({}),
+      .prefault({}),
     versioning: z
       .object({
         materialVersion: z.string().trim().max(80).optional(),
@@ -67,7 +67,7 @@ export const dialogueActivityConfigSchema = z
         promptVersion: z.string().trim().max(120).optional(),
       })
       .strict()
-      .default({}),
+      .prefault({}),
   })
   .strict()
 

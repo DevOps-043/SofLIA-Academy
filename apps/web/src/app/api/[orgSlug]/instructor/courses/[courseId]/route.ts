@@ -2,6 +2,7 @@ import { z } from "zod";
 import { handleLive, json, liveContext } from "@/features/live/server";
 import {
   editOwnCourse,
+  editOwnCourseSchema,
   ownCourseContent,
   ownCourseLearners,
   ownCourseReviews,
@@ -27,7 +28,10 @@ export async function GET(request: Request, { params }: Route) {
 export async function PATCH(request: Request, { params }: Route) {
   return handleLive(async () => {
     const { orgSlug, courseId } = await params;
-    await editOwnCourse(await liveContext(orgSlug), courseId, await request.json());
+    const context = await liveContext(orgSlug);
+    const parsed = editOwnCourseSchema.safeParse(await request.json());
+    if (!parsed.success) throw parsed.error;
+    await editOwnCourse(context, courseId, parsed.data);
     return json({ success: true });
   });
 }

@@ -34,7 +34,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const assignmentIdResult = assignmentIdSchema.safeParse(assignmentId)
     if (!assignmentIdResult.success) {
       return NextResponse.json(
-        { success: false, error: assignmentIdResult.error.errors[0]?.message || 'AssignmentId invalido' },
+        { success: false, error: assignmentIdResult.error.issues[0]?.message || 'AssignmentId invalido' },
         { status: 400 },
       )
     }

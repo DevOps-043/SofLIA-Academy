@@ -123,7 +123,7 @@ export async function inviteUser(
     if (error instanceof ZodError) {
       return {
         success: false,
-        error: error.errors[0]?.message ?? 'Datos invalidos',
+        error: error.issues[0]?.message ?? 'Datos invalidos',
       }
     }
 

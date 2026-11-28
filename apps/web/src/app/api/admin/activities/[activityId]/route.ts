@@ -10,7 +10,7 @@ import { apiError } from '@/lib/api/errors'
 import { withZodBody } from '@/lib/api/with-validation'
 import { requireAdmin } from '@/lib/auth/requireAdmin'
 
-const activityBodySchema = z.record(z.unknown())
+const activityBodySchema = z.record(z.string(), z.unknown())
 type ActivityBody = z.infer<typeof activityBodySchema>
 
 type RouteContext = { params: Promise<{ activityId: string }> }

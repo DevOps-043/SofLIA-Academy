@@ -19,7 +19,7 @@ export async function ownCourse(context: LiveContext, id: string) {
 
 const title = z.string().trim().min(1).max(200);
 const description = z.string().trim().max(8000);
-const edit = z.discriminatedUnion("kind", [
+export const editOwnCourseSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("course"), title, description }).strict(),
   z.object({ kind: z.literal("module"), id: z.string().uuid(), title, description }).strict(),
   z.object({
@@ -31,7 +31,7 @@ const edit = z.discriminatedUnion("kind", [
 ]);
 
 export async function editOwnCourse(context: LiveContext, id: string, body: unknown) {
-  const input = edit.parse(body);
+  const input = editOwnCourseSchema.parse(body);
   const { db, course } = await ownCourse(context, id);
   const updatedAt = new Date().toISOString();
 

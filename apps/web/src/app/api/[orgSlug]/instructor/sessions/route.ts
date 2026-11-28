@@ -11,7 +11,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   return handleLive(async () => {
     const { orgSlug } = await params;
     const context = await liveContext(orgSlug);
-    const { calendar, ...input } = bodySchema.parse(await request.json());
+    const parsed = bodySchema.safeParse(await request.json());
+    if (!parsed.success) throw parsed.error;
+    const { calendar, ...input } = parsed.data;
     await ownCourse(context, input.course_id);
     const result = await scheduleSession(context, input);
     if (!result.session || result.session.status !== "scheduled") return json(result, 201);

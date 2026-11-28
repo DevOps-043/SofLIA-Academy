@@ -21,13 +21,13 @@ export const CreateCommunitySchema = z.object({
   
   // Campos de visibilidad y acceso para comunidades
   visibility: z.enum(['public', 'private', 'unlisted'], {
-    errorMap: () => ({ message: 'Visibilidad inválida. Debe ser: public, private o unlisted' })
+    error: () => ({ message: 'Visibilidad inválida. Debe ser: public, private o unlisted' })
   })
     .default('public')
     .optional(),
   
   access_type: z.enum(['open', 'closed', 'invite_only', 'request'], {
-    errorMap: () => ({ message: 'Tipo de acceso inválido. Debe ser: open, closed, invite_only o request' })
+    error: () => ({ message: 'Tipo de acceso inválido. Debe ser: open, closed, invite_only o request' })
   })
     .default('open')
     .optional(),
@@ -70,7 +70,7 @@ export const UpdateCommunitySchema = CreateCommunitySchema.partial();
  */
 export const UpdateMemberRoleSchema = z.object({
   role: z.enum(['Usuario', 'Moderador', 'Administrador'], {
-    errorMap: () => ({ message: 'Rol inválido. Debe ser: Usuario, Moderador o Administrador' })
+    error: () => ({ message: 'Rol inválido. Debe ser: Usuario, Moderador o Administrador' })
   })
 });
 
@@ -82,7 +82,7 @@ export const InviteUserSchema = z.object({
     .uuid('ID de usuario inválido'),
   
   role: z.enum(['Usuario', 'Moderador'], {
-    errorMap: () => ({ message: 'Rol inválido para invitación. Debe ser: Usuario o Moderador' })
+    error: () => ({ message: 'Rol inválido para invitación. Debe ser: Usuario o Moderador' })
   })
     .default('Usuario'),
 });

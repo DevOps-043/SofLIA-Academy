@@ -27,7 +27,9 @@ export async function POST(request: Request, { params }: Route) {
   return handleLive(async () => {
     const context = await liveContext((await params).orgSlug);
     if (!context.canTeach) throw new LiveError(403, "Necesitas el rol de instructor");
-    const input = draft.parse(await request.json());
+    const parsed = draft.safeParse(await request.json());
+    if (!parsed.success) throw parsed.error;
+    const input = parsed.data;
     if (new Set(input.courses).size !== input.courses.length) {
       throw new LiveError(400, "Cada curso solo puede aparecer una vez en la ruta.");
     }
