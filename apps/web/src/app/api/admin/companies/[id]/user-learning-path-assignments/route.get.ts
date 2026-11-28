@@ -39,7 +39,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       {
         success: false,
         error: isValidationError
-          ? error.errors[0]?.message || 'OrganizationId invalido'
+          ? error.issues[0]?.message || 'OrganizationId invalido'
           : 'Error al obtener asignaciones individuales de learning paths',
       },
       { status: isValidationError ? 400 : 500 },

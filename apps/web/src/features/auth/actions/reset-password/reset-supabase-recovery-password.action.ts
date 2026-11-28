@@ -76,7 +76,7 @@ export async function resetSupabaseRecoveryPasswordAction(
     };
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return { error: error.errors[0]?.message || 'Error de validacion.' };
+      return { error: error.issues[0]?.message || 'Error de validacion.' };
     }
 
     return { error: 'Error procesando solicitud. Intentalo mas tarde.' };

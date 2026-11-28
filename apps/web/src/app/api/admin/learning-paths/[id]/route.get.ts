@@ -46,7 +46,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       {
         success: false,
         error: isValidationError
-          ? error.errors[0]?.message || 'LearningPathId invalido'
+          ? error.issues[0]?.message || 'LearningPathId invalido'
           : 'Error al obtener el learning path',
       },
       { status: isValidationError ? 400 : 500 },

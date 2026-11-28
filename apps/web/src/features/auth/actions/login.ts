@@ -270,7 +270,7 @@ export async function loginAction(formData: FormData) {
     }
 
     if (error instanceof z.ZodError) {
-      const firstError = error.errors[0]
+      const firstError = error.issues[0]
       return {
         error: firstError?.message || 'Error de validacion',
       }

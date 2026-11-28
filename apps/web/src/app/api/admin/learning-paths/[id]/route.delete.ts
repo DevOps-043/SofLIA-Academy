@@ -39,7 +39,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       {
         success: false,
         error: isValidationError
-          ? error.errors[0]?.message || 'LearningPathId invalido'
+          ? error.issues[0]?.message || 'LearningPathId invalido'
           : 'Error al eliminar el learning path',
       },
       { status: isValidationError ? 400 : 500 },

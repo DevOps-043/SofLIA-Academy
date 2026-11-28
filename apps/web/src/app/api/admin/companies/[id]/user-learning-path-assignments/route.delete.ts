@@ -51,7 +51,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       {
         success: false,
         error: isValidationError
-          ? error.errors[0]?.message || 'OrganizationId invalido'
+          ? error.issues[0]?.message || 'OrganizationId invalido'
           : 'Error al revocar la asignacion individual del learning path',
       },
       { status: isValidationError ? 400 : 500 },

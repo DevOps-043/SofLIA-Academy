@@ -30,7 +30,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
       {
         success: false,
         error: isValidationError
-          ? error.errors[0]?.message || 'LearningPathId invalido'
+          ? error.issues[0]?.message || 'LearningPathId invalido'
           : 'Error al obtener las asignaciones del learning path',
       },
       { status: isValidationError ? 400 : 500 },
