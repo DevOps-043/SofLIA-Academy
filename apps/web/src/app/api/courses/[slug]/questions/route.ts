@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { questionCreateSchema, type QuestionCreateBody } from '@/app/api/courses/_schemas';
 import { apiError } from '@/lib/api/errors';
+import { parseOffsetPaginationParams, readAllSupabasePages } from '@/lib/api/pagination';
 import { withZodBody } from '@/lib/api/with-validation';
 import { sanitizeHtml } from '@/lib/sanitize/html-sanitizer.core';
 import { createClient } from '@/lib/supabase/server';
@@ -83,8 +84,7 @@ export async function GET(
     const isPinned = searchParams.get('pinned');
     const search = searchParams.get('search');
     const lessonId = searchParams.get('lessonId') || searchParams.get('lesson_id');
-    const limit = parseInt(searchParams.get('limit') || '50');
-    const offset = parseInt(searchParams.get('offset') || '0');
+    const { limit, offset, rangeFrom, rangeTo } = parseOffsetPaginationParams(searchParams);
 
     // La comunidad de preguntas es interna de cada organización: se resuelve el
     // alcance del usuario actual ANTES de consultar para no traer nunca filas
@@ -113,7 +113,8 @@ export async function GET(
     )
       .order('is_pinned', { ascending: false })
       .order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1);
+      .order('id', { ascending: false })
+      .range(rangeFrom, rangeTo);
 
     if (lessonId) {
       query = query.eq('lesson_id', lessonId);
@@ -152,7 +153,7 @@ export async function GET(
       const countPromises = questionIds.map((qid) =>
         supabase
           .from('course_question_responses')
-          .select('*', { count: 'exact', head: true })
+          .select('id', { count: 'exact', head: true })
           .eq('question_id', qid)
           .eq('is_deleted', false)
       );
@@ -160,12 +161,14 @@ export async function GET(
       // Si hay usuario, query de reacciones
       let userReactionsPromise: Promise<{ data: QuestionUserReactionRow[] | null; error: any }> | null = null;
       if (currentUser) {
-        userReactionsPromise = supabase
+        userReactionsPromise = readAllSupabasePages((from, to) => supabase
           .from('course_question_reactions')
           .select('question_id, reaction_type')
           .eq('user_id', currentUser.id)
           .in('question_id', questionIds)
-          .returns<QuestionUserReactionRow[]>();
+          .order('id')
+          .range(from, to)
+          .returns<QuestionUserReactionRow[]>());
       }
 
       // Ejecutar queries en paralelo

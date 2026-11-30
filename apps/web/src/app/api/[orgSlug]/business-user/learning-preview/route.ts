@@ -1,3 +1,4 @@
+import { readSupabasePagesByIds } from '@/lib/api/pagination'
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getAiModelSettings } from '@/lib/ai/model-settings/ai-model-settings.server.service'
@@ -35,12 +36,6 @@ interface CoursePreviewRow {
 }
 
 interface LearningPathPreviewRow {
-  id: string
-  title: string | null
-  description: string | null
-}
-
-interface PathCoursePreviewRow {
   id: string
   title: string | null
   description: string | null
@@ -440,13 +435,13 @@ async function handlePost(
       }
 
       const pathCourseIds = assignedPath.items.map((item) => item.courseId)
-      const { data: pathCourses } = pathCourseIds.length > 0
-        ? await supabase
-            .from('courses')
-            .select('id, title, description')
-            .in('id', pathCourseIds)
-            .returns<PathCoursePreviewRow[]>()
-        : { data: [] as PathCoursePreviewRow[] }
+      const { data: pathCourses, error: pathCoursesError } = await readSupabasePagesByIds(pathCourseIds, (ids, from, to) => supabase
+        .from('courses')
+        .select('id, title, description')
+        .in('id', ids)
+        .order('id')
+        .range(from, to))
+      if (pathCoursesError) throw pathCoursesError
 
       const result = await getPreviewResult({
         organizationId: auth.organizationId,

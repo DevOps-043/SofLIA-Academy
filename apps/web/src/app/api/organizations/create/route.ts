@@ -36,6 +36,7 @@ async function handlePost(
       .select('id, organizations!inner(id, is_active)')
       .eq('user_id', auth.userId)
       .eq('role', 'owner')
+      .limit(1)
 
     if (existingOwnership && existingOwnership.length > 0) {
       return apiError(

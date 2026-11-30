@@ -1,3 +1,4 @@
+import { readSupabasePagesByIds } from '@/lib/api/pagination'
 import { createClient } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -64,7 +65,7 @@ async function handlePost(_request: NextRequest, body: AdminTranscodingScanAndQu
   let offset = 0;
   const pageSize = 100;
 
-  while (true) {
+  for (;;) {
     const { data: page, error: listError } = await supabase.storage
       .from(bucket)
       .list(folder, { limit: pageSize, offset });
@@ -99,11 +100,13 @@ async function handlePost(_request: NextRequest, body: AdminTranscodingScanAndQu
   }
 
   const sourcePaths = all.map((entry) => `${folder}/${entry.name}`);
-  const { data: existing, error: existingError } = await supabase
+  const { data: existing, error: existingError } = await readSupabasePagesByIds(sourcePaths, (ids, from, to) => supabase
     .from('video_transcoding_jobs')
     .select('source_path, status')
     .eq('bucket', bucket)
-    .in('source_path', sourcePaths);
+    .in('source_path', ids)
+    .order('id')
+    .range(from, to));
 
   if (existingError) {
     return apiError(

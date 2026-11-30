@@ -15,22 +15,50 @@ const userId = 'diana'
 
 function setup(enrollments: unknown[], memberships: unknown[], assignment: unknown = null, error: unknown = null) {
   const queries = new Map<string, ReturnType<typeof chain>>()
-  const results: Record<string, unknown> = {
+  const results: Record<string, { data: unknown; error: unknown }> = {
     courses: { data: { id: 'challenger' }, error },
     user_course_enrollments: { data: enrollments, error: null },
     organization_users: { data: memberships, error: null },
     organization_course_assignments: { data: assignment, error: null },
   }
-  function chain(result: unknown) {
-    return {
-      select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(),
+  function chain(table: string, result: { data: unknown; error: unknown }) {
+    let memberOrganizationIds: string[] = []
+    let range: [number, number] | undefined
+    let selectedOrganization: string | undefined
+    const query = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn((field: string, value: string) => {
+        if (table === 'user_course_enrollments' && field === 'organization_id') selectedOrganization = value
+        return query
+      }),
+      in: vi.fn((field: string, values: string[]) => {
+        if (table === 'organization_users' && field === 'organization_id') memberOrganizationIds = values
+        return query
+      }),
+      order: vi.fn().mockReturnThis(),
+      range: vi.fn((from: number, to: number) => {
+        range = [from, to]
+        return query
+      }),
       or: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockReturnThis(),
-      then: (resolve: (value: unknown) => unknown) => Promise.resolve(result).then(resolve),
+      then: (resolve: (value: unknown) => unknown) => {
+        let data = result.data
+        if (Array.isArray(data)) {
+          let rows = data as { organization_id: string }[]
+          if (table === 'organization_users') {
+            rows = rows.filter(row => memberOrganizationIds.includes(row.organization_id))
+          }
+          if (selectedOrganization) rows = rows.filter(row => row.organization_id === selectedOrganization)
+          data = range ? rows.slice(range[0], range[1] + 1) : rows
+        }
+        return Promise.resolve({ ...result, data }).then(resolve)
+      },
     }
+    return query
   }
   vi.mocked(createAdminClient).mockReturnValue({
     from: vi.fn((table: string) => {
-      const query = chain(results[table])
+      const query = chain(table, results[table])
       queries.set(table, query)
       return query
     }),
@@ -63,6 +91,13 @@ describe('course access for organization enrollments', () => {
   it('recognizes an org enrollment from a legacy link without an org parameter', async () => {
     setup([{ organization_id: 'pulsehub' }], [{ organization_id: 'pulsehub' }])
     expect((await request()).payload).toEqual({ isPurchased: true })
+  })
+
+  it('finds an active membership across pages of legacy enrollments', async () => {
+    const enrollments = Array.from({ length: 101 }, (_, index) => ({ organization_id: `org-${index}` }))
+    const queries = setup(enrollments, [{ organization_id: 'org-100' }])
+    expect((await request()).payload).toEqual({ isPurchased: true })
+    expect(queries.get('organization_users')?.in).toHaveBeenCalledWith('organization_id', ['org-100'])
   })
 
   it('does not fall back to another organization when the requested one has no enrollment', async () => {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+import { readAllSupabasePages, readSupabasePagesByIds } from '@/lib/api/pagination';
 import { requireBusiness } from '@/lib/auth/requireBusiness';
 import { logger } from '@/lib/utils/logger';
 import { apiError } from '@/lib/api/errors';
@@ -32,14 +33,6 @@ interface HierarchyChatRow {
   last_message_at?: string | null;
   is_active: boolean;
   [key: string]: unknown;
-}
-
-interface HierarchyChatParticipantRow {
-  id: string;
-  user_id: string;
-  is_active: boolean;
-  unread_count: number | null;
-  last_read_at: string | null;
 }
 
 interface HierarchyParticipantUser {
@@ -78,7 +71,8 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     const auth = await requireBusiness({ organizationSlug: orgSlug });
     if (auth instanceof NextResponse) return auth;
 
-    if (!auth.organizationId) {
+    const { organizationId } = auth;
+    if (!organizationId) {
       return NextResponse.json(
         { success: false, error: 'No tienes una organización asignada' },
         { status: 403 }
@@ -101,51 +95,48 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 
     const supabase = createServiceClient();
 
-    let baseQuery = supabase
-      .from('hierarchy_chats')
-      .select(SELECT_COLUMNS.hierarchy_chats)
-      .eq('organization_id', auth.organizationId)
-      .eq('entity_type', entityType)
-      .eq('entity_id', entityId)
-      .eq('is_active', true);
+    const { data: chats, error } = await readAllSupabasePages((from, to) => {
+      const query = supabase
+        .from('hierarchy_chats')
+        .select(SELECT_COLUMNS.hierarchy_chats)
+        .eq('organization_id', organizationId)
+        .eq('entity_type', entityType)
+        .eq('entity_id', entityId)
+        .eq('is_active', true)
+        .order('last_message_at', { ascending: false, nullsFirst: false })
+        .order('id')
+        .range(from, to);
+      if (chatType) query.eq('chat_type', chatType);
+      return query.overrideTypes<HierarchyChatRow[], { merge: false }>();
+    });
+    if (error) throw error;
 
-    if (chatType) {
-      baseQuery = baseQuery.eq('chat_type', chatType);
-    }
-
-    const { data: chats, error } = await baseQuery
-      .order('last_message_at', { ascending: false, nullsFirst: false })
-      .returns<HierarchyChatRow[]>();
-
-    if (error) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Error al obtener chats'
-        },
-        { status: 500 }
-      );
-    }
-
-    const chatsWithCounts = await Promise.all(
-      (chats || []).map(async (chat) => {
-        const { data: participants } = await supabase
-          .from('hierarchy_chat_participants')
-          .select('id, user_id, is_active, unread_count, last_read_at')
-          .eq('chat_id', chat.id)
-          .eq('is_active', true)
-          .returns<HierarchyChatParticipantRow[]>();
-
-        const activeParticipants = participants || [];
-        const userParticipant = activeParticipants.find((participant) => participant.user_id === auth.userId);
-
-        return {
-          ...chat,
-          participants_count: activeParticipants.length,
-          unread_count: userParticipant?.unread_count || 0
-        };
-      })
+    const { data: participants, error: participantsError } = await readSupabasePagesByIds(
+      chats.map(chat => chat.id),
+      (ids, from, to) => supabase
+        .from('hierarchy_chat_participants')
+        .select('chat_id, user_id, unread_count')
+        .in('chat_id', ids)
+        .eq('is_active', true)
+        .order('id')
+        .range(from, to),
     );
+    if (participantsError) throw participantsError;
+
+    const counts = new Map<string, number>();
+    const unreadByChat = new Map<string, number>();
+    for (const participant of participants) {
+      counts.set(participant.chat_id, (counts.get(participant.chat_id) ?? 0) + 1);
+      if (participant.user_id === auth.userId) {
+        unreadByChat.set(participant.chat_id, participant.unread_count ?? 0);
+      }
+    }
+
+    const chatsWithCounts = chats.map(chat => ({
+      ...chat,
+      participants_count: counts.get(chat.id) ?? 0,
+      unread_count: unreadByChat.get(chat.id) ?? 0,
+    }));
 
     return NextResponse.json({
       success: true,
@@ -176,7 +167,8 @@ async function handlePost(
     const auth = await requireBusiness({ organizationSlug: orgSlug });
     if (auth instanceof NextResponse) return auth;
 
-    if (!auth.organizationId) {
+    const { organizationId } = auth;
+    if (!organizationId) {
       return apiError('NO_ORGANIZATION', 'No tienes una organización asignada', 403);
     }
 

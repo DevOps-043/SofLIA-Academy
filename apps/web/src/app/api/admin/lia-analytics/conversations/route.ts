@@ -8,6 +8,7 @@ import { logger as techDebtLogger } from '@/lib/utils/logger'
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
+import { parsePaginationParams } from '@/lib/api/pagination';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,8 +31,9 @@ export async function GET(request: NextRequest) {
 
     // Obtener parámetros
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '20');
+    const { page, pageSize: limit, rangeFrom, rangeTo } = parsePaginationParams(searchParams, {
+      defaultPageSize: 20,
+    });
     const contextType = searchParams.get('contextType');
     const userId = searchParams.get('userId');
     const startDate = searchParams.get('startDate');
@@ -39,15 +41,16 @@ export async function GET(request: NextRequest) {
     const sortBy = searchParams.get('sortBy') || 'started_at';
     const sortOrder = searchParams.get('sortOrder') || 'desc';
     
-    const offset = (page - 1) * limit;
-    
     // Construir query base usando la VISTA en lugar de tablas crudas
     let query = supabase
       .from('lia_conversation_analytics')
       .select(
         'conversation_id, user_id, user_name, user_email, user_avatar, context_type, course_title, lesson_title, started_at, ended_at, total_messages, total_lia_messages, total_tokens, total_cost_usd, avg_response_time_ms, duration_seconds, conversation_completed',
         { count: 'exact' }
-      );
+      )
+      .order(sortBy, { ascending: sortOrder === 'asc' })
+      .order('conversation_id')
+      .range(rangeFrom, rangeTo);
     
     // Aplicar filtros
     if (contextType) {
@@ -65,11 +68,6 @@ export async function GET(request: NextRequest) {
     if (endDate) {
       query = query.lte('started_at', endDate);
     }
-    
-    // Aplicar ordenamiento y paginación
-    query = query
-      .order(sortBy, { ascending: sortOrder === 'asc' })
-      .range(offset, offset + limit - 1);
     
     const { data: conversations, count, error } = await query;
     

@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { businessCourseScope } from '@/features/business-panel/services/business-course-scope'
 import { logger } from '@/lib/utils/logger'
 import { SubscriptionService } from '@/features/business-panel/services/subscription.service'
+import { readAllSupabasePages, readSupabasePagesByIds } from '@/lib/api/pagination'
 import { apiError } from '@/lib/api/errors'
 import { withZodBody } from '@/lib/api/with-validation'
 import {
@@ -13,14 +14,6 @@ import {
 
 interface RouteContext {
   params: Promise<{ orgSlug: string }>
-}
-
-interface OrganizationNodeUserRow {
-  user_id: string
-}
-
-interface OrganizationCoursePurchaseRow {
-  course_id: string
 }
 
 function getErrorMessage(error: unknown): string {
@@ -86,11 +79,12 @@ async function handlePost(
     }
 
     // 2. Obtener usuarios
-    const { data: nodeUsers, error: usersError } = await supabase
+    const { data: nodeUsers, error: usersError } = await readAllSupabasePages((from, to) => supabase
       .from('organization_node_users')
       .select('user_id')
       .eq('node_id', entity_id)
-      .returns<OrganizationNodeUserRow[]>()
+      .order('id')
+      .range(from, to))
 
     if (usersError) {
       return apiError(
@@ -100,16 +94,17 @@ async function handlePost(
       )
     }
 
-    const user_ids = nodeUsers?.map((user) => user.user_id) || []
+    const user_ids = [...new Set(nodeUsers.map(user => user.user_id))]
 
     // 3. Validar compras
-    const { data: orgPurchases, error: purchaseError } = await supabase
+    const { data: orgPurchases, error: purchaseError } = await readSupabasePagesByIds(course_ids, (ids, from, to) => supabase
       .from('organization_course_purchases')
       .select('course_id')
       .eq('organization_id', organizationId)
-      .in('course_id', course_ids)
+      .in('course_id', ids)
       .eq('access_status', 'active')
-      .returns<OrganizationCoursePurchaseRow[]>()
+      .order('purchase_id')
+      .range(from, to))
 
     if (purchaseError) {
       return apiError(
@@ -119,10 +114,9 @@ async function handlePost(
       )
     }
 
-    const purchasedCourseIds =
-      orgPurchases?.map((purchase) => purchase.course_id) || []
+    const purchasedCourseIds = new Set(orgPurchases.map(purchase => purchase.course_id))
     const missingCourses = course_ids.filter(
-      (id: string) => !purchasedCourseIds.includes(id),
+      (id: string) => !purchasedCourseIds.has(id),
     )
 
     if (missingCourses.length > 0) {
@@ -134,11 +128,13 @@ async function handlePost(
     }
 
     // Batch fetch course titles instead of N+1 loop
-    const { data: coursesData, error: coursesError } = await supabase
+    const { data: coursesData, error: coursesError } = await readSupabasePagesByIds(course_ids, (ids, from, to) => supabase
       .from('courses')
       .select('id, title')
-      .in('id', course_ids)
+      .in('id', ids)
       .or(businessCourseScope(organizationId))
+      .order('id')
+      .range(from, to))
     if (coursesError) throw coursesError
     const courseTitleMap = new Map(
       (coursesData || []).map((c: { id: string; title: string }) => [
@@ -148,6 +144,20 @@ async function handlePost(
     )
     if (course_ids.some(id => !courseTitleMap.has(id))) {
       return apiError('COURSE_NOT_FOUND', 'Al menos un curso no está disponible para esta organización', 404)
+    }
+
+    const enrolledByCourse = new Map<string, Set<string>>()
+    for (const courseId of new Set(course_ids)) {
+      const { data: enrollments, error } = await readSupabasePagesByIds(user_ids, (ids, from, to) => supabase
+        .from('user_course_enrollments')
+        .select('user_id')
+        .eq('course_id', courseId)
+        .eq('organization_id', organizationId)
+        .in('user_id', ids)
+        .order('enrollment_id')
+        .range(from, to))
+      if (error) throw error
+      enrolledByCourse.set(courseId, new Set(enrollments.map(enrollment => enrollment.user_id)))
     }
 
     const results = await Promise.all(
@@ -188,26 +198,7 @@ async function handlePost(
               onConflict: 'organization_id, user_id, course_id',
             })
 
-          const { data: existingEnrollments, error: existingEnrollmentsError } =
-            await supabase
-              .from('user_course_enrollments')
-              .select('user_id')
-              .eq('course_id', courseId)
-              .eq('organization_id', organizationId)
-              .in('user_id', user_ids)
-
-          if (existingEnrollmentsError) {
-            logger.warn(
-              'Error checking existing scoped enrollments:',
-              existingEnrollmentsError,
-            )
-          }
-
-          const enrolledUserIds = new Set(
-            (existingEnrollments || []).map(
-              (enrollment: { user_id: string }) => enrollment.user_id,
-            ),
-          )
+          const enrolledUserIds = enrolledByCourse.get(courseId) ?? new Set<string>()
           const enrollmentsToCreate = user_ids
             .filter((uid: string) => !enrolledUserIds.has(uid))
             .map((uid: string) => ({

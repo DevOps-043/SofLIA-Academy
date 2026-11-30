@@ -74,28 +74,28 @@ async function handlePost(
           return apiError('REACTION_DELETE_FAILED', 'Error al eliminar reaccion.', 500)
         }
 
-        const { data: reactionCount } = await supabase
+        const { count: reactionCount } = await supabase
           .from('course_question_reactions')
-          .select('id', { count: 'exact' })
+          .select('id', { count: 'exact', head: true })
           .eq('response_id', responseId)
 
         return NextResponse.json({
           action: 'removed',
           reaction_type,
-          new_count: reactionCount?.length || 0,
+          new_count: reactionCount ?? 0,
           user_reaction: null,
         })
       }
 
-      const { data: reactionCount } = await supabase
+      const { count: reactionCount } = await supabase
         .from('course_question_reactions')
-        .select('id', { count: 'exact' })
+        .select('id', { count: 'exact', head: true })
         .eq('response_id', responseId)
 
       return NextResponse.json({
         action: 'exists',
         reaction_type,
-        new_count: reactionCount?.length || 0,
+        new_count: reactionCount ?? 0,
         user_reaction: reaction_type,
       })
     }
@@ -114,15 +114,15 @@ async function handlePost(
       return apiError('REACTION_CREATE_FAILED', 'Error al crear reaccion.', 500)
     }
 
-    const { data: reactionCount } = await supabase
+    const { count: reactionCount } = await supabase
       .from('course_question_reactions')
-      .select('id', { count: 'exact' })
+      .select('id', { count: 'exact', head: true })
       .eq('response_id', responseId)
 
     return NextResponse.json({
       action: 'added',
       reaction,
-      new_count: reactionCount?.length || 0,
+      new_count: reactionCount ?? 0,
       user_reaction: reaction_type,
     })
   } catch (error) {

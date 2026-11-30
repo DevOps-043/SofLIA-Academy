@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import { readAllSupabasePages } from '@/lib/api/pagination'
 import { requireBusiness } from '@/lib/auth/requireBusiness'
 
 import { createClient } from '@/lib/supabase/server'
@@ -46,14 +47,18 @@ export async function GET(
     }
 
     // Obtener suscripciones activas del usuario (como respaldo o info adicional)
-    const { data: userSubscriptions } = await supabase
+    const { data: userSubscriptions, error: subsError } = await readAllSupabasePages((from, to) => supabase
       .from('subscriptions')
       .select(SELECT_COLUMNS.subscriptions)
       .eq('user_id', auth.userId)
       .eq('subscription_status', 'active')
       .order('created_at', { ascending: false })
+      .order('subscription_id')
+      .range(from, to))
 
-    const activeSubscription = userSubscriptions && userSubscriptions.length > 0 ? userSubscriptions[0] : null
+    if (subsError) logger.error('Error al leer suscripciones del usuario', subsError)
+
+    const activeSubscription = userSubscriptions?.[0] ?? null
     
     const startDate = activeSubscription?.start_date || organization.subscription_start_date
     const endDate = activeSubscription?.end_date || activeSubscription?.next_billing_date || organization.subscription_end_date

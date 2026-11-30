@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+import { readAllSupabasePages } from '@/lib/api/pagination';
 import { requireBusiness } from '@/lib/auth/requireBusiness';
 import { logger } from '@/lib/utils/logger';
 import { SELECT_COLUMNS } from '@/lib/supabase/select-types';
@@ -102,7 +103,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
       );
     }
 
-    const { data: participants } = await supabase
+    const { data: participants, error: participantsError } = await readAllSupabasePages((from, to) => supabase
       .from('hierarchy_chat_participants')
       .select(`
         *,
@@ -116,7 +117,10 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
         )
       `)
       .eq('chat_id', chatId)
-      .eq('is_active', true);
+      .eq('is_active', true)
+      .order('id')
+      .range(from, to));
+    if (participantsError) throw participantsError;
 
     const orderedMessages = (messages || []).reverse();
 
@@ -124,7 +128,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
       success: true,
       chat,
       messages: orderedMessages,
-      participants: participants || [],
+      participants,
       has_more: (messages || []).length === limit
     });
   } catch (error) {

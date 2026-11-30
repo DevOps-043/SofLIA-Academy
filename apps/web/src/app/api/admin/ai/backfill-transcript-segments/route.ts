@@ -180,6 +180,8 @@ export async function POST(request: Request) {
       .from('course_lessons')
       .select('lesson_id, lesson_title, duration_seconds, video_provider, video_provider_id')
       .is('transcript_segments', null)
+      .order('lesson_id')
+      .limit(options.batchSize * 20)
 
     if (options.lessonId) {
       query = query.eq('lesson_id', options.lessonId)
@@ -190,7 +192,7 @@ export async function POST(request: Request) {
     // Se leen más filas de las que se van a procesar para poder descartar las no
     // reprocesables SIN gastar una llamada a Gemini en ellas: de lo contrario un
     // lote podría consumirse entero en lecciones condenadas a fallar.
-    const { data, error } = await query.limit(options.batchSize * 20)
+    const { data, error } = await query
 
     if (error) {
       throw new Error(error.message)

@@ -8,11 +8,11 @@ import { logger as techDebtLogger } from '@/lib/utils/logger'
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
+import { parsePositiveInteger, readAllSupabasePages, visitSupabasePages } from '@/lib/api/pagination';
 import {
   resolveLiaMessageCost,
   resolveLiaMessageTokens,
 } from '../lia-analytics/message-metrics'
-import type { LiaMessageMetricRow } from '../lia-analytics/types'
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
     
     // Obtener parámetros
     const { searchParams } = new URL(request.url);
-    const limit = parseInt(searchParams.get('limit') || '10');
+    const limit = parsePositiveInteger(searchParams.get('limit'), 10, 100);
     const sortBy = searchParams.get('sortBy') || 'cost'; // 'cost', 'messages', 'tokens'
     const period = searchParams.get('period') || 'month';
     
@@ -64,11 +64,15 @@ export async function GET(request: NextRequest) {
     }
     
     // Obtener conversaciones en el período
-    const { data: conversations } = await supabase
+    const { data: conversations, error: conversationsError } = await readAllSupabasePages((from, to) => supabase
       .from('lia_conversations')
       .select('conversation_id, user_id, total_messages, total_lia_messages')
       .gte('started_at', startDate.toISOString())
-      .lte('started_at', endDate.toISOString());
+      .lte('started_at', endDate.toISOString())
+      .order('started_at')
+      .order('conversation_id')
+      .range(from, to));
+    if (conversationsError) throw conversationsError;
     
     if (!conversations || conversations.length === 0) {
       return NextResponse.json({
@@ -79,25 +83,6 @@ export async function GET(request: NextRequest) {
         }
       });
     }
-    
-    // Obtener mensajes con métricas
-    const conversationIds = conversations.map(c => c.conversation_id);
-    
-    const { data: messages } = await supabase
-      .from('lia_messages')
-      .select('conversation_id, content, tokens_used, cost_usd, model_used, role')
-      .in('conversation_id', conversationIds);
-    
-    // Crear mapa de métricas por conversación
-    const metricsMap = new Map<string, { tokens: number; cost: number }>();
-    ;((messages || []) as LiaMessageMetricRow[]).forEach(m => {
-      if (!m.conversation_id) return
-      const existing = metricsMap.get(m.conversation_id) || { tokens: 0, cost: 0 };
-      metricsMap.set(m.conversation_id, {
-        tokens: existing.tokens + resolveLiaMessageTokens(m),
-        cost: existing.cost + resolveLiaMessageCost(m)
-      });
-    });
     
     // Agrupar por usuario
     const userStats = new Map<string, {
@@ -110,7 +95,6 @@ export async function GET(request: NextRequest) {
     }>();
     
     conversations.forEach(conv => {
-      const metrics = metricsMap.get(conv.conversation_id) || { tokens: 0, cost: 0 };
       const existing = userStats.get(conv.user_id) || {
         userId: conv.user_id,
         conversations: 0,
@@ -125,10 +109,32 @@ export async function GET(request: NextRequest) {
         conversations: existing.conversations + 1,
         messages: existing.messages + (conv.total_messages || 0),
         liaMessages: existing.liaMessages + (conv.total_lia_messages || 0),
-        tokens: existing.tokens + metrics.tokens,
-        cost: existing.cost + metrics.cost
+        tokens: existing.tokens,
+        cost: existing.cost,
       });
     });
+
+    const usersByConversation = new Map(conversations.map(row => [row.conversation_id, row.user_id]));
+    const messagesError = await visitSupabasePages(
+      (from, to) => supabase
+        .from('lia_messages')
+        .select('conversation_id, content, tokens_used, cost_usd, model_used, role, lia_conversations!lia_messages_conversation_id_fkey!inner()')
+        .gte('lia_conversations.started_at', startDate.toISOString())
+        .lte('lia_conversations.started_at', endDate.toISOString())
+        .order('message_id')
+        .range(from, to),
+      (page) => {
+        for (const message of page) {
+          if (!message.conversation_id) continue;
+          const userId = usersByConversation.get(message.conversation_id);
+          const stats = userId ? userStats.get(userId) : undefined;
+          if (!stats) continue;
+          stats.tokens += resolveLiaMessageTokens(message);
+          stats.cost += resolveLiaMessageCost(message);
+        }
+      },
+    );
+    if (messagesError) throw messagesError;
     
     // Convertir a array y ordenar
     let sortedUsers = Array.from(userStats.values());
@@ -153,13 +159,15 @@ export async function GET(request: NextRequest) {
     
     // Obtener información de usuarios (usando tabla 'users')
     const userIds = sortedUsers.map(u => u.userId);
-    let usersMap = new Map();
+    let usersMap = new Map<string, AnalyticsUserInfo>();
     
     if (userIds.length > 0) {
-      const { data: users } = await supabase
+      const { data: users, error: usersError } = await supabase
         .from('users')
         .select('id, username, first_name, last_name, display_name, email, profile_picture_url, platform_role')
-        .in('id', userIds);
+        .in('id', userIds)
+        .limit(limit);
+      if (usersError) throw usersError;
       
       usersMap = new Map(users?.map(u => [u.id, u]) || []);
     }

@@ -386,14 +386,36 @@ async function handlePost(
       }
     }
 
-    const { data: existingCompletions, error: completionLookupError } =
-      await supabase
+    // Las filas anteriores al último desbloqueo aún sirven para la idempotencia.
+    const unlockedFrom = await fetchLatestAttemptUnlockAt(supabase, {
+      userId: user.id,
+      scope: 'lia_activity',
+      activityId: activityType,
+    });
+    const windowStart = attemptWindowStart(new Date(), unlockedFrom);
+    const [completedResult, attemptsResult] = await Promise.all([
+      supabase
         .from('lia_activity_completions')
-        .select('completion_id, status, started_at, total_steps, activity_id')
+        .select('completion_id, status, started_at')
         .eq('user_id', user.id)
         .eq('activity_id', activityType)
-        .order('started_at', { ascending: true });
+        .eq('status', 'completed')
+        .order('started_at', { ascending: true })
+        .order('completion_id')
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from('lia_activity_completions')
+        .select('completion_id, status, started_at')
+        .eq('user_id', user.id)
+        .eq('activity_id', activityType)
+        .gte('started_at', windowStart)
+        .order('started_at', { ascending: true })
+        .order('completion_id')
+        .limit(MAX_ACTIVITY_COMPLETION_ATTEMPTS),
+    ]);
 
+    const completionLookupError = completedResult.error ?? attemptsResult.error;
     if (completionLookupError) {
       techDebtLogger.error('Error counting activity attempts:', completionLookupError);
       return apiError(
@@ -403,24 +425,10 @@ async function handlePost(
       );
     }
 
-    // Solo consumen cupo los intentos hechos dentro de la ventana de enfriamiento y
-    // posteriores al ultimo desbloqueo administrativo. Las filas anteriores siguen en
-    // la tabla (auditoria), simplemente ya no cuentan.
-    const unlockedFrom = await fetchLatestAttemptUnlockAt(supabase, {
-      userId: user.id,
-      scope: 'lia_activity',
-      activityId: activityType,
-    });
-    const windowStart = attemptWindowStart(new Date(), unlockedFrom);
-    const windowStartMs = Date.parse(windowStart);
-
-    const allCompletions = (existingCompletions || []) as ActivityCompletionRecord[];
+    const currentAttempts = attemptsResult.data ?? [];
     const attemptDecision = resolveActivityCompletionAttempt({
-      allAttempts: allCompletions,
-      attemptsInWindow: allCompletions.filter((completion) => {
-        const startedMs = completion.started_at ? Date.parse(completion.started_at) : NaN;
-        return !Number.isNaN(startedMs) && startedMs >= windowStartMs;
-      }),
+      allAttempts: completedResult.data ? [completedResult.data] : currentAttempts,
+      attemptsInWindow: currentAttempts,
     });
 
     if (attemptDecision.kind === 'already_completed') {

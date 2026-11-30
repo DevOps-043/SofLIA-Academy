@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireBusiness } from '@/lib/auth/requireBusiness'
+import { readSupabasePagesByIds } from '@/lib/api/pagination'
 import { apiError } from '@/lib/api/errors'
 import { withZodBody } from '@/lib/api/with-validation'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -200,12 +201,14 @@ async function handlePost(
       }
     } else {
       const explicitUserIds = user_ids ?? []
-      const { data: orgUsers, error: orgUsersError } = await supabase
+      const { data: orgUsers, error: orgUsersError } = await readSupabasePagesByIds(explicitUserIds, (ids, from, to) => supabase
         .from('organization_users')
-        .select('user_id, organization_id, status')
-        .in('user_id', explicitUserIds)
+        .select('user_id')
+        .in('user_id', ids)
         .eq('organization_id', organizationId)
         .eq('status', 'active')
+        .order('id')
+        .range(from, to))
 
       if (orgUsersError) {
         logger.error('Error validating organization users:', orgUsersError)

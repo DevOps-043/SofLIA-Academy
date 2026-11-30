@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { withCacheHeaders, cacheHeaders } from '@/lib/utils/cache-headers';
 import { normalizeLessonMaterialRecord } from '@/lib/course-content';
+import { readAllSupabasePages } from '@/lib/api/pagination';
 import { SELECT_COLUMNS } from '@/lib/supabase/select-types';
 
 /**
@@ -53,12 +54,14 @@ export async function GET(
     }
 
     // Obtener materiales de la lección
-    const { data: materials, error: materialsError } = await supabase
+    const { data: materials, error: materialsError } = await readAllSupabasePages((from, to) => supabase
       .from('lesson_materials')
       .select(SELECT_COLUMNS.lesson_materials)
       .eq('hybrid_retired', false)
       .eq('lesson_id', lessonId)
-      .order('material_order_index', { ascending: true });
+      .order('material_order_index', { ascending: true })
+      .order('material_id')
+      .range(from, to));
 
     if (materialsError) {
       return NextResponse.json(

@@ -8,6 +8,7 @@ import { logger as techDebtLogger } from '@/lib/utils/logger'
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
+import { visitSupabasePages } from '@/lib/api/pagination';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,43 +44,6 @@ export async function GET(request: NextRequest) {
         break;
     }
     
-    // Consultar la vista de analíticas de conversaciones
-    // Agrupamos dinámicamente según lo que necesitemos
-    // Nota: Supabase JS no soporta GROUP BY nativo fácilmente en .select() para transformaciones complejas,
-    // así que obtenemos los datos crudos de la vista y agrupamos en memoria (para volúmenes razonables)
-    // o usamos .rpc() si tuviéramos una función almacenada (que no tenemos).
-    // Dado que es un panel de admin, el volumen no debería ser masivo por ahora.
-    
-    let query = supabase
-      .from('lia_conversation_analytics')
-      .select(`
-        course_id,
-        course_title,
-        module_id,
-        module_title,
-        lesson_id,
-        lesson_title,
-        total_tokens,
-        total_cost_usd,
-        duration_seconds,
-        total_messages,
-        user_id
-      `)
-      .eq('context_type', 'course')
-      .gte('started_at', startDate.toISOString())
-      .lte('started_at', endDate.toISOString());
-
-    if (courseId) {
-      query = query.eq('course_id', courseId);
-    }
-      
-    const { data: rawData, error } = await query;
-    
-    if (error) {
-      techDebtLogger.error('Error fetching course analytics:', error);
-      return NextResponse.json({ success: false, error: error.message }, { status: 500 });
-    }
-    
     // Agrupación en memoria
     const coursesMap = new Map<string, {
       courseId: string;
@@ -94,54 +58,75 @@ export async function GET(request: NextRequest) {
       modules: Map<string, any>;
     }>();
     
-    rawData?.forEach(row => {
-      const cId = row.course_id || 'unknown';
-      const cTitle = row.course_title || 'Curso Desconocido';
-      
-      const existing = coursesMap.get(cId) || {
-        courseId: cId,
-        title: cTitle,
-        conversations: 0,
-        uniqueUsers: new Set(),
-        messages: 0,
-        tokens: 0,
-        cost: 0,
-        durationSum: 0,
-        durationCount: 0,
-        modules: new Map()
-      };
-      
-      existing.conversations++;
-      if (row.user_id) existing.uniqueUsers.add(row.user_id);
-      existing.messages += (row.total_messages || 0);
-      existing.tokens += (row.total_tokens || 0);
-      existing.cost += (row.total_cost_usd || 0);
-      
-      if (row.duration_seconds) {
-        existing.durationSum += row.duration_seconds;
-        existing.durationCount++;
-      }
-      
-      // Agrupar también por módulo si hay datos
-      if (row.module_id) {
-        const mKey = row.module_id;
-        const mTitle = row.module_title || 'Módulo sin título';
-        const modExisting = existing.modules.get(mKey) || {
-            moduleId: mKey,
-            title: mTitle,
+    const error = await visitSupabasePages(
+      (from, to) => {
+        const query = supabase
+          .from('lia_conversation_analytics')
+          .select('course_id, course_title, module_id, module_title, total_tokens, total_cost_usd, duration_seconds, total_messages, user_id')
+          .eq('context_type', 'course')
+          .gte('started_at', startDate.toISOString())
+          .lte('started_at', endDate.toISOString())
+          .order('started_at')
+          .order('conversation_id')
+          .range(from, to);
+        if (courseId) query.eq('course_id', courseId);
+        return query;
+      },
+      (page) => {
+        for (const row of page) {
+          const cId = row.course_id || 'unknown';
+          const cTitle = row.course_title || 'Curso Desconocido';
+
+          const existing = coursesMap.get(cId) || {
+            courseId: cId,
+            title: cTitle,
             conversations: 0,
+            uniqueUsers: new Set(),
+            messages: 0,
             tokens: 0,
-            cost: 0
-        };
-        modExisting.conversations++;
-        modExisting.tokens += (row.total_tokens || 0);
-        modExisting.cost += (row.total_cost_usd || 0);
-        existing.modules.set(mKey, modExisting);
-      }
-      
-      coursesMap.set(cId, existing);
-    });
-    
+            cost: 0,
+            durationSum: 0,
+            durationCount: 0,
+            modules: new Map()
+          };
+
+          existing.conversations++;
+          if (row.user_id) existing.uniqueUsers.add(row.user_id);
+          existing.messages += (row.total_messages || 0);
+          existing.tokens += (row.total_tokens || 0);
+          existing.cost += (row.total_cost_usd || 0);
+
+          if (row.duration_seconds) {
+            existing.durationSum += row.duration_seconds;
+            existing.durationCount++;
+          }
+
+          // Agrupar también por módulo si hay datos
+          if (row.module_id) {
+            const mKey = row.module_id;
+            const mTitle = row.module_title || 'Módulo sin título';
+            const modExisting = existing.modules.get(mKey) || {
+                moduleId: mKey,
+                title: mTitle,
+                conversations: 0,
+                tokens: 0,
+                cost: 0
+            };
+            modExisting.conversations++;
+            modExisting.tokens += (row.total_tokens || 0);
+            modExisting.cost += (row.total_cost_usd || 0);
+            existing.modules.set(mKey, modExisting);
+          }
+
+          coursesMap.set(cId, existing);
+        }
+      },
+    );
+    if (error) {
+      techDebtLogger.error('Error fetching course analytics:', error);
+      return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    }
+
     // Formatear resultados
     const courses = Array.from(coursesMap.values()).map(c => ({
       courseId: c.courseId,

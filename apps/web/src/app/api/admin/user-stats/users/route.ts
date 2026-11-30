@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/auth/requireAdmin'
+import { parsePaginationParams, readAllSupabasePages, readSupabasePagesByIds } from '@/lib/api/pagination'
 import { calculateAgeFromDateOfBirth } from '@/lib/schemas/user-demographics.schema'
 import { logger } from '@/lib/utils/logger'
 import {
@@ -30,12 +31,18 @@ export async function GET(request: NextRequest) {
     const search = normalizeAdminUserSearch(searchParams.get('search'))
     const orgFilter = searchParams.get('org') || ''
     const statusFilter = searchParams.get('status') || ''
-    const page = Math.max(1, parseInt(searchParams.get('page') || '1'))
-    const limit = Math.min(50, Math.max(1, parseInt(searchParams.get('limit') || '20')))
-    const offset = (page - 1) * limit
+    const { page, pageSize: limit, rangeFrom, rangeTo } = parsePaginationParams(searchParams, {
+      defaultPageSize: 20,
+      maxPageSize: 50,
+    })
 
     // Build user query
-    let userQuery = supabase.from('users').select('id, username, email, display_name, first_name, last_name, profile_picture_url, last_login_at, country_code, date_of_birth, gender', { count: 'exact' })
+    let userQuery = supabase
+      .from('users')
+      .select('id, username, email, display_name, first_name, last_name, profile_picture_url, last_login_at, country_code, date_of_birth, gender', { count: 'exact' })
+      .order('last_login_at', { ascending: false, nullsFirst: false })
+      .order('id')
+      .range(rangeFrom, rangeTo)
 
     if (search) {
       userQuery = userQuery.or(`username.ilike.%${search}%,email.ilike.%${search}%,first_name.ilike.%${search}%,last_name.ilike.%${search}%`)
@@ -48,8 +55,6 @@ export async function GET(request: NextRequest) {
       const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
       userQuery = userQuery.or(`last_login_at.is.null,last_login_at.lt.${thirtyDaysAgo}`)
     }
-
-    userQuery = userQuery.order('last_login_at', { ascending: false, nullsFirst: false }).range(offset, offset + limit - 1)
 
     const { data: users, count: totalCount, error: usersError } = await userQuery
 
@@ -72,16 +77,38 @@ export async function GET(request: NextRequest) {
       studyMinutesRes,
       lessonProgressRes,
       lessonTrackingRes,
-      courseLessonsRes,
     ] = await Promise.all([
-      supabase.from('organization_users').select('user_id, role, organizations(name)').in('user_id', userIds).eq('status', 'active'),
-      supabase.from('user_course_enrollments').select('user_id, overall_progress_percentage').in('user_id', userIds),
-      supabase.from('user_course_certificates').select('user_id').in('user_id', userIds),
-      supabase.from('daily_progress').select('user_id, study_minutes').in('user_id', userIds),
-      supabase.from('user_lesson_progress').select('user_id, lesson_id, time_spent_minutes, is_completed, lesson_status, completed_at').in('user_id', userIds),
-      supabase.from('lesson_tracking').select('user_id, lesson_id, status, started_at, completed_at, t_lesson_minutes, t_video_minutes, t_materials_minutes').in('user_id', userIds),
-      supabase.from('course_lessons').select('lesson_id, duration_seconds, total_duration_minutes'),
+      readAllSupabasePages((from, to) => supabase.from('organization_users')
+        .select('user_id, role, organizations(name)').in('user_id', userIds)
+        .eq('status', 'active').order('id').range(from, to)),
+      readAllSupabasePages((from, to) => supabase.from('user_course_enrollments')
+        .select('user_id, overall_progress_percentage').in('user_id', userIds)
+        .order('enrollment_id').range(from, to)),
+      readAllSupabasePages((from, to) => supabase.from('user_course_certificates')
+        .select('user_id').in('user_id', userIds).order('certificate_id').range(from, to)),
+      readAllSupabasePages((from, to) => supabase.from('daily_progress')
+        .select('user_id, study_minutes').in('user_id', userIds).order('id').range(from, to)),
+      readAllSupabasePages((from, to) => supabase.from('user_lesson_progress')
+        .select('user_id, lesson_id, time_spent_minutes, is_completed, lesson_status, completed_at')
+        .in('user_id', userIds).order('progress_id').range(from, to)),
+      readAllSupabasePages((from, to) => supabase.from('lesson_tracking')
+        .select('user_id, lesson_id, status, started_at, completed_at, t_lesson_minutes, t_video_minutes, t_materials_minutes')
+        .in('user_id', userIds).order('id').range(from, to)),
     ])
+    const detailError = [
+      orgUsersRes, enrollmentsRes, certificatesRes, studyMinutesRes, lessonProgressRes, lessonTrackingRes,
+    ].find(result => result.error)?.error
+    if (detailError) throw detailError
+
+    const lessonIds = [
+      ...(lessonProgressRes.data ?? []).map(row => row.lesson_id),
+      ...(lessonTrackingRes.data ?? []).map(row => row.lesson_id),
+    ]
+    const courseLessonsRes = await readSupabasePagesByIds(lessonIds, (ids, from, to) => supabase
+      .from('course_lessons')
+      .select('lesson_id, duration_seconds, total_duration_minutes')
+      .in('lesson_id', ids).order('lesson_id').range(from, to))
+    if (courseLessonsRes.error) throw courseLessonsRes.error
 
     // Build lookup maps
     const orgUserMap = new Map<string, { org: string; role: string }>()

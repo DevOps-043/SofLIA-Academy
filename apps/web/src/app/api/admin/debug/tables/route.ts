@@ -1,3 +1,4 @@
+import { readAllSupabasePages } from '@/lib/api/pagination'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { formatApiError, logError } from '@/core/utils/api-errors'
@@ -23,20 +24,23 @@ export async function GET() {
           ) => {
             order: (
               column: string,
-            ) => Promise<{
-              data: Array<{ table_name: string }> | null
-              error: { message: string } | null
-            }>
+            ) => {
+              range: (from: number, to: number) => Promise<{
+                data: Array<{ table_name: string }> | null
+                error: { message: string } | null
+              }>
+            }
           }
         }
       }
     }
 
-    const { data: tables, error } = await metadataClient
+    const { data: tables, error } = await readAllSupabasePages((from, to) => metadataClient
       .from('information_schema.tables')
       .select('table_name')
       .eq('table_schema', 'public')
       .order('table_name')
+      .range(from, to))
 
     if (error) {
       logError('GET /api/admin/debug/tables - database query', error)
@@ -54,7 +58,6 @@ export async function GET() {
   } catch (error) {
     logError('GET /api/admin/debug/tables', error)
     return NextResponse.json({
-      success: false,
       ...formatApiError(error, 'Error al obtener información de tablas'),
       tables: []
     })

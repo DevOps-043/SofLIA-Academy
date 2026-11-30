@@ -7,6 +7,7 @@ import { logger as techDebtLogger } from '@/lib/utils/logger'
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { readSupabasePagesByIds, visitSupabasePages } from '@/lib/api/pagination';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 import {
   resolveLiaMessageCost,
@@ -28,16 +29,6 @@ interface LiaAnalyticsMessageRow {
   model_used: string | null
 }
 
-interface LiaAnalyticsConversationRow {
-  conversation_id: string
-  user_id: string
-  context_type: string | null
-  started_at: string | null
-  total_messages: number | null
-  course_id: string | null
-  lesson_id: string | null
-}
-
 interface LiaAnalyticsUserRow {
   id: string
   username: string | null
@@ -51,7 +42,7 @@ interface LiaAnalyticsUserRow {
 interface UserActivityEntry {
   user: LiaAnalyticsUserRow | undefined
   messageCount: number
-  conversations: string[]
+  conversations: Set<string>
   questions: string[]
   tokens: number
   cost: number
@@ -93,72 +84,49 @@ export async function GET(request: NextRequest) {
         startDate.setUTCMonth(startDate.getUTCMonth() - 1);
     }
 
-    // Obtener todos los mensajes del período
-    const { data: allMessages, error: msgError } = await supabase
-      .from('lia_messages')
-      .select(`
-        message_id,
-        conversation_id,
-        role,
-        content,
-        tokens_used,
-        cost_usd,
-        response_time_ms,
-        created_at,
-        model_used
-      `)
-      .gte('created_at', startDate.toISOString())
-      .lte('created_at', now.toISOString())
-      .order('created_at', { ascending: false });
+    const filteredMessages: LiaAnalyticsMessageRow[] = [];
+    const messageError = await visitSupabasePages(
+      (from, to) => supabase
+        .from('lia_messages')
+        .select('message_id, conversation_id, role, content, tokens_used, cost_usd, response_time_ms, created_at, model_used')
+        .gte('created_at', startDate.toISOString())
+        .lte('created_at', now.toISOString())
+        .order('created_at', { ascending: false })
+        .order('message_id')
+        .range(from, to),
+      (messages) => {
+        for (const message of messages) {
+          const { created_at } = message;
+          if (!created_at) continue;
+          const date = new Date(created_at);
+          if (date.getUTCDay() === dayOfWeek && date.getUTCHours() === hour) {
+            filteredMessages.push({ ...message, created_at });
+          }
+        }
+      },
+    );
+    if (messageError) throw messageError;
 
-    if (msgError) {
-      techDebtLogger.error('Error fetching messages:', msgError);
-      return NextResponse.json(
-        { success: false, error: 'Error al obtener mensajes' },
-        { status: 500 }
-      );
-    }
+    const conversationIds = [...new Set(filteredMessages.map(message => message.conversation_id))];
+    const { data: conversations, error: conversationError } = await readSupabasePagesByIds(conversationIds, (ids, from, to) => supabase
+      .from('lia_conversations')
+      .select('conversation_id, user_id, context_type')
+      .in('conversation_id', ids)
+      .order('conversation_id')
+      .range(from, to));
+    if (conversationError) throw conversationError;
 
-    // Filtrar mensajes que corresponden al día de la semana y hora específicos
-    const filteredMessages = allMessages?.filter(msg => {
-      const msgDate = new Date(msg.created_at);
-      return msgDate.getUTCDay() === dayOfWeek && msgDate.getUTCHours() === hour;
-    }) || [];
+    const conversationById = new Map(conversations.map(conversation => [conversation.conversation_id, conversation]));
+    const userIds = [...new Set(conversations.map(conversation => conversation.user_id))];
+    const { data: users, error: userError } = await readSupabasePagesByIds(userIds, (ids, from, to) => supabase
+      .from('users')
+      .select('id, username, first_name, last_name, display_name, email, profile_picture_url')
+      .in('id', ids)
+      .order('id')
+      .range(from, to));
+    if (userError) throw userError;
 
-    // Obtener IDs de conversaciones únicas
-    const conversationIds = [...new Set(filteredMessages.map(m => m.conversation_id))];
-
-    // Obtener detalles de las conversaciones
-    let conversations: LiaAnalyticsConversationRow[] = [];
-    if (conversationIds.length > 0) {
-      const { data: convData } = await supabase
-        .from('lia_conversations')
-        .select(`
-          conversation_id,
-          user_id,
-          context_type,
-          started_at,
-          total_messages,
-          course_id,
-          lesson_id
-        `)
-        .in('conversation_id', conversationIds);
-      
-      conversations = convData || [];
-    }
-
-    // Obtener información de usuarios
-    const userIds = [...new Set(conversations.map(c => c.user_id))];
-    let usersMap = new Map<string, LiaAnalyticsUserRow>();
-    
-    if (userIds.length > 0) {
-      const { data: users } = await supabase
-        .from('users')
-        .select('id, username, first_name, last_name, display_name, email, profile_picture_url')
-        .in('id', userIds);
-      
-      usersMap = new Map(users?.map(u => [u.id, u]) || []);
-    }
+    const usersMap = new Map(users.map(user => [user.id, user]));
 
     // Helper para nombre de usuario
     const getUserName = (u: LiaAnalyticsUserRow | undefined) => {
@@ -183,14 +151,14 @@ export async function GET(request: NextRequest) {
     const userActivity = new Map<string, UserActivityEntry>();
 
     filteredMessages.forEach(msg => {
-      const conv = conversations.find(c => c.conversation_id === msg.conversation_id);
+      const conv = conversationById.get(msg.conversation_id);
       if (!conv) return;
 
       const userId = conv.user_id;
       const existing = userActivity.get(userId) || {
         user: usersMap.get(userId),
         messageCount: 0,
-        conversations: [],
+        conversations: new Set<string>(),
         questions: [],
         tokens: 0,
         cost: 0
@@ -200,11 +168,9 @@ export async function GET(request: NextRequest) {
       existing.tokens += resolveLiaMessageTokens(msg);
       existing.cost += resolveLiaMessageCost(msg);
 
-      if (!existing.conversations.includes(msg.conversation_id)) {
-        existing.conversations.push(msg.conversation_id);
-      }
+      existing.conversations.add(msg.conversation_id);
 
-      if (msg.role === 'user' && msg.content && msg.content.length > 10) {
+      if (msg.role === 'user' && msg.content && msg.content.length > 10 && existing.questions.length < 3) {
         existing.questions.push(msg.content.slice(0, 100));
       }
 
@@ -218,7 +184,7 @@ export async function GET(request: NextRequest) {
         email: ua.user?.email,
         avatar: ua.user?.profile_picture_url,
         messageCount: ua.messageCount,
-        conversationCount: ua.conversations.length,
+        conversationCount: ua.conversations.size,
         questions: ua.questions.slice(0, 3),
         tokens: ua.tokens,
         cost: Number(ua.cost.toFixed(6))
@@ -232,7 +198,7 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => (b.content?.length || 0) - (a.content?.length || 0))
       .slice(0, 10)
       .map(m => ({
-        content: m.content.slice(0, 150),
+        content: m.content?.slice(0, 150) ?? '',
         timestamp: m.created_at,
         responseTime: assistantMessages.find(am => 
           am.conversation_id === m.conversation_id && 
