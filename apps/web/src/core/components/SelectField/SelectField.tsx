@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useId } from 'react';
 import * as Select from '@radix-ui/react-select';
 import { ChevronDown, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -39,15 +39,15 @@ export function SelectField({
 }: SelectFieldProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const labelId = useId();
   const searchInputRef = useRef<HTMLInputElement>(null);
-
-  const selectedOption = options.find(opt => String(opt.value) === String(value));
 
   // Filtrar opciones válidas (excluir valores vacíos y 0 que son placeholders)
   const validOptions = options.filter(opt => {
     const val = String(opt.value);
     return val !== '' && val !== '0';
   });
+  const selectedOption = validOptions.find(opt => String(opt.value) === String(value));
 
   const filteredOptions = searchable && search
     ? validOptions.filter(opt =>
@@ -64,15 +64,15 @@ export function SelectField({
   return (
     <div data-auth-field className={cn('w-full', className)}>
       {label && (
-        <label className="block text-xs font-medium uppercase tracking-wider mb-1.5 text-text-secondary transition-all duration-200">
+        <label id={labelId} className="block text-xs font-medium uppercase tracking-wider mb-1.5 text-text-secondary transition-all duration-200">
           {label} {required && <span className="text-red-500 dark:text-red-400">*</span>}
         </label>
       )}
 
       <Select.Root
-        value={value !== undefined && value !== null && value !== '' && value !== 0 ? String(value) : undefined}
+        value={selectedOption ? String(selectedOption.value) : ''}
         onValueChange={(val) => {
-          const option = options.find(opt => String(opt.value) === val);
+          const option = validOptions.find(opt => String(opt.value) === val);
           if (option) {
             onChange(option.value);
           }
@@ -83,6 +83,8 @@ export function SelectField({
       >
         <Select.Trigger
           data-auth-control
+          aria-labelledby={label ? labelId : undefined}
+          aria-invalid={error ? true : undefined}
           className={cn(
             'w-full px-4 py-3 bg-white dark:bg-carbon-800',
             'border border-gray-200 dark:border-gray-500/30',
@@ -98,10 +100,12 @@ export function SelectField({
           )}
         >
           <span className="flex items-center gap-2 flex-1 min-w-0">
-            {selectedOption && selectedOption.value !== 0 && selectedOption.value !== '' && selectedOption.flag && (
+            {selectedOption?.flag && (
               <span className="text-xl flex-shrink-0 w-6">{selectedOption.flag}</span>
             )}
-            <Select.Value placeholder={placeholder} className="truncate" />
+            <Select.Value placeholder={placeholder} className="truncate">
+              {selectedOption?.label}
+            </Select.Value>
           </span>
           <Select.Icon asChild>
             <ChevronDown

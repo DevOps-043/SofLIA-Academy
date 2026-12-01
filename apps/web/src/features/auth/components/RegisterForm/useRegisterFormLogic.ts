@@ -1,7 +1,6 @@
-import React, { useEffect, useState, useTransition } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import type { RegisterFormData } from '../../types/auth.types';
 import { registerAction } from '../../actions/register';
@@ -30,17 +29,15 @@ const REGISTER_DEFAULT_VALUES: RegisterFormData = {
 };
 
 export function useRegisterFormLogic() {
-  const router = useRouter();
   const { t } = useTranslation('common');
   const { setActiveTab } = useAuthTab();
   const [showLegalModal, setShowLegalModal] = useState(false);
   const [selectedCountryCode, setSelectedCountryCode] = useState('MX');
-  const [dialCode, setDialCode] = useState('+52');
-  const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
   const [captchaToken, setCaptchaToken] = useState('');
-  const registerSchema = React.useMemo(() => getRegisterSchema(t), [t]);
+  const [captchaAttempt, setCaptchaAttempt] = useState(0);
+  const registerSchema = useMemo(() => getRegisterSchema(t), [t]);
   const form = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
     defaultValues: REGISTER_DEFAULT_VALUES,
@@ -50,29 +47,25 @@ export function useRegisterFormLogic() {
     const country = resolveCountryDialing(countryCode);
     if (!country) return;
     setSelectedCountryCode(country.code);
-    setDialCode(country.dialCode);
-    form.setValue('countryCode', country.code);
+    form.setValue('countryCode', country.code, { shouldValidate: form.formState.isSubmitted });
   };
 
   const onSubmit = async (data: RegisterFormData) => {
     setError(null);
-    setSuccess(null);
-    startTransition(async () => {
-      try {
-        const result = await registerAction(toRegisterActionFormData(data, captchaToken));
-        if (result?.error) setError(result.error);
-        else if (result?.success) setSuccess(result.message || t('auth.register.success'));
-      } catch {
-        setError(t('auth.register.error'));
+    try {
+      const result = await registerAction(toRegisterActionFormData(data, captchaToken));
+      if (result?.success) {
+        form.reset();
+        setRegisteredEmail(data.email);
+        return;
       }
-    });
+      setError(result?.error || t('auth.register.error'));
+    } catch {
+      setError(t('auth.register.error'));
+    }
+    setCaptchaToken('');
+    setCaptchaAttempt((attempt) => attempt + 1);
   };
-
-  useEffect(() => {
-    if (!success) return;
-    const timer = setTimeout(() => router.push('/auth?tab=login'), 2000);
-    return () => clearTimeout(timer);
-  }, [router, success]);
 
   return {
     t,
@@ -80,11 +73,10 @@ export function useRegisterFormLogic() {
     showLegalModal,
     setShowLegalModal,
     selectedCountryCode,
-    dialCode,
-    isPending,
     error,
     setError,
-    success,
+    registeredEmail,
+    captchaAttempt,
     setCaptchaToken,
     setActiveTab,
     countryOptions: buildCountryOptions(),
