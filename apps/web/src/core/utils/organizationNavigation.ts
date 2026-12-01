@@ -11,8 +11,12 @@ export function isOrganizationAdminRole(role: OrganizationRouteRole): boolean {
 
 export function getOrganizationDashboardPath(organization: OrganizationRouteTarget): string {
   return isOrganizationAdminRole(organization.role)
-    ? `/${organization.slug}/business-panel/reviews`
+    ? getOrganizationAdminDashboardPath(organization.slug)
     : getOrganizationUserDashboardPath(organization.slug);
+}
+
+export function getOrganizationAdminDashboardPath(organizationSlug: string): string {
+  return `/${organizationSlug}/business-panel/dashboard`;
 }
 
 export function getOrganizationUserDashboardPath(organizationSlug: string): string {

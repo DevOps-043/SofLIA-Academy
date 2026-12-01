@@ -14,14 +14,16 @@ describe('prefetch-manager.service', () => {
   it('prefetches org-scoped routes for business user dashboards', () => {
     expect(resolvePrefetchRoutes('/acme/business-user/dashboard')).toEqual([
       '/acme/business-user/analytics',
-      '/acme/business-panel/reviews',
+      '/acme/business-panel/dashboard',
       '/acme/profile',
       '/certificates',
     ])
   })
 
-  it('prefetches the user dashboard and profile from course reviews', () => {
+  it('prefetches the restored administration sections from course reviews', () => {
     expect(resolvePrefetchRoutes('/acme/business-panel/reviews')).toEqual([
+      '/acme/business-panel/courses',
+      '/acme/business-panel/users',
       '/acme/business-user/dashboard',
       '/acme/profile',
     ])
@@ -34,7 +36,7 @@ describe('prefetch-manager.service', () => {
       }),
     ).toEqual([
       '/acme/business-user/analytics',
-      '/acme/business-panel/reviews',
+      '/acme/business-panel/dashboard',
       '/acme/profile',
     ])
   })
