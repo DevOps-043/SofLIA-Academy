@@ -10,5 +10,5 @@ export const getLoginSchema = (t: TFunction) => z.object({
     .string()
     .min(1, t('auth.login.validation.passwordRequired'))
     .regex(/^\S+$/, t('auth.login.validation.noSpaces')),
-  rememberMe: z.boolean().default(false),
+  rememberMe: z.boolean(),
 });

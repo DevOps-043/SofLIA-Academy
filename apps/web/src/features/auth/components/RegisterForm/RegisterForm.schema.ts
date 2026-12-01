@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { TFunction } from 'i18next';
-import { isValidDateOfBirth } from '@/lib/schemas/user-demographics.schema';
+import { isValidDateOfBirth, USER_GENDER_VALUES } from '@/lib/schemas/user-demographics.schema';
 import { createPasswordSchema } from '@/lib/validation/password-security/schemas';
 import { PASSWORD_REQUIREMENTS } from '@/lib/validation/password-security/types';
 
@@ -31,7 +31,7 @@ export const getRegisterSchema = (t: TFunction) => z
       (value) => !value || isValidDateOfBirth(value),
       t('auth.register.validation.invalidDateOfBirth'),
     ).nullish(),
-    gender: z.string().nullable().optional(),
+    gender: z.enum(USER_GENDER_VALUES).nullish(),
     email: z.string().email(t('auth.register.validation.invalidEmail')),
     confirmEmail: z.string().email(t('auth.register.validation.invalidEmail')),
     password: createPasswordSchema({
