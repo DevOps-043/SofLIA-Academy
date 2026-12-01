@@ -8,6 +8,7 @@ import { logger as techDebtLogger } from '@/lib/utils/logger'
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
+import { visitSupabasePages } from '@/lib/api/pagination';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,12 +51,30 @@ export async function GET(request: NextRequest) {
 
     const { startDate, endDate } = getDateRange(period);
 
-    // Obtener todos los mensajes del período
-    const { data: messages, error } = await supabase
-      .from('lia_messages')
-      .select('created_at, response_time_ms')
-      .gte('created_at', startDate.toISOString())
-      .lte('created_at', endDate.toISOString());
+    const heatmapData = new Map<string, { count: number; totalResponseTime: number }>();
+    let totalMessages = 0;
+    const error = await visitSupabasePages(
+      (from, to) => supabase
+        .from('lia_messages')
+        .select('created_at, response_time_ms')
+        .gte('created_at', startDate.toISOString())
+        .lte('created_at', endDate.toISOString())
+        .order('created_at')
+        .order('message_id')
+        .range(from, to),
+      (messages) => {
+        totalMessages += messages.length;
+        for (const message of messages) {
+          if (!message.created_at) continue;
+          const date = new Date(message.created_at);
+          const key = `${date.getUTCDay()}-${date.getUTCHours()}`;
+          const totals = heatmapData.get(key) || { count: 0, totalResponseTime: 0 };
+          totals.count += 1;
+          totals.totalResponseTime += message.response_time_ms || 0;
+          heatmapData.set(key, totals);
+        }
+      },
+    );
 
     if (error) {
       techDebtLogger.error('Error fetching heatmap data:', error);
@@ -64,24 +83,6 @@ export async function GET(request: NextRequest) {
         { status: 500 }
       );
     }
-
-    // Crear mapa de actividad por día/hora
-    const heatmapData: Map<string, { count: number; totalResponseTime: number }> = new Map();
-    
-    messages?.forEach(msg => {
-      if (!msg.created_at) return;
-      
-      const date = new Date(msg.created_at);
-      const dayOfWeek = date.getUTCDay(); // 0-6
-      const hour = date.getUTCHours(); // 0-23
-      const key = `${dayOfWeek}-${hour}`;
-      
-      const existing = heatmapData.get(key) || { count: 0, totalResponseTime: 0 };
-      heatmapData.set(key, {
-        count: existing.count + 1,
-        totalResponseTime: existing.totalResponseTime + (msg.response_time_ms || 0)
-      });
-    });
 
     // Convertir a array para el frontend
     const heatmap: Array<{
@@ -126,7 +127,7 @@ export async function GET(request: NextRequest) {
       success: true,
       data: {
         heatmap,
-        totalMessages: messages?.length || 0,
+        totalMessages,
         peakHour,
         period: {
           start: startDate.toISOString(),

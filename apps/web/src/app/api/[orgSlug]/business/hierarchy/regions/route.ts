@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { countActiveHierarchyMembers } from '@/features/business-panel/services/business-hierarchy-tree.server';
+import { readAllSupabasePages, readSupabasePagesByIds } from '@/lib/api/pagination';
 import { requireBusiness } from '@/lib/auth/requireBusiness';
 import { logger } from '@/lib/utils/logger';
+import type { Database } from '@/lib/supabase/types';
 import { apiError } from '@/lib/api/errors';
 import { withZodBody } from '@/lib/api/with-validation';
 import {
@@ -30,7 +33,8 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     const auth = await requireBusiness({ organizationSlug: orgSlug });
     if (auth instanceof NextResponse) return auth;
 
-    if (!auth.organizationId) {
+    const { organizationId } = auth;
+    if (!organizationId) {
       return NextResponse.json(
         { success: false, error: 'No tienes una organización asignada' },
         { status: 403 }
@@ -49,17 +53,21 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
       ? `*, manager:users!organization_regions_manager_id_fkey(id, display_name, first_name, last_name, email, profile_picture_url)`
       : '*';
 
-    let query = supabase
-      .from('organization_regions')
-      .select(selectFields)
-      .eq('organization_id', auth.organizationId)
-      .order('name', { ascending: true });
+    const { data: regions, error } = await readAllSupabasePages((from, to) => {
+      let query = supabase
+        .from('organization_regions')
+        .select(selectFields)
+        .eq('organization_id', organizationId)
+        .order('name', { ascending: true })
+        .order('id')
+        .range(from, to);
 
-    if (!includeInactive) {
-      query = query.eq('is_active', true);
-    }
-
-    const { data: regions, error } = await query;
+      if (!includeInactive) {
+        query = query.eq('is_active', true);
+      }
+      return query
+        .overrideTypes<Array<Database['public']['Tables']['organization_regions']['Row']>, { merge: false }>();
+    });
 
     if (error) {
       logger.error('Error obteniendo regiones:', error);
@@ -75,48 +83,43 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     if (withCounts && regions && regions.length > 0) {
       const regionIds = regions.map(r => r.id);
 
-      // Contar zonas por región
-      const { data: zoneCounts } = await supabase
+      const { data: zones, error: zoneError } = await readSupabasePagesByIds(regionIds, (ids, from, to) => supabase
         .from('organization_zones')
-        .select('region_id')
-        .in('region_id', regionIds)
-        .eq('is_active', true);
+        .select('id, region_id, is_active')
+        .eq('organization_id', organizationId)
+        .in('region_id', ids)
+        .order('id')
+        .range(from, to));
+      if (zoneError) throw zoneError;
 
-      // Contar equipos por región (a través de zonas)
-      const { data: zones } = await supabase
-        .from('organization_zones')
-        .select('id, region_id')
-        .in('region_id', regionIds);
-
-      const zoneIds = (zones || []).map(z => z.id);
-
-      const { data: teamCounts } = await supabase
+      const regionByZone = new Map(zones.map(zone => [zone.id, zone.region_id]));
+      const { data: teams, error: teamError } = await readSupabasePagesByIds([...regionByZone.keys()], (ids, from, to) => supabase
         .from('organization_teams')
         .select('zone_id')
-        .in('zone_id', zoneIds)
-        .eq('is_active', true);
+        .eq('organization_id', organizationId)
+        .in('zone_id', ids)
+        .eq('is_active', true)
+        .order('id')
+        .range(from, to));
+      if (teamError) throw teamError;
 
-      // Contar usuarios por región
-      const { data: userCounts } = await supabase
-        .from('organization_users')
-        .select('region_id')
-        .in('region_id', regionIds)
-        .eq('status', 'active');
+      const userCounts = await countActiveHierarchyMembers(supabase, organizationId, 'region_id', regionIds);
+      const zoneCounts = new Map<string, number>();
+      const teamCounts = new Map<string, number>();
+      for (const zone of zones) {
+        if (zone.is_active) zoneCounts.set(zone.region_id, (zoneCounts.get(zone.region_id) ?? 0) + 1);
+      }
+      for (const team of teams) {
+        const regionId = regionByZone.get(team.zone_id);
+        if (regionId) teamCounts.set(regionId, (teamCounts.get(regionId) ?? 0) + 1);
+      }
 
-      // Agregar conteos a cada región
-      regionsWithCounts = regions.map(region => {
-        const zonesInRegion = zoneCounts?.filter(z => z.region_id === region.id) || [];
-        const zoneIdsInRegion = (zones || []).filter(z => z.region_id === region.id).map(z => z.id);
-        const teamsInZones = teamCounts?.filter(t => zoneIdsInRegion.includes(t.zone_id)) || [];
-        const usersInRegion = userCounts?.filter(u => u.region_id === region.id) || [];
-
-        return {
-          ...region,
-          zones_count: zonesInRegion.length,
-          teams_count: teamsInZones.length,
-          users_count: usersInRegion.length
-        };
-      });
+      regionsWithCounts = regions.map(region => ({
+        ...region,
+        zones_count: zoneCounts.get(region.id) ?? 0,
+        teams_count: teamCounts.get(region.id) ?? 0,
+        users_count: userCounts.get(region.id) ?? 0
+      }));
     }
 
     return NextResponse.json({

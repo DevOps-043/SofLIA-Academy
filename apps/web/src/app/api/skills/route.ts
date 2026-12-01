@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/utils/logger'
+import { readAllSupabasePages } from '@/lib/api/pagination'
 import { SELECT_COLUMNS } from '@/lib/supabase/select-types';
 
 /**
@@ -14,21 +15,19 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get('category')
     const isActive = searchParams.get('is_active') !== 'false'
 
-    let query = supabase
-      .from('skills')
-      .select(SELECT_COLUMNS.skills)
-      .order('display_order', { ascending: true })
-      .order('name', { ascending: true })
+    const { data: skills, error } = await readAllSupabasePages((from, to) => {
+      const query = supabase
+        .from('skills')
+        .select(SELECT_COLUMNS.skills)
+        .order('display_order', { ascending: true })
+        .order('name', { ascending: true })
+        .order('skill_id')
+        .range(from, to)
 
-    if (isActive) {
-      query = query.eq('is_active', true)
-    }
-
-    if (category) {
-      query = query.eq('category', category)
-    }
-
-    const { data: skills, error } = await query
+      if (isActive) query.eq('is_active', true)
+      if (category) query.eq('category', category)
+      return query
+    })
 
     if (error) {
       logger.error('Error fetching skills:', error)

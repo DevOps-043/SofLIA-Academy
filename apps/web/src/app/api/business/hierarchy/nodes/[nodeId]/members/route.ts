@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { apiError } from '@/lib/api/errors';
+import { readAllSupabasePages } from '@/lib/api/pagination';
 import { withZodBody } from '@/lib/api/with-validation';
 import { requireBusiness } from '@/lib/auth/requireBusiness';
 import { createClient } from '@/lib/supabase/server';
@@ -17,6 +18,9 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
   try {
     const auth = await requireBusiness();
     if (auth instanceof NextResponse) return auth;
+    if (!auth.organizationId) {
+      return apiError('NODE_NOT_FOUND', 'Node not found or access denied', 404);
+    }
 
     const { nodeId } = await params;
     const supabase = await createClient();
@@ -32,14 +36,16 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
       return apiError('NODE_NOT_FOUND', 'Node not found or access denied', 404);
     }
 
-    const { data: members, error: membersError } = await supabase
+    const { data: members, error: membersError } = await readAllSupabasePages((from, to) => supabase
       .from('organization_node_users')
       .select(
         `id, user_id, role, is_primary, created_at,
          users!inner (id, first_name, last_name, email, profile_picture_url, username)`,
       )
       .eq('node_id', nodeId)
-      .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(from, to));
 
     if (membersError) {
       logger.error('Error fetching node members:', membersError);

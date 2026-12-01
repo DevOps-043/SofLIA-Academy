@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { countActiveHierarchyMembers } from '@/features/business-panel/services/business-hierarchy-tree.server';
+import { readAllSupabasePages } from '@/lib/api/pagination';
 import { requireBusiness } from '@/lib/auth/requireBusiness';
 import { logger } from '@/lib/utils/logger';
 import { apiError } from '@/lib/api/errors';
@@ -32,10 +34,6 @@ interface OrganizationTeamRow {
   [key: string]: unknown;
 }
 
-interface OrganizationUserTeamRow {
-  team_id: string | null;
-}
-
 const parseLatLng = (value: number | string | null | undefined) => {
   if (value === null || value === undefined || value === '') return null;
   const num = typeof value === 'string' ? parseFloat(value) : value;
@@ -52,7 +50,8 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     const auth = await requireBusiness({ organizationSlug: orgSlug });
     if (auth instanceof NextResponse) return auth;
 
-    if (!auth.organizationId) {
+    const { organizationId } = auth;
+    if (!organizationId) {
       return NextResponse.json(
         { success: false, error: 'No tienes una organización asignada' },
         { status: 403 }
@@ -67,33 +66,35 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 
     const supabase = await createClient();
 
-    let query = supabase
-      .from('organization_teams')
-      .select(`
-        *,
-        zone:organization_zones!zone_id (
-          id,
-          name,
-          code,
-          region:organization_regions!region_id (
+    const { data: teams, error } = await readAllSupabasePages((from, to) => {
+      let query = supabase
+        .from('organization_teams')
+        .select(`
+          *,
+          zone:organization_zones!zone_id (
             id,
             name,
-            code
+            code,
+            region:organization_regions!region_id (
+              id,
+              name,
+              code
+            )
           )
-        )
-      `)
-      .eq('organization_id', auth.organizationId)
-      .order('name', { ascending: true });
+        `)
+        .eq('organization_id', organizationId)
+        .order('name', { ascending: true })
+        .order('id')
+        .range(from, to);
 
-    if (zoneId) {
-      query = query.eq('zone_id', zoneId);
-    }
-
-    if (!includeInactive) {
-      query = query.eq('is_active', true);
-    }
-
-    const { data: teams, error } = await query;
+      if (zoneId) {
+        query = query.eq('zone_id', zoneId);
+      }
+      if (!includeInactive) {
+        query = query.eq('is_active', true);
+      }
+      return query;
+    });
 
     if (error) {
       logger.error('Error obteniendo equipos:', error);
@@ -117,17 +118,11 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     if (withCounts && filteredTeams.length > 0) {
       const teamIds = filteredTeams.map((team) => team.id);
 
-      // Contar miembros por equipo
-      const { data: memberCounts } = await supabase
-        .from('organization_users')
-        .select('team_id')
-        .in('team_id', teamIds)
-        .eq('status', 'active')
-        .returns<OrganizationUserTeamRow[]>();
+      const memberCounts = await countActiveHierarchyMembers(supabase, organizationId, 'team_id', teamIds);
 
       teamsWithCounts = filteredTeams.map((team) => ({
         ...team,
-        members_count: memberCounts?.filter((member) => member.team_id === team.id).length || 0
+        members_count: memberCounts.get(team.id) ?? 0
       }));
     }
 

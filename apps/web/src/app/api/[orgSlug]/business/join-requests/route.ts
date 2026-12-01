@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireBusiness } from '@/lib/auth/requireBusiness'
+import { listPendingBusinessJoinRequests } from '@/features/business-panel/services/business-join-requests.server'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
 
@@ -28,13 +29,9 @@ export async function GET(
 
     const supabase = await createClient()
 
-    // Fetch join requests
-    const { data: requests, error } = await supabase
-      .from('organization_join_requests')
-      .select('id, user_id, status, message, job_title, created_at, updated_at')
-      .eq('organization_id', auth.organizationId)
-      .eq('status', 'pending')
-      .order('created_at', { ascending: false })
+    const { data: requests, error } = await listPendingBusinessJoinRequests(
+      supabase, auth.organizationId,
+    )
 
     if (error) {
       logger.error('Error fetching join requests:', error)
@@ -44,37 +41,10 @@ export async function GET(
       )
     }
 
-    if (!requests || requests.length === 0) {
-      return NextResponse.json({ success: true, requests: [], count: 0 })
-    }
-
-    // Fetch user details for each request
-    const userIds = requests.map((r) => r.user_id)
-    const { data: users, error: usersError } = await supabase
-      .from('users')
-      .select('id, first_name, last_name, email, username, profile_picture_url')
-      .in('id', userIds)
-
-    if (usersError) {
-      logger.error('Error fetching users for join requests:', usersError)
-    }
-
-    const usersMap = new Map((users || []).map((u) => [u.id, u]))
-
-    const enrichedRequests = requests.map((r) => ({
-      id: r.id,
-      status: r.status,
-      message: r.message,
-      job_title: r.job_title,
-      created_at: r.created_at,
-      updated_at: r.updated_at,
-      user: usersMap.get(r.user_id) || null,
-    }))
-
     return NextResponse.json({
       success: true,
-      requests: enrichedRequests,
-      count: enrichedRequests.length,
+      requests,
+      count: requests.length,
     })
   } catch (error) {
     logger.error('Error in GET /api/[orgSlug]/business/join-requests:', error instanceof Error ? error : undefined)

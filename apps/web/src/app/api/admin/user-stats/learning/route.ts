@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/auth/requireAdmin'
+import { readAllSupabasePages, readSupabasePagesByIds, visitSupabasePages } from '@/lib/api/pagination'
 import { cacheGet, cacheSet } from '@/lib/cache/ttlCache'
 import { cacheHeaders } from '@/lib/utils/cache-headers'
 import { logger } from '@/lib/utils/logger'
@@ -79,28 +80,45 @@ export async function GET() {
       })
     }
 
-    const now = new Date()
-
+    const userStreaks = new Map<string, number>()
     const [
       lessonProgressRes,
       trackingRes,
-      dailyProgressRes,
-      courseLessonsRes,
-      coursesRes,
+      streakError,
     ] = await Promise.all([
-      supabase.from('user_lesson_progress').select('user_id, lesson_id, time_spent_minutes, is_completed, lesson_status, completed_at, quiz_completed, quiz_passed'),
-      supabase.from('lesson_tracking').select('user_id, lesson_id, status, started_at, completed_at, t_lesson_minutes, t_video_minutes, t_materials_minutes'),
-      supabase.from('daily_progress').select('streak_count, user_id').gt('streak_count', 0),
-      supabase.from('course_lessons').select('lesson_id, module_id, duration_seconds, total_duration_minutes, course_modules(course_id)'),
-      supabase.from('courses').select('id, title'),
+      readAllSupabasePages((from, to) => supabase.from('user_lesson_progress')
+        .select('user_id, lesson_id, time_spent_minutes, is_completed, lesson_status, completed_at, quiz_completed, quiz_passed')
+        .order('progress_id').range(from, to)),
+      readAllSupabasePages((from, to) => supabase.from('lesson_tracking')
+        .select('user_id, lesson_id, status, started_at, completed_at, t_lesson_minutes, t_video_minutes, t_materials_minutes')
+        .order('id').range(from, to)),
+      visitSupabasePages((from, to) => supabase.from('daily_progress')
+        .select('streak_count, user_id').gt('streak_count', 0).order('id').range(from, to), rows => {
+        for (const row of rows) {
+          const previous = userStreaks.get(row.user_id) ?? 0
+          userStreaks.set(row.user_id, Math.max(previous, row.streak_count ?? 0))
+        }
+      }),
     ])
+    const sourceError = lessonProgressRes.error ?? trackingRes.error ?? streakError
+    if (sourceError) throw sourceError
 
     const lessonProgress = (lessonProgressRes.data || []) as LearningLessonProgressRow[]
-    const courseLessons = (courseLessonsRes.data || []) as CourseLessonWithCourseRow[]
+    const tracking = (trackingRes.data || []) as LessonTrackingTimeRow[]
+    const lessonIds = [
+      ...lessonProgress.map(row => row.lesson_id),
+      ...tracking.map(row => row.lesson_id),
+    ]
+    const courseLessonsRes = await readSupabasePagesByIds(lessonIds, (ids, from, to) => supabase
+      .from('course_lessons')
+      .select('lesson_id, module_id, duration_seconds, total_duration_minutes, course_modules(course_id)')
+      .in('lesson_id', ids).order('lesson_id').range(from, to))
+    if (courseLessonsRes.error) throw courseLessonsRes.error
+    const courseLessons = courseLessonsRes.data as CourseLessonWithCourseRow[]
     const studyMinutesByUserLesson = buildStudyMinutesByUserLesson({
       courseLessons,
       lessonProgress,
-      lessonTracking: (trackingRes.data || []) as LessonTrackingTimeRow[],
+      lessonTracking: tracking,
     })
 
     // Avg time per lesson
@@ -118,7 +136,6 @@ export async function GET() {
     const avgSessionsPerWeek = 0
 
     // Top courses by study time — build lesson→course map
-    const coursesMap = new Map((coursesRes.data || []).map(c => [c.id, c.title]))
     const lessonToCourse = new Map<string, string>()
     for (const cl of courseLessons) {
       const courseId = (cl.course_modules as { course_id?: string | null } | null)?.course_id
@@ -132,16 +149,20 @@ export async function GET() {
         courseTimeMap.set(courseId, (courseTimeMap.get(courseId) || 0) + minutes)
       }
     })
-    const topCoursesByTime = Array.from(courseTimeMap.entries())
-      .map(([id, minutes]) => ({ course: coursesMap.get(id) || 'Curso desconocido', minutes }))
-      .sort((a, b) => b.minutes - a.minutes)
+    const topCourseTimes = Array.from(courseTimeMap)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .slice(0, 10)
+    const coursesRes = await readSupabasePagesByIds(topCourseTimes.map(([id]) => id), (ids, from, to) => supabase
+      .from('courses').select('id, title').in('id', ids).order('id').range(from, to))
+    if (coursesRes.error) throw coursesRes.error
+    const coursesMap = new Map(coursesRes.data.map(course => [course.id, course.title]))
+    const topCoursesByTime = topCourseTimes
+      .map(([id, minutes]) => ({ course: coursesMap.get(id) || 'Curso desconocido', minutes }))
 
     // Serie de sesiones planificadas vs completadas retirada con el StudyPlanner.
     const sessionsPlannedVsCompleted: Array<{ week: string; planned: number; completed: number }> = []
 
     // Time by content type
-    const tracking = trackingRes.data || []
     const totalVideo = tracking.reduce((s, t) => s + (Number(t.t_video_minutes) || 0), 0)
     const totalMaterials = tracking.reduce((s, t) => s + (Number(t.t_materials_minutes) || 0), 0)
     const timeByContentType = [
@@ -157,12 +178,6 @@ export async function GET() {
       { range: '15-30 días', min: 15, max: 30 },
       { range: '30+ días', min: 31, max: Infinity },
     ]
-    // Use max streak per user
-    const userStreaks = new Map<string, number>()
-    for (const dp of (dailyProgressRes.data || [])) {
-      const current = userStreaks.get(dp.user_id) || 0
-      if ((dp.streak_count || 0) > current) userStreaks.set(dp.user_id, dp.streak_count || 0)
-    }
     const streakDistribution = streakBuckets.map(bucket => ({
       range: bucket.range,
       count: Array.from(userStreaks.values()).filter(s => s >= bucket.min && s <= bucket.max).length

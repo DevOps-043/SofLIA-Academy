@@ -401,30 +401,12 @@ async function rollbackFullSeed(
   supabase: AdminClient,
   ids: FullSeedIds,
 ) {
-  const { data: nodes } = await supabase
-    .from('organization_nodes')
-    .select('id')
-    .eq('structure_id', ids.structureId)
-    .returns<Array<{ id: string }>>();
-
-  const nodeIds = (nodes || []).map((node) => node.id);
-
-  if (nodeIds.length > 0) {
-    await supabase
-      .from('organization_node_users')
-      .delete()
-      .in('node_id', nodeIds);
-  }
-
-  await supabase
-    .from('organization_nodes')
-    .delete()
-    .eq('structure_id', ids.structureId);
-
-  await supabase
+  // La FK de estructura elimina los nodos y sus dependencias en cascada.
+  const { error } = await supabase
     .from('organization_structures')
     .delete()
     .eq('id', ids.structureId);
+  if (error) logger.error('No se pudo revertir la estructura de prueba:', error);
 
   await rollbackLegacySeed(supabase, ids);
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { logger } from '@/lib/utils/logger'
 import { requireBusiness } from '@/lib/auth/requireBusiness'
+import { readAllSupabasePages, readSupabasePagesByIds } from '@/lib/api/pagination'
 import { createClient } from '@/lib/supabase/server'
 
 interface CourseProgress {
@@ -53,15 +54,16 @@ export async function GET(
     const organizationId = auth.organizationId
 
     const [
-      { data: orgUsers },
+      { data: orgUsers, error: orgUsersError },
       { data: assignments, error: assignmentsError },
     ] = await Promise.all([
-      supabase
+      readAllSupabasePages((from, to) => supabase
         .from('organization_users')
         .select('user_id')
         .eq('organization_id', organizationId)
-        .eq('status', 'active'),
-      supabase
+        .eq('status', 'active')
+        .order('id').range(from, to)),
+      readAllSupabasePages((from, to) => supabase
         .from('organization_course_assignments')
         .select(`
           course_id,
@@ -73,8 +75,10 @@ export async function GET(
           )
         `)
         .eq('organization_id', organizationId)
-        .returns<AssignmentRow[]>(),
+        .order('id').range(from, to)
+        .returns<AssignmentRow[]>()),
     ])
+    if (orgUsersError) throw orgUsersError
 
     if (assignmentsError) {
       logger.error('Error fetching course assignments:', assignmentsError)
@@ -92,9 +96,9 @@ export async function GET(
       .map((u) => u.user_id)
       .filter((id): id is string => Boolean(id))
 
-    let enrollmentsData: EnrollmentRow[] = []
-    if (activeUserIds.length > 0) {
-      const { data: enrollments } = await supabase
+    const { data: enrollmentsData, error: enrollmentsError } = await readSupabasePagesByIds(
+      activeUserIds,
+      (ids, from, to) => supabase
         .from('user_course_enrollments')
         .select(`
           course_id,
@@ -105,11 +109,12 @@ export async function GET(
             title
           )
         `)
-        .in('user_id', activeUserIds)
-        .returns<EnrollmentRow[]>()
-
-      enrollmentsData = enrollments || []
-    }
+        .eq('organization_id', organizationId)
+        .in('user_id', ids)
+        .order('enrollment_id').range(from, to)
+        .returns<EnrollmentRow[]>(),
+    )
+    if (enrollmentsError) throw enrollmentsError
 
     // Map: key `${userId}:${courseId}` -> { courseTitle, progress }
     const userCourseProgressMap = new Map<string, { courseId: string; courseTitle: string; progress: number }>()

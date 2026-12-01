@@ -5,6 +5,7 @@ import fixture from '@/lib/course-import/contracts/fixtures/hybrid-package-v2.js
 
 const backend = vi.hoisted(() => ({
   rpc: vi.fn(), from: vi.fn(), createSignedUploadUrl: vi.fn(), download: vi.fn(), upload: vi.fn(),
+  info: vi.fn(), copy: vi.fn(),
   malware: vi.fn(), rateLimit: vi.fn(),
 }));
 vi.mock('server-only', () => ({}));
@@ -58,6 +59,8 @@ beforeEach(() => {
   backend.from.mockReturnValue(backend);
   backend.download.mockImplementation(() => assetStream(sample));
   backend.upload.mockResolvedValue({ error: null });
+  backend.info.mockResolvedValue({ data: null, error: { status: 404 } });
+  backend.copy.mockResolvedValue({ data: {}, error: null });
   backend.createSignedUploadUrl.mockResolvedValue({ data: { signedUrl: 'https://storage.example.test/signed' }, error: null });
   backend.malware.mockResolvedValue({ status: 'clean' });
   backend.rpc.mockImplementation(async (_name: string, args: { p_operation?: string }) => ({
@@ -68,6 +71,44 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe('recepción interna de publicación híbrida', () => {
+  it('verifica los bytes de un MP4 grande por flujo antes de copiar en Storage', async () => {
+    const first = Buffer.from('000000186674797069736f6d0000000069736f6d6d703432', 'hex');
+    const unit = Buffer.alloc(1024 * 1024);
+    const hash = createHash('sha256').update(first);
+    for (let n = 0; n < 26; n++) hash.update(unit);
+    const video = { ...asset, mime: 'video/mp4', bytes: first.length + 26 * unit.length, sha256: hash.digest('hex') };
+    backend.download.mockReturnValue({
+      asStream: async () => ({
+        data: new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(first);
+            for (let n = 0; n < 26; n++) controller.enqueue(unit);
+            controller.close();
+          },
+        }),
+        error: null,
+      }),
+    });
+    expect((await post({ ...operation, type: 'confirm_asset', asset: video })).status).toBe(200);
+    expect(backend.copy).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^incoming\//), expect.stringMatching(/^verified\//),
+    );
+    expect(backend.upload).not.toHaveBeenCalled();
+    expect(backend.copy.mock.invocationCallOrder[0]).toBeLessThan(backend.rpc.mock.invocationCallOrder[1]);
+    backend.copy.mockClear();
+    expect((await post({ ...operation, type: 'confirm_asset', asset: { ...video, sha256: 'b'.repeat(64) } })).status).toBe(422);
+    expect(backend.copy).not.toHaveBeenCalled();
+  });
+
+  it('reutiliza la carga grande en cuarentena cuando se reintenta la reserva', async () => {
+    const video = { ...asset, mime: 'video/mp4', bytes: 26 * 1024 * 1024 };
+    backend.info.mockResolvedValueOnce({ data: {}, error: null });
+    const response = await post({ ...operation, type: 'reserve_asset', asset: video });
+    expect(await response.json()).toEqual({ asset_id: video.id, status: 'UPLOADED' });
+    expect(backend.createSignedUploadUrl).not.toHaveBeenCalled();
+    expect(backend.download).not.toHaveBeenCalled();
+  });
+
   it('detiene reservas y recepciones al pausar Academy y conserva la reconciliación', async () => {
     vi.stubEnv('ACADEMY_HYBRID_PUBLICATION_ENABLED', 'false');
     expect((await post({ type: 'reserve_asset', ...operation })).status).toBe(503);
@@ -91,6 +132,13 @@ describe('recepción interna de publicación híbrida', () => {
       p_source_slug: fixture.source.organization_slug, p_instructor_email: 'docente@example.test',
     });
     expect(backend.from).not.toHaveBeenCalled();
+    backend.rpc.mockResolvedValueOnce({ data: instructor, error: null })
+      .mockResolvedValueOnce({ data: 256 * 1024 * 1024, error: null });
+    const largeVideo = await post({ ...body, large_video: true });
+    expect(await largeVideo.json()).toEqual({
+      version: '2.0', instructor_id: instructor, max_video_bytes: 256 * 1024 * 1024,
+    });
+    expect(backend.rpc).toHaveBeenLastCalledWith('hybrid_publication_large_video_limit');
     backend.rpc.mockResolvedValueOnce({ error: { message: 'HYBRID_PUBLICATION_INSTRUCTOR_FORBIDDEN' } });
     expect((await post(body)).status).toBe(409);
   });

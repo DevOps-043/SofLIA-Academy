@@ -26,11 +26,12 @@ function mockMemberships(error: { message: string } | null = null) {
   const query = {
     select: vi.fn(() => query),
     eq: vi.fn((key: string, value: unknown) => { filters.set(key, value); return query }),
-    order: vi.fn(async () => ({
-      data: rows.filter(row => [...filters].every(([key, value]) => {
+    order: vi.fn(() => query),
+    range: vi.fn(async (from: number, to: number) => ({
+      data: error ? null : rows.filter(row => [...filters].every(([key, value]) => {
         if (key === 'organizations.is_active') return row.organizations.is_active === value
         return row[key as 'user_id' | 'status'] === value
-      })),
+      })).slice(from, to + 1),
       error,
     })),
   }
@@ -58,6 +59,7 @@ describe('GET /api/users/organizations with app sessions', () => {
     expect(payload.organizations.map((org: { id: string; role: string }) => [org.id, org.role]))
       .toEqual([['org-1', 'member'], ['org-2', 'owner']])
     expect(query.eq).toHaveBeenCalledWith('user_id', 'sso-user')
+    expect(query.range.mock.calls).toEqual([[0, 99], [2, 101]])
     expect(response.headers.get('Cache-Control')).toContain('no-store')
   })
 

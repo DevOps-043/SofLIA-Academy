@@ -11,6 +11,7 @@ import {
 } from '@/features/courses/services/activity-submission.server.service'
 import type { ExternalToolKey } from '@/features/courses/types/activity-config'
 import { normalizeLessonActivityRecord } from '@/lib/course-content'
+import { readAllSupabasePages } from '@/lib/api/pagination'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { SELECT_COLUMNS } from '@/lib/supabase/select-types'
 import { cacheHeaders, withCacheHeaders } from '@/lib/utils/cache-headers'
@@ -59,12 +60,14 @@ export async function GET(
       lessonId,
     )
 
-    const { data: activities, error: activitiesError } = await supabase
+    const { data: activities, error: activitiesError } = await readAllSupabasePages((from, to) => supabase
       .from('lesson_activities')
       .select(SELECT_COLUMNS.lesson_activities)
       .eq('hybrid_retired', false)
       .eq('lesson_id', lessonId)
       .order('activity_order_index', { ascending: true })
+      .order('activity_id')
+      .range(from, to))
 
     if (activitiesError) {
       return NextResponse.json(
@@ -102,17 +105,17 @@ export async function GET(
       lessonContext,
       translatedActivities,
     )
-    const activityIds = translatedActivities.map(
-      (activity) => activity.activity_id,
-    )
     const { data: liaCompletions } =
-      activityIds.length > 0
-        ? await supabase
+      translatedActivities.length > 0
+        ? await readAllSupabasePages((from, to) => supabase
             .from('lia_activity_completions')
-            .select('activity_id, status')
+            .select('activity_id, lesson_activities!inner()')
             .eq('user_id', currentUser.id)
             .eq('status', 'completed')
-            .in('activity_id', activityIds)
+            .eq('lesson_activities.lesson_id', lessonId)
+            .eq('lesson_activities.hybrid_retired', false)
+            .order('completion_id')
+            .range(from, to))
         : { data: [] }
 
     const completedLiaActivityIds = new Set(

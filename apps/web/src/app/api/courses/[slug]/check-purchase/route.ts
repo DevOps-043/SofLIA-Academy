@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { SessionService } from '@/features/auth/services/session.service'
+import { MAX_PAGE_SIZE, readAllSupabasePages } from '@/lib/api/pagination'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { cacheHeaders } from '@/lib/utils/cache-headers'
 import { logger } from '@/lib/utils/logger'
@@ -40,15 +41,19 @@ export async function GET(
     if (courseError) throw courseError
     if (!course) return accessResponse(false)
 
-    let enrollmentQuery = supabase
-      .from('user_course_enrollments')
-      .select('organization_id')
-      .eq('user_id', currentUser.id)
-      .eq('course_id', course.id)
-      .in('enrollment_status', ['active', 'completed'])
+    const { data: enrollments, error: enrollmentError } = await readAllSupabasePages((from, to) => {
+      const query = supabase
+        .from('user_course_enrollments')
+        .select('organization_id')
+        .eq('user_id', currentUser.id)
+        .eq('course_id', course.id)
+        .in('enrollment_status', ['active', 'completed'])
+        .order('enrollment_id')
+        .range(from, to)
 
-    if (organizationId) enrollmentQuery = enrollmentQuery.eq('organization_id', organizationId)
-    const { data: enrollments, error: enrollmentError } = await enrollmentQuery
+      if (organizationId) query.eq('organization_id', organizationId)
+      return query
+    })
     if (enrollmentError) throw enrollmentError
 
     // Verify membership even when an old enrollment survives removal from an org.
@@ -57,20 +62,26 @@ export async function GET(
       : [...new Set((enrollments ?? []).map(row => row.organization_id).filter((id): id is string => Boolean(id)))]
     if (organizationIds.length === 0) return accessResponse(false)
 
-    const { data: memberships, error: membershipError } = await supabase
-      .from('organization_users')
-      .select('organization_id')
-      .eq('user_id', currentUser.id)
-      .eq('status', 'active')
-      .in('organization_id', organizationIds)
-    if (membershipError) throw membershipError
-
-    const activeOrgIds = new Set((memberships ?? []).map(row => row.organization_id))
-    if ((enrollments ?? []).some(row => row.organization_id && activeOrgIds.has(row.organization_id))) {
-      return accessResponse(true)
+    let hasActiveMembership = false
+    for (let offset = 0; offset < organizationIds.length; offset += MAX_PAGE_SIZE) {
+      const { data: memberships, error: membershipError } = await supabase
+        .from('organization_users')
+        .select('organization_id')
+        .eq('user_id', currentUser.id)
+        .eq('status', 'active')
+        .in('organization_id', organizationIds.slice(offset, offset + MAX_PAGE_SIZE))
+        .limit(1)
+      if (membershipError) throw membershipError
+      if (memberships?.length) {
+        hasActiveMembership = true
+        break
+      }
     }
 
-    if (!organizationId || !activeOrgIds.has(organizationId)) return accessResponse(false)
+    if (!hasActiveMembership) return accessResponse(false)
+    if (!organizationId || enrollments?.some(row => row.organization_id === organizationId)) {
+      return accessResponse(true)
+    }
 
     const { data: assignment, error: assignmentError } = await supabase
       .from('organization_course_assignments')

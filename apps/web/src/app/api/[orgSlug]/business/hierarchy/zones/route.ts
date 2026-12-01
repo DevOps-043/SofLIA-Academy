@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { countActiveHierarchyMembers } from '@/features/business-panel/services/business-hierarchy-tree.server';
+import { readAllSupabasePages, readSupabasePagesByIds } from '@/lib/api/pagination';
 import { requireBusiness } from '@/lib/auth/requireBusiness';
 import { logger } from '@/lib/utils/logger';
 import { apiError } from '@/lib/api/errors';
@@ -18,10 +20,6 @@ interface OrganizationZoneRow {
   [key: string]: unknown;
 }
 
-interface ZoneCountRow {
-  zone_id: string | null;
-}
-
 const parseLatLng = (value: number | string | null | undefined) => {
   if (value === null || value === undefined || value === '') return null;
   const num = typeof value === 'string' ? parseFloat(value) : value;
@@ -38,7 +36,8 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     const auth = await requireBusiness({ organizationSlug: orgSlug });
     if (auth instanceof NextResponse) return auth;
 
-    if (!auth.organizationId) {
+    const { organizationId } = auth;
+    if (!organizationId) {
       return NextResponse.json(
         { success: false, error: 'No tienes una organización asignada' },
         { status: 403 }
@@ -52,28 +51,30 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 
     const supabase = await createClient();
 
-    let query = supabase
-      .from('organization_zones')
-      .select(`
-        *,
-        region:organization_regions!region_id (
-          id,
-          name,
-          code
-        )
-      `)
-      .eq('organization_id', auth.organizationId)
-      .order('name', { ascending: true });
+    const { data: zones, error } = await readAllSupabasePages((from, to) => {
+      let query = supabase
+        .from('organization_zones')
+        .select(`
+          *,
+          region:organization_regions!region_id (
+            id,
+            name,
+            code
+          )
+        `)
+        .eq('organization_id', organizationId)
+        .order('name', { ascending: true })
+        .order('id')
+        .range(from, to);
 
-    if (regionId) {
-      query = query.eq('region_id', regionId);
-    }
-
-    if (!includeInactive) {
-      query = query.eq('is_active', true);
-    }
-
-    const { data: zones, error } = await query;
+      if (regionId) {
+        query = query.eq('region_id', regionId);
+      }
+      if (!includeInactive) {
+        query = query.eq('is_active', true);
+      }
+      return query;
+    });
 
     if (error) {
       logger.error('Error obteniendo zonas:', error);
@@ -88,26 +89,26 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     if (withCounts && zones && zones.length > 0) {
       const zoneIds = zones.map((zone) => zone.id);
 
-      // Contar equipos por zona
-      const { data: teamCounts } = await supabase
+      const { data: teams, error: teamError } = await readSupabasePagesByIds(zoneIds, (ids, from, to) => supabase
         .from('organization_teams')
         .select('zone_id')
-        .in('zone_id', zoneIds)
+        .eq('organization_id', organizationId)
+        .in('zone_id', ids)
         .eq('is_active', true)
-        .returns<ZoneCountRow[]>();
+        .order('id')
+        .range(from, to));
+      if (teamError) throw teamError;
 
-      // Contar usuarios por zona
-      const { data: userCounts } = await supabase
-        .from('organization_users')
-        .select('zone_id')
-        .in('zone_id', zoneIds)
-        .eq('status', 'active')
-        .returns<ZoneCountRow[]>();
+      const userCounts = await countActiveHierarchyMembers(supabase, organizationId, 'zone_id', zoneIds);
+      const teamCounts = new Map<string, number>();
+      for (const { zone_id } of teams) {
+        teamCounts.set(zone_id, (teamCounts.get(zone_id) ?? 0) + 1);
+      }
 
       zonesWithCounts = zones.map((zone) => ({
         ...zone,
-        teams_count: teamCounts?.filter((team) => team.zone_id === zone.id).length || 0,
-        users_count: userCounts?.filter((user) => user.zone_id === zone.id).length || 0
+        teams_count: teamCounts.get(zone.id) ?? 0,
+        users_count: userCounts.get(zone.id) ?? 0
       }));
     }
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { requireBusiness } from '@/lib/auth/requireBusiness'
+import { readAllSupabasePages, readSupabasePagesByIds, visitSupabasePages } from '@/lib/api/pagination'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { cacheHeaders } from '@/lib/utils/cache-headers'
 import { logger } from '@/lib/utils/logger'
@@ -236,52 +237,52 @@ async function loadDashboardAggregateComprehensive(
 
   const previousPeriodStart = new Date()
   previousPeriodStart.setDate(previousPeriodStart.getDate() - 60)
+  let bulkLinkUsage = 0
 
   const [
     { data: orgUsers, error: usersError },
     { data: assignments, error: assignmentsError },
     { count: pendingInvitationCount, error: invitationsError },
-    { data: bulkLinks, error: linksError },
+    linksError,
     { data: certificatesData, error: certificatesError },
   ] = await Promise.all([
-    supabase
+    readAllSupabasePages((from, to) => supabase
       .from('organization_users')
       .select('user_id, status, joined_at, created_at')
       .eq('organization_id', organizationId)
       .in('status', ['active', 'invited'])
-      .returns<OrganizationUserStatsRow[]>(),
-    supabase
+      .order('id').range(from, to)
+      .returns<OrganizationUserStatsRow[]>()),
+    readAllSupabasePages((from, to) => supabase
       .from('organization_course_assignments')
       .select(
         'user_id, course_id, status, completion_percentage, assigned_at, completed_at, updated_at',
       )
       .eq('organization_id', organizationId)
-      .returns<DashboardAssignmentRow[]>(),
+      .order('id').range(from, to)
+      .returns<DashboardAssignmentRow[]>()),
     supabase
       .from('user_invitations')
       .select('id', { count: 'exact', head: true })
       .eq('organization_id', organizationId)
       .eq('status', 'pending'),
-    supabase
+    visitSupabasePages((from, to) => supabase
       .from('bulk_invite_links')
       .select('current_uses')
       .eq('organization_id', organizationId)
-      .returns<Array<{ current_uses: number | null }>>(),
-    supabase
+      .order('id').range(from, to), rows => {
+      for (const row of rows) bulkLinkUsage += row.current_uses ?? 0
+    }),
+    readAllSupabasePages((from, to) => supabase
       .from('user_course_certificates')
       .select('certificate_id, user_id, course_id, created_at')
       .eq('organization_id', organizationId)
-      .returns<DashboardCertificateRow[]>(),
+      .order('certificate_id').range(from, to)
+      .returns<DashboardCertificateRow[]>()),
   ])
 
-  if (usersError) logger.error('Error fetching organization users:', usersError)
-  if (assignmentsError)
-    logger.error('Error fetching assignments:', assignmentsError)
-  if (invitationsError)
-    logger.error('Error fetching pending invitations:', invitationsError)
-  if (linksError) logger.error('Error fetching bulk invite links:', linksError)
-  if (certificatesError)
-    logger.error('Error fetching certificates:', certificatesError)
+  const sourceError = usersError ?? assignmentsError ?? invitationsError ?? linksError ?? certificatesError
+  if (sourceError) throw sourceError
 
   const activeUsersSet = new Set<string>()
   const aggregate = normalizeAggregate(null)
@@ -314,27 +315,21 @@ async function loadDashboardAggregateComprehensive(
   }
 
   aggregate.pending_invitations = pendingInvitationCount || 0
-  aggregate.bulk_link_usage = (bulkLinks || []).reduce(
-    (sum, link) => sum + (link.current_uses || 0),
-    0,
-  )
+  aggregate.bulk_link_usage = bulkLinkUsage
 
-  const activeUserIds = Array.from(activeUsersSet)
-  let enrollmentsData: DashboardEnrollmentRow[] = []
-
-  if (activeUserIds.length > 0) {
-    const { data: enrollments, error: enrollmentsError } = await supabase
+  const { data: enrollmentsData, error: enrollmentsError } = await readSupabasePagesByIds(
+    Array.from(activeUsersSet),
+    (ids, from, to) => supabase
       .from('user_course_enrollments')
       .select(
         'user_id, course_id, enrollment_status, overall_progress_percentage, enrolled_at, started_at, completed_at, last_accessed_at, updated_at',
       )
-      .in('user_id', activeUserIds)
-      .returns<DashboardEnrollmentRow[]>()
-
-    if (enrollmentsError)
-      logger.error('Error fetching enrollments:', enrollmentsError)
-    else enrollmentsData = enrollments || []
-  }
+      .eq('organization_id', organizationId)
+      .in('user_id', ids)
+      .order('enrollment_id').range(from, to)
+      .returns<DashboardEnrollmentRow[]>(),
+  )
+  if (enrollmentsError) throw enrollmentsError
 
   interface CombinedCourseState {
     userId: string

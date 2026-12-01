@@ -3,6 +3,7 @@ import { executeHybridPublicationOperation } from '@/lib/course-import/hybrid-pu
 import { HybridPublicationError, readHybridPublicationOperation } from '@/lib/course-import/hybrid-publication-transport.server';
 
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 const headers = { 'Cache-Control': 'no-store' };
 
 function rateLimit(request: Request, scope: string) {

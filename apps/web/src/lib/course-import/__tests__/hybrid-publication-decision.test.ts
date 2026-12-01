@@ -23,6 +23,7 @@ const migrations = [
   '20261128124000_hybrid_review_and_schedule.sql',
   '20261128125000_activate_hybrid_publication.sql',
   '20261128130000_verify_hybrid_publication_readiness.sql',
+  '20261128150000_hybrid_publication_large_videos.sql',
 ];
 
 beforeAll(async () => {
@@ -285,6 +286,29 @@ it.each([
     ])).rejects.toThrow('HYBRID_PUBLICATION_UNAVAILABLE');
   } finally {
     await db.exec('rollback');
+  }
+});
+
+it('amplía solo videos y conserva la cuota por publicación y la custodia privada', async () => {
+  const { organization_id, organization_slug, artifact_id, publication_id } = fixture.source;
+  const reserve = (assetId: string, mime: string, bytes: number) => db.query(
+    'select stage_hybrid_publication_asset($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
+    ['reserve', actor, organization_id, organization_slug, artifact_id, publication_id, assetId, mime, bytes, 'a'.repeat(64)],
+  );
+  expect((await db.query('select hybrid_publication_large_video_limit() as bytes')).rows)
+    .toEqual([{ bytes: 268435456 }]);
+  const assetId = (suffix: number) => `10000000-0000-4000-8000-${String(suffix).padStart(12, '0')}`;
+  await expect(reserve(assetId(1), 'application/pdf', 25 * 1024 * 1024 + 1)).rejects.toThrow('HYBRID_PUBLICATION_INVALID');
+  await expect(reserve(assetId(1), 'video/mp4', 256 * 1024 * 1024 + 1)).rejects.toThrow('HYBRID_PUBLICATION_INVALID');
+  for (const suffix of [1, 2, 3, 4]) {
+    await expect(reserve(assetId(suffix), 'video/mp4', 256 * 1024 * 1024)).resolves.toBeDefined();
+  }
+  await expect(reserve(assetId(5), 'video/mp4', 1)).rejects.toThrow('HYBRID_PUBLICATION_ASSET_QUOTA');
+  await db.exec('set role authenticated');
+  try {
+    await expect(db.query('select hybrid_publication_large_video_limit()')).rejects.toThrow('permission denied');
+  } finally {
+    await db.exec('reset role');
   }
 });
 

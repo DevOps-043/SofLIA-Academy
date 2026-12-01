@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireBusinessCourseCatalog } from '@/features/business-panel/services/business-course-catalog-auth.server'
+import { readAllSupabasePages } from '@/lib/api/pagination'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/utils/logger'
 
@@ -39,12 +40,14 @@ export async function GET(
     logger.info(`🔍 [assigned-users] Checking course ${courseId} for org ${organizationId}`)
 
     // 1. Obtener usuarios con asignación directa
-    const { data: directAssignments, error: directError } = await supabase
+    const { data: directAssignments, error: directError } = await readAllSupabasePages((from, to) => supabase
       .from('organization_course_assignments')
       .select('user_id')
       .eq('organization_id', organizationId)
       .eq('course_id', courseId)
       .or('status.is.null,status.in.(assigned,in_progress)')
+      .order('id')
+      .range(from, to))
 
     if (directError) {
       throw directError

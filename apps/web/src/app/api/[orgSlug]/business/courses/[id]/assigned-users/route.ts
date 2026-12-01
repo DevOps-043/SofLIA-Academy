@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireBusinessCourseCatalog } from '@/features/business-panel/services/business-course-catalog-auth.server'
+import { readAllSupabasePages } from '@/lib/api/pagination'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/utils/logger'
 
@@ -38,12 +39,14 @@ export async function GET(
     logger.info(`🔍 [assigned-users] Checking course ${courseId} for org ${organizationId}`)
 
     // 1. Obtener usuarios con asignación directa
-    const { data: directAssignments, error: directError } = await supabase
+    const { data: directAssignments, error: directError } = await readAllSupabasePages((from, to) => supabase
       .from('organization_course_assignments')
       .select('user_id')
       .eq('organization_id', organizationId)
       .eq('course_id', courseId)
       .or('status.is.null,status.in.(assigned,in_progress)')
+      .order('id')
+      .range(from, to))
 
     if (directError) {
       throw directError
@@ -58,92 +61,58 @@ export async function GET(
     // ya no existen. La asignación a nivel de organización llega por asignación
     // directa o por learning path.)
 
-    // 2. Obtener usuarios asignados a través de learning paths que contienen este curso
-    try {
-      // 3a. Buscar learning paths que contienen este curso
-      const { data: pathItems, error: pathItemsError } = await supabase
-        .from('learning_path_items')
-        .select('learning_path_id')
-        .eq('course_id', courseId)
-      if (pathItemsError) throw pathItemsError
+    // Una ruta activa asignada a la organización aplica a todos sus miembros activos.
+    const { data: orgPath, error: orgPathError } = await supabase
+      .from('organization_learning_path_assignments')
+      .select('learning_paths!inner(title, learning_path_items!inner())')
+      .eq('organization_id', organizationId)
+      .eq('status', 'active')
+      .eq('learning_paths.is_active', true)
+      .eq('learning_paths.learning_path_items.course_id', courseId)
+      .order('id')
+      .limit(1)
+      .maybeSingle()
+    if (orgPathError) throw orgPathError
 
-      if (!pathItemsError && pathItems && pathItems.length > 0) {
-        const learningPathIds = [...new Set(pathItems.map((item: { learning_path_id: string }) => item.learning_path_id))]
+    if (orgPath) {
+      const { data: members, error: membersError } = await readAllSupabasePages((from, to) => supabase
+        .from('organization_users')
+        .select('user_id')
+        .eq('organization_id', organizationId)
+        .eq('status', 'active')
+        .order('id')
+        .range(from, to))
+      if (membersError) throw membersError
 
-        // 3b. Obtener learning paths activos con sus títulos
-        const { data: activePaths, error: activePathsError } = await supabase
-          .from('learning_paths')
-          .select('id, title')
-          .in('id', learningPathIds)
-          .eq('is_active', true)
-        if (activePathsError) throw activePathsError
-
-        if (!activePathsError && activePaths && activePaths.length > 0) {
-          const activePathIds = activePaths.map((p: { id: string }) => p.id)
-          const pathTitleMap = new Map<string, string>(
-            activePaths.map((p: { id: string; title: string }) => [p.id, p.title])
-          )
-
-          // 3c. Buscar asignaciones org-level de learning paths activos a esta org
-          const { data: orgLpAssignments, error: orgLpError } = await supabase
-            .from('organization_learning_path_assignments')
-            .select('learning_path_id')
-            .eq('organization_id', organizationId)
-            .eq('status', 'active')
-            .in('learning_path_id', activePathIds)
-          if (orgLpError) throw orgLpError
-
-          // Si la org tiene algún learning path asignado con este curso,
-          // todos los miembros de la org tienen acceso al curso
-          if (!orgLpError && orgLpAssignments && orgLpAssignments.length > 0) {
-            const { data: orgMembers, error: orgMembersError } = await supabase
-              .from('organization_users')
-              .select('user_id')
-              .eq('organization_id', organizationId)
-              .eq('status', 'active')
-            if (orgMembersError) throw orgMembersError
-
-            if (!orgMembersError && orgMembers) {
-              const firstAssignedPathId = orgLpAssignments[0].learning_path_id
-              const lpTitle = pathTitleMap.get(firstAssignedPathId) || 'Ruta de aprendizaje'
-              orgMembers.forEach((member: { user_id: string }) => {
-                if (!assignedUsersMap.has(member.user_id)) {
-                  assignedUsersMap.set(member.user_id, {
-                    user_id: member.user_id,
-                    source: 'learning_path',
-                    learning_path_title: lpTitle,
-                  })
-                }
-              })
-            }
-          }
-
-          // 3d. Buscar asignaciones user-level de learning paths con este curso
-          const { data: userLpAssignments, error: userLpError } = await supabase
-            .from('user_learning_path_assignments')
-            .select('user_id, learning_path_id')
-            .eq('organization_id', organizationId)
-            .eq('status', 'assigned')
-            .in('learning_path_id', activePathIds)
-          if (userLpError) throw userLpError
-
-          if (!userLpError && userLpAssignments) {
-            userLpAssignments.forEach((assignment: { user_id: string; learning_path_id: string }) => {
-              if (!assignedUsersMap.has(assignment.user_id)) {
-                const lpTitle = pathTitleMap.get(assignment.learning_path_id) || 'Ruta de aprendizaje'
-                assignedUsersMap.set(assignment.user_id, {
-                  user_id: assignment.user_id,
-                  source: 'learning_path',
-                  learning_path_title: lpTitle,
-                })
-              }
-            })
-          }
-        }
+      const title = orgPath.learning_paths.title || 'Ruta de aprendizaje'
+      for (const member of members) {
+        if (assignedUsersMap.has(member.user_id)) continue
+        assignedUsersMap.set(member.user_id, {
+          user_id: member.user_id,
+          source: 'learning_path',
+          learning_path_title: title,
+        })
       }
-    } catch (lpError) {
-      logger.error('Error checking learning path course assignments:', lpError)
-      throw lpError
+    }
+
+    const { data: userPaths, error: userPathsError } = await readAllSupabasePages((from, to) => supabase
+      .from('user_learning_path_assignments')
+      .select('user_id, learning_paths!inner(title, learning_path_items!inner())')
+      .eq('organization_id', organizationId)
+      .eq('status', 'assigned')
+      .eq('learning_paths.is_active', true)
+      .eq('learning_paths.learning_path_items.course_id', courseId)
+      .order('id')
+      .range(from, to))
+    if (userPathsError) throw userPathsError
+
+    for (const assignment of userPaths) {
+      if (assignedUsersMap.has(assignment.user_id)) continue
+      assignedUsersMap.set(assignment.user_id, {
+        user_id: assignment.user_id,
+        source: 'learning_path',
+        learning_path_title: assignment.learning_paths.title || 'Ruta de aprendizaje',
+      })
     }
 
     const assignedUsers = Array.from(assignedUsersMap.values())

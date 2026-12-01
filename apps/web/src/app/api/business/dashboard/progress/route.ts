@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { logger } from '@/lib/utils/logger';
 import { requireBusiness } from '@/lib/auth/requireBusiness'
+import { readAllSupabasePages } from '@/lib/api/pagination'
 import { createClient } from '@/lib/supabase/server'
 
 interface CourseProgress {
@@ -36,7 +37,7 @@ export async function GET() {
     const organizationId = auth.organizationId
 
     // Obtener todos los cursos asignados con información del curso
-    const { data: assignments, error: assignmentsError } = await supabase
+    const { data: assignments, error: assignmentsError } = await readAllSupabasePages((from, to) => supabase
       .from('organization_course_assignments')
       .select(`
         course_id,
@@ -47,6 +48,7 @@ export async function GET() {
         )
       `)
       .eq('organization_id', organizationId)
+      .order('id').range(from, to))
 
     if (assignmentsError) {
       logger.error('Error fetching course assignments:', assignmentsError)

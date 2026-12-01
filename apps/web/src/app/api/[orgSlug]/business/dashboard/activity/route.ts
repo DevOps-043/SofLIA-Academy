@@ -197,6 +197,7 @@ async function loadRecentActivityFallback(
     `)
     .eq('organization_id', organizationId)
     .order('created_at', { ascending: false })
+    .order('notification_id')
     .limit(12)
     .returns<NotificationRow[]>()
 
@@ -213,6 +214,7 @@ async function loadRecentActivityFallback(
       .from('users')
       .select('id, display_name, first_name, last_name')
       .in('id', userIds)
+      .limit(userIds.length)
       .returns<NotificationUserRow[]>()
 
     if (usersError) {

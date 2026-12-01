@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { SELECT_COLUMNS } from '@/lib/supabase/select-types';
 import { apiError } from '@/lib/api/errors';
+import { parseOffsetPaginationParams } from '@/lib/api/pagination';
 import { withZodBody } from '@/lib/api/with-validation';
 import { createAdminClient } from '../../../lib/supabase/admin';
 import type { Database } from '../../../lib/supabase/types';
@@ -181,15 +182,16 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const estado = searchParams.get('estado');
     const categoria = searchParams.get('categoria');
-    const limit = parseInt(searchParams.get('limit') || '50');
-    const offset = parseInt(searchParams.get('offset') || '0');
+    const { limit, offset, rangeFrom, rangeTo } = parseOffsetPaginationParams(searchParams);
 
     const isAdmin = user.platform_role?.toLowerCase().trim() === 'administrador';
 
     let query = supabase
       .from('reportes_con_usuario')
       .select(SELECT_COLUMNS.reportes_con_usuario, { count: 'exact' })
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(rangeFrom, rangeTo);
 
     if (!isAdmin) {
       query = query.eq('user_id', user.id);
@@ -201,8 +203,6 @@ export async function GET(request: NextRequest) {
     if (categoria) {
       query = query.eq('categoria', categoria);
     }
-
-    query = query.range(offset, offset + limit - 1);
 
     const { data: reportes, error: queryError, count } = await query;
 

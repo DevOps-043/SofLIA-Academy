@@ -2,6 +2,7 @@ import { logger as techDebtLogger } from '@/lib/utils/logger'
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { SessionService } from '@/features/auth/services/session.service';
+import { readAllSupabasePages } from '@/lib/api/pagination';
 import { withCacheHeaders, cacheHeaders } from '@/lib/utils/cache-headers';
 import { ContentTranslationService } from '@/core/services/contentTranslation.service';
 import { SupportedLanguage } from '@/core/i18n/i18n';
@@ -39,7 +40,7 @@ export async function GET(
     const courseId = course.id;
 
     // Esta ruta es pública: nunca debe reutilizarse para previews de borradores.
-    const { data: allModules, error: allModulesError } = await supabase
+    const { data: allModules, error: allModulesError } = await readAllSupabasePages((from, to) => supabase
       .from('course_modules')
       .select(`
         module_id,
@@ -51,7 +52,9 @@ export async function GET(
       `)
       .eq('course_id', courseId)
       .eq('is_published', true)
-      .order('module_order_index', { ascending: true });
+      .order('module_order_index', { ascending: true })
+      .order('module_id')
+      .range(from, to));
 
     const modules = allModules ?? [];
 
@@ -96,9 +99,7 @@ export async function GET(
     // IMPORTANTE: Siempre leer de course_lessons (tabla principal)
     // Las traducciones se aplican desde content_translations en el frontend
     if (modules.length > 0) {
-      const moduleIds = modules.map((m) => m.module_id);
-
-      const { data: lessonsData, error: lessonsError } = await supabase
+      const { data: lessonsData, error: lessonsError } = await readAllSupabasePages((from, to) => supabase
         .from('course_lessons')
         .select(`
           lesson_id,
@@ -108,20 +109,21 @@ export async function GET(
           duration_seconds,
           total_duration_minutes,
           is_published,
-          module_id
+          module_id,
+          course_modules!inner()
         `)
-        .in('module_id', moduleIds)
+        .eq('course_modules.course_id', courseId)
+        .eq('course_modules.is_published', true)
         .eq('is_published', true)
-        .order('lesson_order_index', { ascending: true });
+        .order('lesson_order_index', { ascending: true })
+        .order('lesson_id')
+        .range(from, to));
 
       if (lessonsError) {
         techDebtLogger.error('[modules/route] ❌ Error obteniendo lecciones:', lessonsError);
-      } else {
       }
 
       allLessonsData = lessonsData ?? [];
-    } else {
-
     }
 
     let progressMap = new Map<
@@ -129,15 +131,15 @@ export async function GET(
       { is_completed: boolean | null; video_progress_percentage: number | null }
     >();
 
-    if (userEnrollment && allLessonsData.length > 0) {
-      const { data: progressData } = await supabase
+    if (currentUser && userEnrollment && allLessonsData.length > 0) {
+      const enrollmentId = userEnrollment.enrollment_id;
+      const { data: progressData } = await readAllSupabasePages((from, to) => supabase
         .from('user_lesson_progress')
         .select('lesson_id, is_completed, lesson_status, video_progress_percentage')
-        .eq('enrollment_id', userEnrollment.enrollment_id)
-        .in(
-          'lesson_id',
-          allLessonsData.map((lesson) => lesson.lesson_id)
-        );
+        .eq('enrollment_id', enrollmentId)
+        .eq('user_id', currentUser.id)
+        .order('progress_id')
+        .range(from, to));
 
       progressMap = new Map(
         (progressData || []).map((p) => [p.lesson_id, p])

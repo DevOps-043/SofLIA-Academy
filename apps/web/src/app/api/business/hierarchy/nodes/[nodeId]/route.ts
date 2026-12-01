@@ -3,6 +3,7 @@ import { createClient as createServiceClient } from '@supabase/supabase-js';
 
 import { apiError } from '@/lib/api/errors';
 import { withZodBody } from '@/lib/api/with-validation';
+import { readAllSupabasePages } from '@/lib/api/pagination';
 import { requireBusiness } from '@/lib/auth/requireBusiness';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/utils/logger';
@@ -15,6 +16,10 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
   try {
     const auth = await requireBusiness();
     if (auth instanceof NextResponse) return auth;
+    const { organizationId } = auth;
+    if (!organizationId) {
+      return apiError('NO_ORGANIZATION', 'No tienes una organización asignada', 403);
+    }
 
     const supabase = await createClient();
     const { nodeId } = await params;
@@ -28,7 +33,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
         `*, manager:users!manager_id (id, email, first_name, last_name, profile_picture_url, display_name)`,
       )
       .eq('id', nodeId)
-      .eq('organization_id', auth.organizationId)
+      .eq('organization_id', organizationId)
       .single();
 
     if (nodeError || !node) {
@@ -54,7 +59,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
       process.env.SUPABASE_SERVICE_ROLE_KEY!,
     );
 
-    const { data: children, error: childrenError } = await adminClient
+    const { data: children, error: childrenError } = await readAllSupabasePages((from, to) => adminClient
       .from('organization_nodes')
       .select(
         `id, name, type, parent_id, properties,
@@ -62,11 +67,13 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
          manager:users!manager_id (id, first_name, last_name, display_name, profile_picture_url)`,
       )
       .eq('parent_id', nodeId)
-      .eq('organization_id', auth.organizationId)
-      .order('created_at', { ascending: true });
+      .eq('organization_id', organizationId)
+      .order('created_at', { ascending: true })
+      .order('id')
+      .range(from, to));
 
     if (childrenError) {
-      logger.error('Error fetching children:', childrenError);
+      return apiError('FETCH_NODE_CHILDREN_FAILED', 'Failed to fetch node children', 500);
     }
 
     const formattedChildren =
@@ -90,10 +97,13 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
         };
       }) || [];
 
-    const { data: courses } = await supabase
+    const { data: courses, error: coursesError } = await readAllSupabasePages((from, to) => supabase
       .from('organization_node_courses')
       .select(`*, course:courses (id, title, thumbnail_url, category)`)
-      .eq('node_id', nodeId);
+      .eq('node_id', nodeId)
+      .order('id')
+      .range(from, to));
+    if (coursesError) return apiError('FETCH_NODE_COURSES_FAILED', 'Failed to fetch node courses', 500);
 
     const formattedCourses =
       courses?.map((c) => ({

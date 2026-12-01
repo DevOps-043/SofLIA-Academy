@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { readAllSupabasePages } from '@/lib/api/pagination';
 import { apiError } from '@/lib/api/errors';
 import { withZodBody } from '@/lib/api/with-validation';
 import { requireBusiness } from '@/lib/auth/requireBusiness';
@@ -18,6 +19,8 @@ async function handlePost(
   try {
     const auth = await requireBusiness();
     if (auth instanceof NextResponse) return auth;
+    const { organizationId } = auth;
+    if (!organizationId) return apiError('NO_ORGANIZATION', 'Organización requerida', 403);
 
     const supabase = await createClient();
     const { nodeId } = await params;
@@ -27,10 +30,10 @@ async function handlePost(
       .from('organization_nodes')
       .select('id, name, path, depth')
       .eq('id', nodeId)
-      .eq('organization_id', auth.organizationId)
+      .eq('organization_id', organizationId)
       .single();
 
-    if (!node) return apiError('NODE_NOT_FOUND', 'Node not found', 404);
+    if (!node?.path) return apiError('NODE_NOT_FOUND', 'Node not found', 404);
 
     const slugify = (value: string) =>
       value
@@ -48,10 +51,10 @@ async function handlePost(
         .from('organization_nodes')
         .select('id, name, path, depth')
         .eq('id', new_parent_id)
-        .eq('organization_id', auth.organizationId)
+        .eq('organization_id', organizationId)
         .single();
 
-      if (!parent) return apiError('PARENT_NOT_FOUND', 'Parent not found', 404);
+      if (!parent?.path) return apiError('PARENT_NOT_FOUND', 'Parent not found', 404);
 
       if (parent.path.startsWith(node.path)) {
         return apiError(
@@ -63,23 +66,27 @@ async function handlePost(
 
       const slug = slugify(node.name);
       newPath = `${parent.path}.${slug}`;
-      newDepth = parent.depth + 1;
+      newDepth = (parent.depth ?? 0) + 1;
     } else {
       const slug = slugify(node.name);
       newPath = `root.${slug}`;
       newDepth = 0;
     }
 
-    const { data: descendants } = await supabase
+    const { data: descendants, error: descendantsError } = await readAllSupabasePages((from, to) => supabase
       .from('organization_nodes')
       .select('id, path')
       .like('path', `${node.path}.%`)
-      .eq('organization_id', auth.organizationId);
+      .eq('organization_id', organizationId)
+      .order('id')
+      .range(from, to));
+    if (descendantsError) return apiError('MOVE_NODE_FAILED', 'No se pudieron leer los descendientes', 500);
 
     const { error: updateError } = await supabase
       .from('organization_nodes')
       .update({ parent_id: new_parent_id, path: newPath, depth: newDepth })
-      .eq('id', nodeId);
+      .eq('id', nodeId)
+      .eq('organization_id', organizationId);
 
     if (updateError) {
       return apiError('MOVE_NODE_FAILED', updateError.message, 500);
@@ -87,12 +94,14 @@ async function handlePost(
 
     if (descendants && descendants.length > 0) {
       for (const desc of descendants) {
+        if (!desc.path?.startsWith(node.path + '.')) continue;
         const newDescPath = desc.path.replace(node.path, newPath);
         const newDescDepth = newDescPath.split('.').length - 1;
         await supabase
           .from('organization_nodes')
           .update({ path: newDescPath, depth: newDescDepth })
-          .eq('id', desc.id);
+          .eq('id', desc.id)
+          .eq('organization_id', organizationId);
       }
     }
 

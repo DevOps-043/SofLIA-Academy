@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireBusiness } from '@/lib/auth/requireBusiness';
 import { apiError } from '@/lib/api/errors';
+import { readAllSupabasePages } from '@/lib/api/pagination';
 import { withZodBody } from '@/lib/api/with-validation';
 import {
     nodeMemberAssignmentSchema,
@@ -23,6 +24,12 @@ export async function GET(
         const { orgSlug, nodeId } = await params;
         const auth = await requireBusiness({ organizationSlug: orgSlug });
         if (auth instanceof NextResponse) return auth;
+        if (!auth.organizationId) {
+            return NextResponse.json(
+                { success: false, error: 'Node not found or access denied' },
+                { status: 404 }
+            );
+        }
 
         const supabase = createAdminClient();
 
@@ -40,7 +47,7 @@ export async function GET(
             );
         }
 
-        const { data: members, error: membersError } = await supabase
+        const { data: members, error: membersError } = await readAllSupabasePages((from, to) => supabase
             .from('organization_node_users')
             .select(`
         id,
@@ -58,7 +65,9 @@ export async function GET(
         )
       `)
             .eq('node_id', nodeId)
-            .order('created_at', { ascending: false });
+            .order('created_at', { ascending: false })
+            .order('id')
+            .range(from, to));
 
         if (membersError) {
             return NextResponse.json(

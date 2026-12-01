@@ -96,7 +96,11 @@ it('el preflight distingue el receptor inicial de las funciones de activación p
   expect(tables).toHaveLength(5);
   expect(tables.every(row => row.rls_enabled)).toBe(true);
   expect(relations.rows).toContainEqual(expect.objectContaining({ name: 'hybrid_publication_live_sessions', present: false }));
-  expect(routines.rows).toHaveLength(9);
+  expect(routines.rows).toHaveLength(10);
+  expect(routines.rows).toContainEqual(expect.objectContaining({
+    signature: 'public.hybrid_publication_large_video_limit()',
+    present: false,
+  }));
   const installed = routines.rows.filter(row => row.present);
   expect(installed).toHaveLength(2);
   expect(installed.every(row => row.service_can_execute && !row.authenticated_can_execute && !row.anon_can_execute)).toBe(true);

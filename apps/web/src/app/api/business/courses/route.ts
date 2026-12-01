@@ -3,6 +3,7 @@ import { requireBusinessCourseCatalog } from '@/features/business-panel/services
 import { createAdminClient } from '@/lib/supabase/admin'
 import { businessCourseScope } from '@/features/business-panel/services/business-course-scope'
 import { getCourseEnrollmentCounts } from '@/features/courses/services/course-enrollment-counts.server.service'
+import { readAllSupabasePages } from '@/lib/api/pagination'
 import { logger } from '@/lib/utils/logger'
 
 export async function GET() {
@@ -13,7 +14,7 @@ export async function GET() {
     const supabase = createAdminClient()
 
     // Obtener todos los cursos activos
-    const { data: courses, error: coursesError } = await supabase
+    const { data: courses, error: coursesError } = await readAllSupabasePages((from, to) => supabase
       .from('courses')
       .select(`
         id,
@@ -32,12 +33,15 @@ export async function GET() {
         review_count,
         learning_objectives,
         created_at,
-        updated_at
+        updated_at,
+        instructor:users!instructor_id (id, first_name, last_name, display_name, username, email)
       `)
       .eq('is_active', true)
       .or(businessCourseScope(auth.organizationId))
       .or('approval_status.eq.approved,approval_status.is.null')
       .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to))
 
     if (coursesError) {
       logger.error('Error fetching courses:', coursesError)
@@ -48,32 +52,6 @@ export async function GET() {
       }, { status: 500 })
     }
 
-    // Obtener información de instructores
-    const instructorIds = [...new Set((courses ?? []).map(course => course.instructor_id)
-      .filter((id): id is string => id !== null))]
-    const instructorMap = new Map()
-
-    if (instructorIds.length > 0) {
-      const { data: instructors, error: instructorsError } = await supabase
-        .from('users')
-        .select('id, first_name, last_name, display_name, username, email')
-        .in('id', instructorIds)
-
-      if (!instructorsError && instructors) {
-        instructors.forEach(instructor => {
-          const name = instructor.display_name || 
-            `${instructor.first_name || ''} ${instructor.last_name || ''}`.trim() || 
-            instructor.username || 
-            'Instructor'
-          instructorMap.set(instructor.id, {
-            id: instructor.id,
-            name,
-            email: instructor.email || ''
-          })
-        })
-      }
-    }
-
     const enrollmentCounts = await getCourseEnrollmentCounts(
       supabase,
       (courses ?? []).map(course => course.id),
@@ -82,10 +60,13 @@ export async function GET() {
 
     // Transformar datos
     const coursesWithInstructors = courses?.map(course => {
-      const instructor = instructorMap.get(course.instructor_id) || {
-        id: course.instructor_id,
-        name: 'Instructor',
-        email: ''
+      const raw = course.instructor
+      const instructor = {
+        id: raw?.id ?? course.instructor_id,
+        name: raw?.display_name ||
+          `${raw?.first_name || ''} ${raw?.last_name || ''}`.trim() ||
+          raw?.username || 'Instructor',
+        email: raw?.email || '',
       }
 
       return {

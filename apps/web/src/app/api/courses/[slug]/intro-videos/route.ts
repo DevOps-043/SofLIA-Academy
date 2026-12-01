@@ -1,8 +1,10 @@
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 
+import { readAllSupabasePages, readSupabasePagesByIds } from '@/lib/api/pagination'
 import { requireUser } from '@/lib/auth/requireUser'
 import { resolveHlsUrlForSource } from '@/lib/media/server/hls-source-resolver.server'
+import type { Database } from '@/lib/supabase/types'
 import { logger } from '@/lib/utils/logger'
 
 interface RouteParams {
@@ -20,16 +22,6 @@ export interface IntroVideosResponse {
   learningPathId: string | null
 }
 
-interface CourseVideoRow {
-  intro_video_url: string | null
-  organization_id: string
-}
-
-interface EnrollmentRow {
-  course_intro_watched_at: string | null
-  organization_id: string | null
-}
-
 const EMPTY: IntroVideosResponse & { success: true } = {
   success: true,
   videos: [],
@@ -43,7 +35,7 @@ const EMPTY: IntroVideosResponse & { success: true } = {
 }
 
 function getServiceClient() {
-  return createServiceClient(
+  return createServiceClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
   )
@@ -53,18 +45,6 @@ function isPlatformAdmin(role: string | null | undefined) {
   return role?.toLowerCase().trim() === 'administrador'
 }
 
-function unique(values: Array<string | null | undefined>) {
-  return [...new Set(values.filter((value): value is string => Boolean(value)))]
-}
-
-function pickForOrganization<T extends { organization_id: string | null }>(
-  rows: T[],
-  organizationId: string | null,
-) {
-  if (!organizationId) return rows[0] ?? null
-  return rows.find((row) => row.organization_id === organizationId) ?? rows[0] ?? null
-}
-
 async function resolveAllowedOrganizationIds(params: {
   supabase: ReturnType<typeof getServiceClient>
   userId: string
@@ -72,32 +52,33 @@ async function resolveAllowedOrganizationIds(params: {
   requestedOrgId: string | null
 }) {
   const { supabase, userId, userRole, requestedOrgId } = params
-  const platformAdmin = isPlatformAdmin(userRole)
 
-  const { data: memberships, error } = await supabase
+  if (requestedOrgId) {
+    if (isPlatformAdmin(userRole)) return { denied: false, orgIds: [requestedOrgId] }
+
+    const { data: membership, error } = await supabase
+      .from('organization_users')
+      .select('organization_id')
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .eq('organization_id', requestedOrgId)
+      .limit(1)
+      .maybeSingle()
+    if (error) throw error
+    return { denied: !membership, orgIds: membership ? [requestedOrgId] : [] }
+  }
+
+  const { data: memberships, error } = await readAllSupabasePages((from, to) => supabase
     .from('organization_users')
     .select('organization_id')
     .eq('user_id', userId)
     .eq('status', 'active')
+    .order('organization_id')
+    .order('id')
+    .range(from, to))
+  if (error) throw error
 
-  if (error) {
-    logger.error('GET intro-videos memberships error:', error)
-  }
-
-  const membershipOrgIds = unique((memberships ?? []).map((row) => row.organization_id))
-
-  if (requestedOrgId) {
-    const canUseRequestedOrg = platformAdmin || membershipOrgIds.includes(requestedOrgId)
-    return {
-      denied: !canUseRequestedOrg,
-      orgIds: canUseRequestedOrg ? [requestedOrgId] : [],
-    }
-  }
-
-  return {
-    denied: false,
-    orgIds: membershipOrgIds,
-  }
+  return { denied: false, orgIds: [...new Set(memberships.map(row => row.organization_id))] }
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
@@ -132,40 +113,40 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     if (organizationIds.length === 0) return NextResponse.json(EMPTY)
 
     const [courseVideosResult, enrollmentsResult] = await Promise.all([
-      supabase
+      readSupabasePagesByIds(organizationIds, (ids, from, to) => supabase
         .from('organization_course_intro_videos')
         .select('intro_video_url, organization_id')
         .eq('course_id', course.id)
-        .in('organization_id', organizationIds),
-      supabase
+        .in('organization_id', ids)
+        .order('organization_id')
+        .order('id')
+        .range(from, to)),
+      readSupabasePagesByIds(organizationIds, (ids, from, to) => supabase
         .from('user_course_enrollments')
         .select('course_intro_watched_at, organization_id')
         .eq('user_id', auth.userId)
         .eq('course_id', course.id)
-        .in('organization_id', organizationIds),
+        .in('organization_id', ids)
+        .order('organization_id')
+        .order('enrollment_id')
+        .range(from, to)),
     ])
 
-    if (courseVideosResult.error) {
-      logger.error('GET intro-videos course video error:', courseVideosResult.error)
-    }
-    if (enrollmentsResult.error) {
-      logger.error('GET intro-videos enrollment error:', enrollmentsResult.error)
-    }
+    if (courseVideosResult.error) throw courseVideosResult.error
+    if (enrollmentsResult.error) throw enrollmentsResult.error
 
-    const courseVideos = (courseVideosResult.data ?? []) as CourseVideoRow[]
-    const enrollments = (enrollmentsResult.data ?? []) as EnrollmentRow[]
+    const courseVideos = courseVideosResult.data
+    const enrollments = enrollmentsResult.data
+    const enrolledOrganizations = new Set(enrollments.map(row => row.organization_id))
     const preferredOrgId =
       requestedOrgId ??
-      courseVideos.find((video) =>
-        enrollments.some((enrollment) => enrollment.organization_id === video.organization_id),
-      )?.organization_id ??
+      courseVideos.find(video => enrolledOrganizations.has(video.organization_id))?.organization_id ??
       courseVideos[0]?.organization_id ??
       enrollments[0]?.organization_id ??
-      organizationIds[0] ??
-      null
+      organizationIds[0]
 
-    const courseVideo = pickForOrganization(courseVideos, preferredOrgId)
-    const enrollment = pickForOrganization(enrollments, preferredOrgId)
+    const courseVideo = courseVideos.find(video => video.organization_id === preferredOrgId)
+    const enrollment = enrollments.find(row => row.organization_id === preferredOrgId)
     const courseVideoUrl = courseVideo?.intro_video_url ?? null
     const courseIntroWatched = Boolean(enrollment?.course_intro_watched_at)
 
