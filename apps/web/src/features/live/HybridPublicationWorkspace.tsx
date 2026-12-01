@@ -5,7 +5,10 @@ import { useState, type FormEvent } from 'react';
 import useSWR from 'swr';
 import type { HybridPublicationPackage } from '@/lib/course-import/contracts/hybrid-publication-package';
 import { liveFetch } from './client';
-import styles from './Live.module.css';
+import { HybridPublicationContent } from './HybridPublicationContent';
+import live from './Live.module.css';
+import panel from './InstructorPanel.module.css';
+import styles from './HybridPublicationWorkspace.module.css';
 
 const labels = { RECEIVED: 'Recibido', APPROVED: 'Aprobado', REJECTED: 'Rechazado' } as const;
 type Status = keyof typeof labels;
@@ -45,16 +48,16 @@ function ScheduleTemplate({ endpoint, templateId, minutes, completed }: {
       setError(failure instanceof Error ? failure.message : 'No se pudo programar la sesión');
     } finally { setSubmitting(false); }
   }
-  return <form onSubmit={schedule} className={styles.toolbar}>
+  return <form onSubmit={schedule} className={styles.schedule}>
     <label>
       Fecha y hora local · {minutes} min
-      <input className={styles.input} type="datetime-local" required value={startsAt}
+      <input className={live.input} type="datetime-local" required value={startsAt}
         disabled={submitting || Boolean(requestId)} onChange={event => setStartsAt(event.target.value)} />
     </label>
-    <button type="submit" className={styles.button} disabled={submitting}>
+    <button type="submit" className={live.button} disabled={submitting}>
       {submitting ? 'Programando…' : requestId ? 'Consultar o reintentar programación' : 'Programar sesión'}
     </button>
-    {error && <p role="alert" className={styles.error}>{error}</p>}
+    {error && <p role="alert" className={live.error}>{error}</p>}
   </form>;
 }
 
@@ -69,8 +72,7 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
   const endpoint = selected ? `${base}/${selected}` : null;
   const detail = useSWR<Review>(endpoint, liveFetch);
   const review = detail.data;
-  const lessonTitles = new Map(review?.publication.delivery.curriculum.flatMap(module =>
-    module.lessons.map(lesson => [lesson.lesson_id, lesson.title] as const)));
+  const canDecide = review?.canReview && review.status === 'RECEIVED';
 
   async function decide() {
     if (!endpoint || !decision || submitting) return;
@@ -98,90 +100,78 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
     } finally { setSubmitting(false); }
   }
 
-  return <section aria-label="Talleres híbridos">
-    <h1 className={styles.title}>Talleres híbridos</h1>
-    {(list.error || detail.error || error) && <p role="alert" className={styles.error}>
-      {error || detail.error?.message || list.error?.message}
+  return <section className={panel.sections} aria-label="Talleres híbridos">
+    <header className={`${panel.hero} ${styles.hero}`}>
+      <div className={panel.heroCopy}>
+        <h1>Talleres híbridos</h1>
+        <p>Revisa el contenido de Academy y la preparación de las sesiones en Hub.</p>
+      </div>
+    </header>
+    {(list.error || detail.error) && <p role="alert" className={live.error}>
+      {list.error?.message || detail.error?.message}
     </p>}
-    {!list.data && !list.error && <p role="status">Cargando publicaciones…</p>}
-    {list.data?.publications.length === 0 && <p>No hay publicaciones para revisar.</p>}
-    <ul className={styles.grid}>
-      {list.data?.publications.map(item => <li key={item.publication_id} className={styles.panel}>
-        <button className={styles.secondary} aria-pressed={selected === item.publication_id} disabled={submitting}
-          onClick={() => { setSelected(item.publication_id); setDecision(undefined); setConfirmActivation(false); setError(''); }}>
-          {item.title} · Revisión {item.revision} · {labels[item.status]}
-        </button>
-      </li>)}
-    </ul>
-    {selected && !review && !detail.error && <p role="status">Cargando revisión…</p>}
-    {review && endpoint && <article className={styles.panel}>
-      <h2>{review.publication.course.title}</h2>
-      <p>{labels[review.status]} · Revisión {review.publication.source.revision}</p>
-      <p>{review.publication.course.description}</p>
-      <h3>Recorrido</h3>
-      <ol>{review.publication.delivery.route.map(segment => {
-        if (segment.kind === 'ASYNCHRONOUS') return <li key={segment.segment_id}>
-          Academy · {segment.title} · {segment.minutes} min
-          <ul>{segment.lesson_ids.map(id => <li key={id}>{lessonTitles.get(id)}</li>)}</ul>
-        </li>;
-        const session = review.publication.delivery.sessions.find(item => item.session_id === segment.session_id);
-        return <li key={segment.session_id}>Hub · {session?.title} · {session?.minutes} min
-          <ul>{session?.coverage.map(item => <li key={item.lesson_id}>{lessonTitles.get(item.lesson_id)}{item.review ? ' · repaso' : ''}</li>)}</ul>
-        </li>;
-      })}</ol>
-      <h3>Contenido de Academy</h3>
-      {review.publication.lessons.map(lesson => <details key={lesson.lesson_id}>
-        <summary>{lessonTitles.get(lesson.lesson_id)} · {Math.ceil(lesson.duration_seconds / 60)} min</summary>
-        <p>{lesson.summary}</p>
-        <p>Video · {lesson.video.provider === 'file' ? 'Archivo privado' : lesson.video.provider === 'youtube' ? 'YouTube' : 'Vimeo'}</p>
-        {lesson.activities.length > 0 && <ul aria-label="Actividades">
-          {lesson.activities.map(activity => <li key={activity.id}>{activity.title}</li>)}
-        </ul>}
-        {lesson.attachments.length > 0 && <ul aria-label="Adjuntos">
-          {lesson.attachments.map(attachment => <li key={attachment.id}>{attachment.title}</li>)}
-        </ul>}
-      </details>)}
-      <h3>Preparación de las sesiones</h3>
-      {review.publication.session_preparations.map(({ session_id, template }) => {
-        const session = review.publication.delivery.sessions.find(item => item.session_id === session_id);
-        const scheduled = review.sessions.find(item => item.template_id === session_id);
-        return <section key={session_id} className={styles.panel}>
-          <h4>{session?.title}</h4>
-          <details><summary>Ver preparación y documentos</summary>
-            <ol>{template.preparation.blocks.map(block => <li key={block.id}>{block.purpose} · {block.minutes} min</li>)}</ol>
-            {template.preparation.documents?.map(document => <details key={document.id}>
-              <summary>{document.title}</summary>
-              {document.reason && <p>{document.reason}</p>}
-              {[...document.participant_sections, ...document.facilitator_sections].map((section, index) => <div key={index}>
-                <strong>{section.heading}</strong>
-                <p style={{ whiteSpace: 'pre-wrap' }}>{section.body}</p>
-              </div>)}
-            </details>)}
-          </details>
-          {scheduled ? <Link href={`/${orgSlug}/instructor/in-live/${scheduled.session_id}`}>Ver sesión programada</Link>
-            : review.canSchedule && <ScheduleTemplate key={`${selected}:${session_id}`} endpoint={`${endpoint}/schedule`}
-                templateId={session_id} minutes={template.preparation.minutes} completed={detail.mutate} />}
-        </section>;
-      })}
-      {review.canReview && review.status === 'RECEIVED' && (
-        decision ? <div className={styles.toolbar} role="group" aria-label="Confirmar decisión">
-          <p>La decisión quedará registrada en esta revisión.</p>
-          <button type="button" className={styles.button} disabled={submitting} onClick={() => void decide()}>
-            {decision === 'APPROVED' ? 'Confirmar aprobación' : 'Confirmar rechazo'}
+    {!list.data && !list.error && <p role="status" className={live.muted}>Cargando publicaciones…</p>}
+    {list.data?.publications.length === 0 && <p className={`${live.panel} ${live.empty}`}>No hay publicaciones para revisar.</p>}
+    {!!list.data?.publications.length && <section className={`${live.panel} ${styles.section}`} aria-label="Publicaciones">
+      <h2 className={panel.heading}>Publicaciones</h2>
+      <ul className={styles.stack}>
+        {list.data.publications.map(item => <li key={item.publication_id}>
+          <button type="button" className={styles.publication} aria-pressed={selected === item.publication_id} disabled={submitting}
+            onClick={() => { setSelected(item.publication_id); setDecision(undefined); setConfirmActivation(false); setError(''); }}>
+            <span>{item.title}</span>
+            <span className={styles.publicationMeta}>
+              <span className={live.muted}>Revisión {item.revision}</span>
+              <span className={`${live.badge} ${item.status === 'REJECTED' ? live.live : ''}`}>{labels[item.status]}</span>
+            </span>
           </button>
-          <button type="button" className={styles.secondary} disabled={submitting} onClick={() => setDecision(undefined)}>Volver</button>
-        </div> : <div className={styles.toolbar}>
-          <button type="button" className={styles.button} onClick={() => setDecision('APPROVED')}>Aprobar</button>
-          <button type="button" className={styles.secondary} onClick={() => setDecision('REJECTED')}>Rechazar</button>
-        </div>
-      )}
-      {review.canActivate && <div className={styles.toolbar}>
-        {confirmActivation ? <>
-          <p>El curso aparecerá en el catálogo de esta organización y el instructor podrá programar sus sesiones.</p>
-          <button type="button" className={styles.button} disabled={submitting} onClick={() => void activate()}>Confirmar activación</button>
-          <button type="button" className={styles.secondary} disabled={submitting} onClick={() => setConfirmActivation(false)}>Volver</button>
-        </> : <button type="button" className={styles.button} onClick={() => setConfirmActivation(true)}>Activar curso</button>}
-      </div>}
+        </li>)}
+      </ul>
+    </section>}
+    {selected && !review && !detail.error && <p role="status" className={live.muted}>Cargando revisión…</p>}
+    {review && endpoint && <article className={styles.review}>
+      <div className={styles.overview}>
+        <header className={`${live.panel} ${styles.section}`}>
+          <div className={styles.publicationMeta}>
+            <span className={`${live.badge} ${review.status === 'REJECTED' ? live.live : ''}`}>{labels[review.status]}</span>
+            <span className={live.muted}>Revisión {review.publication.source.revision}</span>
+          </div>
+          <h2 className={styles.courseTitle}>{review.publication.course.title}</h2>
+          <p className={styles.description}>{review.publication.course.description}</p>
+        </header>
+        {(canDecide || review.canActivate) && <aside className={`${live.panel} ${styles.section}`} aria-label="Decisión de la revisión">
+          <h3 className={panel.heading}>{canDecide ? 'Decisión de la revisión' : 'Publicación del curso'}</h3>
+          {error && <p role="alert" className={live.error}>{error}</p>}
+          {canDecide && (decision ? <div className={styles.stack} role="group" aria-label="Confirmar decisión">
+            <p className={live.muted}>La decisión quedará registrada en esta revisión.</p>
+            <div className={live.actions}>
+              <button type="button" className={decision === 'APPROVED' ? live.button : live.secondary} disabled={submitting} onClick={() => void decide()}>
+                {decision === 'APPROVED' ? 'Confirmar aprobación' : 'Confirmar rechazo'}
+              </button>
+              <button type="button" className={live.secondary} disabled={submitting} onClick={() => setDecision(undefined)}>Volver</button>
+            </div>
+          </div> : <>
+            <p className={live.muted}>La decisión aplica al contenido de Academy y a la preparación de las sesiones.</p>
+            <div className={live.actions}>
+              <button type="button" className={live.button} onClick={() => setDecision('APPROVED')}>Aprobar</button>
+              <button type="button" className={live.secondary} onClick={() => setDecision('REJECTED')}>Rechazar</button>
+            </div>
+          </>)}
+          {review.canActivate && (confirmActivation ? <>
+            <p className={live.muted}>El curso aparecerá en el catálogo de esta organización y el instructor podrá programar sus sesiones.</p>
+            <div className={live.actions}>
+              <button type="button" className={live.button} disabled={submitting} onClick={() => void activate()}>Confirmar activación</button>
+              <button type="button" className={live.secondary} disabled={submitting} onClick={() => setConfirmActivation(false)}>Volver</button>
+            </div>
+          </> : <div className={live.actions}>
+            <button type="button" className={live.button} onClick={() => setConfirmActivation(true)}>Activar curso</button>
+          </div>)}
+        </aside>}
+      </div>
+      <HybridPublicationContent key={selected} publication={review.publication} sessionAction={(sessionId, minutes) => {
+        const scheduled = review.sessions.find(item => item.template_id === sessionId);
+        if (scheduled) return <Link className={styles.sessionLink} href={`/${orgSlug}/instructor/in-live/${scheduled.session_id}`}>Ver sesión programada</Link>;
+        return review.canSchedule ? <ScheduleTemplate endpoint={`${endpoint}/schedule`} templateId={sessionId} minutes={minutes} completed={detail.mutate} /> : null;
+      }} />
     </article>}
   </section>;
 }
