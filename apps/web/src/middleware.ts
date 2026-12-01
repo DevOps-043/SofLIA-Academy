@@ -331,7 +331,11 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
       roleValidationResponse = await validateInstructorAccess(request, preResolvedUserId);
     } else if (isBusinessRoute) {
       // console.log('🔐 Validando acceso de Business');
-      roleValidationResponse = await validateBusinessAccess(request, preResolvedUserId);
+      roleValidationResponse = await validateBusinessAccess(
+        request,
+        preResolvedUserId,
+        isOrgScopedBizPanel ? pathParts[0] : undefined,
+      );
     } else if (isUserRoute) {
       // console.log('🔐 Validando acceso de Usuario');
       roleValidationResponse = await validateUserAccess(request, preResolvedUserId);
@@ -345,8 +349,8 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
 
     // SECURITY: Verificar suspensión del usuario en rutas org-scoped.
     // Si el usuario está suspendido en la organización de la URL, redirigir a /suspended.
-    // Esto cubre /{orgSlug}/business-panel/* y /{orgSlug}/business-user/*
-    if ((isOrgScopedBizPanel || isOrgScopedBizUser) && !pathname.includes('/suspended')) {
+    // validateBusinessAccess ya comprueba la membresía del panel de administración.
+    if (isOrgScopedBizUser && !pathname.includes('/suspended')) {
       try {
         const supabaseForSuspension = createAdminClient();
 
@@ -387,10 +391,6 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
       } catch {
         // En caso de error, continuar — la API también verifica suspensión
       }
-    }
-
-    if (isOrgScopedBizPanel && pathParts[2] !== 'reviews') {
-      return complete(NextResponse.redirect(new URL(`/${pathParts[0]}/business-panel/reviews`, request.url)));
     }
   }
   

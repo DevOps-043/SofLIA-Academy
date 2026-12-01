@@ -11,7 +11,7 @@ interface DashboardPageProps {
  * Organization Dashboard Page
  *
  * This page redirects users to the appropriate dashboard based on their role:
- * - owner/admin -> business-panel/reviews
+ * - owner/admin -> business-panel/dashboard
  * - member -> business-user/dashboard (user dashboard)
  */
 export default async function OrganizationDashboardPage({ params }: DashboardPageProps) {

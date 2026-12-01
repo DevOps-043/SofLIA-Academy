@@ -51,10 +51,10 @@ describe('oauth-redirect.service', () => {
 
   it('builds business-panel routes for owner and admin roles', () => {
     expect(buildBusinessDashboardDestination('acme', 'owner')).toBe(
-      '/acme/business-panel/reviews'
+      '/acme/business-panel/dashboard'
     );
     expect(buildBusinessDashboardDestination('acme', 'admin')).toBe(
-      '/acme/business-panel/reviews'
+      '/acme/business-panel/dashboard'
     );
   });
 
@@ -98,7 +98,7 @@ describe('oauth-redirect.service', () => {
         }),
         'user-1'
       )
-    ).resolves.toBe('/acme/business-panel/reviews');
+    ).resolves.toBe('/acme/business-panel/dashboard');
   });
 
   it('sends business users with multiple active organizations to the selector', async () => {

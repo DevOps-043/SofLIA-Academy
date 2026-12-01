@@ -8,6 +8,7 @@ import { LiaFloatingButton } from '@/core/components/LiaSidePanel/LiaFloatingBut
 import { LiaSidePanel } from '@/core/components/LiaSidePanel'
 import { LiaPanelContext } from '@/core/contexts/LiaPanelContext'
 import { useResponsiveLiaLayout } from '@/core/hooks/useResponsiveLiaLayout'
+import { getOrganizationAdminDashboardPath } from '@/core/utils/organizationNavigation'
 import { useAuth } from '../../auth/hooks/useAuth'
 import {
   useOrganizationStylesContext,
@@ -35,13 +36,13 @@ function BusinessPanelLayoutInner({ children }: BusinessPanelLayoutProps) {
     useOrganizationStylesContext()
 
   const [orgSlug, panelSegment, section] = (pathname ?? '').split('/').filter(Boolean)
-  const reviewsPath = panelSegment === 'business-panel' && section !== 'reviews'
-    ? `/${orgSlug}/business-panel/reviews`
+  const dashboardPath = orgSlug && panelSegment === 'business-panel' && !section
+    ? getOrganizationAdminDashboardPath(orgSlug)
     : null
 
   useEffect(() => {
-    if (reviewsPath) router.replace(reviewsPath)
-  }, [reviewsPath, router])
+    if (dashboardPath) router.replace(dashboardPath)
+  }, [dashboardPath, router])
 
   const [isMounted, setIsMounted] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -187,7 +188,7 @@ function BusinessPanelLayoutInner({ children }: BusinessPanelLayoutProps) {
     return <AuthUnavailableScreen onRetry={() => void refreshUser()} />
   }
 
-  if (isLoading || stylesLoading || reviewsPath) {
+  if (isLoading || stylesLoading || dashboardPath) {
     return <PremiumLoadingScreen />
   }
 
