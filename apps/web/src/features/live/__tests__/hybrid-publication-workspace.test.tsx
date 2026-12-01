@@ -37,9 +37,15 @@ describe('revisión y programación híbrida en Academy', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Recibido/ }));
     expect(await screen.findByRole('heading', { name: 'Recorrido' })).toBeInTheDocument();
     expect(screen.getAllByText('Ver preparación y documentos').length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Aprobar' }));
+    const academy = within(screen.getByRole('region', { name: 'Contenido de Academy' }));
+    expect(academy.getByText('Organización del trabajo')).toBeInTheDocument();
+    expect(academy.getByText('2 lecciones')).toBeInTheDocument();
+    expect(academy.getByText('Estudio individual')).toBeInTheDocument();
+    expect(academy.queryByText('Práctica en vivo')).not.toBeInTheDocument();
+    const decision = within(screen.getByRole('complementary', { name: 'Decisión de la revisión' }));
+    fireEvent.click(decision.getByRole('button', { name: 'Aprobar' }));
     expect(fetcher.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar aprobación' }));
+    fireEvent.click(decision.getByRole('button', { name: 'Confirmar aprobación' }));
     await waitFor(() => expect(fetcher).toHaveBeenCalledWith(`${endpoint}/decision`, expect.objectContaining({
       method: 'POST', body: JSON.stringify({ decision: 'APPROVED' }),
     })));
