@@ -6,12 +6,14 @@ const {
   createClientMock,
   deleteAuthUserMock,
   insertPayloads,
+  sendSignupConfirmationMock,
 } = vi.hoisted(() => ({
   createAdminClientMock: vi.fn(),
   createAuthUserMock: vi.fn(async () => ({ id: 'auth-user' })),
   createClientMock: vi.fn(),
   deleteAuthUserMock: vi.fn(async () => undefined),
   insertPayloads: [] as Array<Record<string, unknown>>,
+  sendSignupConfirmationMock: vi.fn(async () => undefined),
 }))
 
 vi.mock('../../../../lib/supabase/server', () => ({
@@ -28,7 +30,7 @@ vi.mock('@/features/auth/services/supabase-auth-bridge.service', () => ({
   createSupabaseAuthUser: createAuthUserMock,
   createSupabaseAuthUserWithLegacyId: createAuthUserMock,
   deleteSupabaseAuthUser: deleteAuthUserMock,
-  sendSupabaseSignupConfirmation: vi.fn(async () => undefined),
+  sendSupabaseSignupConfirmation: sendSignupConfirmationMock,
 }))
 
 vi.mock('../password-breach-check.server', () => ({
@@ -186,6 +188,19 @@ describe('registerAction', () => {
       date_of_birth: null,
       gender: null,
     })
+  })
+
+  it('reports a failed confirmation email and rolls back the new account so registration can be retried', async () => {
+    sendSignupConfirmationMock.mockRejectedValueOnce(new Error('mail delivery failed'))
+    const { registerAction } = await import('../register')
+
+    const result = await registerAction(createRegisterFormData())
+
+    expect(sendSignupConfirmationMock).toHaveBeenCalledWith('qa.registration@gmail.com')
+    expect(result).toMatchObject({ error: expect.stringContaining('correo de verificacion') })
+    expect(deleteAuthUserMock).toHaveBeenCalledWith('auth-user')
+
+    await expect(registerAction(createRegisterFormData())).resolves.toMatchObject({ success: true })
   })
 
   it('rolls back auth user when organization membership creation fails', async () => {
