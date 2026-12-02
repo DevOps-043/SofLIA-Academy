@@ -125,7 +125,7 @@ export async function runStudioTutor(context: LiveContext, session: LiveSession,
     const references = recent.filter(item => admitted.has(item.user_id)).map(item => ({ texto: item.content.slice(0, 1200) }));
     const sources = [...admitted];
     const assets = await readTutorAssets(context, session.id, state, question);
-    async function revalidate() {
+    const revalidate = async () => {
       const current = await readTutorAccess(context, session.id);
       const latest = await readLearningTutorState(context, session.id);
       if (current.policy.version !== policy || current.can_manage !== actor.canManage) throw new LiveError(403, STUDIO_TUTOR_POLICY_REQUIRED);
@@ -136,7 +136,7 @@ export async function runStudioTutor(context: LiveContext, session: LiveSession,
       if ((await consentedAuthors(context, session.id, sources, policy)).size !== sources.length) {
         throw new LiveError(403, STUDIO_TUTOR_POLICY_REQUIRED);
       }
-    }
+    };
     await revalidate();
     const result = await generateAiText({
       purpose: 'structured_generation_fallback',
