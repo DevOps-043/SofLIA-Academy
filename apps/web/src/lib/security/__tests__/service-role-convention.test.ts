@@ -62,5 +62,5 @@ function isTestFile(filePath: string) {
 }
 
 function isServerOnlyModule(filePath: string, source: string) {
-  return filePath.endsWith('.server.ts') || source.includes("import 'server-only'")
+  return filePath.endsWith('.server.ts') || source.match(/^\s*import[ \t]+(['"])server-only\1[ \t]*;?[ \t]*\r?$/m) !== null
 }

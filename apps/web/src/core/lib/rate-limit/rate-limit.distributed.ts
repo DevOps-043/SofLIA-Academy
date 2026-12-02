@@ -1,3 +1,4 @@
+import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import { fetchWithCircuitBreaker } from '@/lib/resilience/circuit-breaker'
 import { logger } from '@/lib/utils/logger'
