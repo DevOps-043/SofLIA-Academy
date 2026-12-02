@@ -9,6 +9,7 @@ import { createZoomStudioJoin } from './studio-zoom.server';
 import { verifyStudioAssets, studioAssetMime, STUDIO_ASSET_BUCKET } from './studio-assets.server';
 import { recordingOperation } from './recordings/service.server';
 import { projectStudioResponse } from './studio-response';
+import { readStudioTutorReplies, runStudioTutor } from './studio-tutor.server';
 
 const bucket = STUDIO_ASSET_BUCKET;
 async function revalidateStudioAccess(context: LiveContext, sessionId: string) {
@@ -18,7 +19,7 @@ async function revalidateStudioAccess(context: LiveContext, sessionId: string) {
   return liveSession(fresh, sessionId);
 }
 
-export async function executeStudio(context: LiveContext, sessionId: string, operation: z.infer<typeof studioOperationSchema>, participation = false, rooms = false) {
+export async function executeStudio(context: LiveContext, sessionId: string, operation: z.infer<typeof studioOperationSchema>, participation = false, rooms = false, tutor = false) {
   if(operation.type==='recordings')return recordingOperation(context,sessionId,operation.operation);
   const { session, canManage } = await liveSession(context, sessionId);
   const user = checked(await context.db.from('users').select('display_name,first_name').eq('id', context.userId).single());
@@ -42,6 +43,11 @@ export async function executeStudio(context: LiveContext, sessionId: string, ope
     if (!upload) throw new LiveError(503, 'No se pudo preparar la subida');
     checked(await context.db.from('live_studio_assets').insert({ path, session_id: sessionId, status: 'staged' }));
     return { upload: { path, token: upload.token, url: upload.signedUrl } };
+  }
+  if (operation.type === 'soflia_public' || operation.type === 'soflia_private') {
+    if (!tutor) throw new LiveError(400, 'Actualiza el cliente para consultar a SofLIA.');
+    const tutor_answer = await runStudioTutor(context, session, state, actor, operation);
+    if (operation.type === 'soflia_private') return studioResponseSchema.parse({ tutor_answer });
   }
   let next = state;
   if (operation.type === 'command') {
@@ -67,7 +73,7 @@ export async function executeStudio(context: LiveContext, sessionId: string, ope
       }
     }
   }
-  if (operation.type === 'command') {
+  if (operation.type === 'command' || operation.type === 'soflia_public') {
     const latest = checked(await context.db.from('live_studio_state').select('state').eq('session_id', sessionId).maybeSingle());
     next = latest ? studioStateSchema.parse(latest.state) : emptyStudioState();
   }
@@ -79,8 +85,9 @@ export async function executeStudio(context: LiveContext, sessionId: string, ope
     const urls = checked(await context.db.storage.from(bucket).createSignedUrls(paths, 900));
     for (const item of urls || []) if (item.path && item.signedUrl && !item.error) asset_urls[item.path] = item.signedUrl;
   }
+  const tutor_replies = tutor ? await readStudioTutorReplies(context, sessionId, visible.messages) : undefined;
   // Revalidar membresía tras llamadas al proveedor antes de entregar contenido.
   const finalAccess = await revalidateStudioAccess(context, sessionId);
   if (finalAccess.canManage !== canManage) throw new LiveError(403, 'Los permisos de la sesión cambiaron');
-  return projectStudioResponse(studioResponseSchema.parse({ snapshot: { session_id: sessionId, user_id: actor.id, can_manage: actor.canManage, title: session.title, server_time: now, state: visible, asset_urls } }), participation, rooms);
+  return projectStudioResponse(studioResponseSchema.parse({ snapshot: { session_id: sessionId, user_id: actor.id, can_manage: actor.canManage, title: session.title, server_time: now, state: visible, asset_urls, tutor_replies } }), participation, rooms);
 }

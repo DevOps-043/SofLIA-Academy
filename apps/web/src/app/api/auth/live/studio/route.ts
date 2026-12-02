@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { rateLimitMiddleware, RateLimitTier } from '@/lib/rate-limit/advanced-rate-limit';
 import { handleLive, json } from '@/features/live/server';
 import { verifiedHubUser, hubActorContext, readWorkspaceBody } from '@/features/live/hub-auth.server';
-import { STUDIO_RECORDING_NOTICE_HEADER, STUDIO_RECORDING_NOTICE_VERSION, studioRequestSchema } from '@/features/live/live-studio.contract';
+import { STUDIO_RECORDING_NOTICE_HEADER, STUDIO_RECORDING_NOTICE_VERSION, STUDIO_TUTOR_HEADER, studioRequestSchema } from '@/features/live/live-studio.contract';
 import { executeStudio } from '@/features/live/studio.service';
 
 export async function POST(request: NextRequest) {
@@ -19,7 +19,10 @@ export async function POST(request: NextRequest) {
     const operation = input.operation.type === 'zoom'
       ? { ...input.operation, recording_notice_version: recordingNoticeVersion }
       : input.operation;
-    const response = json(await executeStudio(context, input.session_id, operation, participation, rooms));
+    const tutor = request.headers.get(STUDIO_TUTOR_HEADER) === '1';
+    const response = json(await (tutor
+      ? executeStudio(context, input.session_id, operation, participation, rooms, true)
+      : executeStudio(context, input.session_id, operation, participation, rooms)));
     response.headers.set('Referrer-Policy', 'no-referrer');
     return response;
   });
