@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireBusiness } from '@/lib/auth/requireBusiness'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/utils/logger'
-import { withOrganizationFilter } from '@/lib/utils/organization-query'
+import { readAllSupabasePages, readSupabasePagesByIds } from '@/lib/api/pagination'
 
 /**
  * GET /api/[orgSlug]/business/progress
@@ -17,7 +17,8 @@ export async function GET(
     const auth = await requireBusiness({ organizationSlug: orgSlug })
     if (auth instanceof NextResponse) return auth
 
-    if (!auth.organizationId) {
+    const { organizationId } = auth
+    if (!organizationId) {
       return NextResponse.json({
         success: false,
         error: 'No tienes una organización asignada'
@@ -26,27 +27,16 @@ export async function GET(
 
     const supabase = await createClient()
 
-    // 1. Obtener usuarios activos de la organización
-    const { data: orgUsers, error: orgUsersError } = await supabase
+    const { data: members, error: memberError } = await readAllSupabasePages((from, to) => supabase
       .from('organization_users')
-      .select(`
-        user_id,
-        role,
-        status,
-        users!organization_users_user_id_fkey (
-          id, username, email, first_name, last_name, display_name, profile_picture_url, last_login_at
-        )
-      `)
-      .eq('organization_id', auth.organizationId)
+      .select('user_id')
+      .eq('organization_id', organizationId)
       .eq('status', 'active')
-      .order('joined_at', { ascending: false })
+      .order('id')
+      .range(from, to))
+    if (memberError) throw memberError
 
-    if (orgUsersError) {
-      logger.error('Error fetching organization users:', orgUsersError)
-      return NextResponse.json({ success: false, error: 'Error al obtener usuarios' }, { status: 500 })
-    }
-
-    const userIds = orgUsers?.map(ou => ou.user_id) || []
+    const userIds = [...new Set(members.map(member => member.user_id))]
 
     if (userIds.length === 0) {
       return NextResponse.json({
@@ -58,65 +48,42 @@ export async function GET(
       })
     }
 
-    // 2-5. Consultas en paralelo aisladas por organización
-    const [
-      { data: assignments },
-      { data: enrollments },
-      { data: lessonProgress },
-      { data: certificates }
-    ] = await Promise.all([
-      supabase
+    const [assignmentResult, enrollmentResult, progressResult] = await Promise.all([
+      readSupabasePagesByIds(userIds, (ids, from, to) => supabase
         .from('organization_course_assignments')
-        .select(`id, user_id, course_id, status, completion_percentage, assigned_at, due_date, completed_at`)
-        .eq('organization_id', auth.organizationId)
-        .in('user_id', userIds),
-
-      withOrganizationFilter(
-        supabase
-          .from('user_course_enrollments')
-          .select(`enrollment_id, user_id, course_id, enrollment_status, overall_progress_percentage, enrolled_at, completed_at, last_accessed_at`)
-          .in('user_id', userIds),
-        auth.organizationId
-      ),
-
-      withOrganizationFilter(
-        supabase
-          .from('user_lesson_progress')
-          .select(`progress_id, user_id, lesson_id, is_completed, time_spent_minutes, completed_at, started_at, enrollment_id`)
-          .in('user_id', userIds),
-        auth.organizationId
-      ),
-
-      withOrganizationFilter(
-        supabase
-          .from('user_course_certificates')
-          .select(`certificate_id, user_id, course_id, issued_at`)
-          .in('user_id', userIds),
-        auth.organizationId
-      )
+        .select('status')
+        .eq('organization_id', organizationId)
+        .in('user_id', ids)
+        .order('id')
+        .range(from, to)),
+      readSupabasePagesByIds(userIds, (ids, from, to) => supabase
+        .from('user_course_enrollments')
+        .select('overall_progress_percentage')
+        .eq('organization_id', organizationId)
+        .in('user_id', ids)
+        .order('enrollment_id')
+        .range(from, to)),
+      readSupabasePagesByIds(userIds, (ids, from, to) => supabase
+        .from('user_lesson_progress')
+        .select('time_spent_minutes')
+        .eq('organization_id', organizationId)
+        .in('user_id', ids)
+        .order('progress_id')
+        .range(from, to)),
     ])
+    if (assignmentResult.error) throw assignmentResult.error
+    if (enrollmentResult.error) throw enrollmentResult.error
+    if (progressResult.error) throw progressResult.error
 
-    // Obtener información de cursos
-    let courseInfoMap = new Map<string, any>()
-    if (assignments && assignments.length > 0) {
-      const courseIds = [...new Set(assignments.map(a => a.course_id))]
-      const { data: coursesData } = await supabase
-        .from('courses')
-        .select('id, title, slug, thumbnail_url')
-        .in('id', courseIds)
-
-      coursesData?.forEach(course => courseInfoMap.set(course.id, course))
-    }
-
-    // Lógica de cálculo (Idéntica a la original pero scoped)
+    const { data: assignments } = assignmentResult
+    const { data: enrollments } = enrollmentResult
+    const { data: lessonProgress } = progressResult
     const totalUsers = userIds.length
-    const totalCoursesAssigned = assignments?.length || 0
-    const completedAssignments = assignments?.filter(a => a.status === 'completed').length || 0
-    
-    const progressSum = enrollments?.reduce((sum, e) => sum + (Number(e.overall_progress_percentage) || 0), 0) || 0
-    const averageProgress = enrollments && enrollments.length > 0 ? progressSum / enrollments.length : 0
-    
-    const totalTimeSpentMinutes = lessonProgress?.reduce((sum, p) => sum + (p.time_spent_minutes || 0), 0) || 0
+    const totalCoursesAssigned = assignments.length
+    const completedAssignments = assignments.filter(assignment => assignment.status === 'completed').length
+    const progressSum = enrollments.reduce((sum, enrollment) => sum + (Number(enrollment.overall_progress_percentage) || 0), 0)
+    const averageProgress = enrollments.length > 0 ? progressSum / enrollments.length : 0
+    const totalTimeSpentMinutes = lessonProgress.reduce((sum, progress) => sum + (progress.time_spent_minutes || 0), 0)
     const totalTimeSpentHours = Math.round((totalTimeSpentMinutes / 60) * 10) / 10
 
     // Preparar respuesta final (Estructura de dashboard)
@@ -130,7 +97,6 @@ export async function GET(
         total_time_spent_hours: totalTimeSpentHours,
         completion_rate: totalCoursesAssigned > 0 ? Math.round((completedAssignments / totalCoursesAssigned) * 100 * 10) / 10 : 0
       }
-      // ... (Resto de datos de gráficas mapeados como en el original)
     })
   } catch (error) {
     logger.error('💥 Error in /api/[orgSlug]/business/progress:', error)

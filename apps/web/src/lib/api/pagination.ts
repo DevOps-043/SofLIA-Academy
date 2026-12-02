@@ -1,5 +1,53 @@
+import type { PostgrestError } from '@supabase/supabase-js'
+
 export const DEFAULT_PAGE_SIZE = 50
 export const MAX_PAGE_SIZE = 100
+
+type PageResponse<Row, Failure> = { data: Row[] | null; error: Failure | null }
+type PageResult<Row, Failure> =
+  | { data: Row[]; error: null }
+  | { data: null; error: Failure }
+
+/** Recorre una colección ordenada sin conservar las páginas procesadas. */
+export async function visitSupabasePages<Row, Failure extends { message: string } = PostgrestError>(
+  readPage: (from: number, to: number) => PromiseLike<PageResponse<Row, Failure>>,
+  visit: (rows: Row[]) => void,
+): Promise<Failure | null> {
+  let offset = 0
+
+  for (;;) {
+    const result = await readPage(offset, offset + MAX_PAGE_SIZE - 1)
+    if (result.error !== null) return result.error
+    if (!result.data?.length) return null
+
+    visit(result.data)
+    offset += result.data.length
+  }
+}
+
+/** Recoge una colección que el contrato requiere completa. Cada consulta debe usar un orden total. */
+export async function readAllSupabasePages<Row, Failure extends { message: string } = PostgrestError>(
+  readPage: (from: number, to: number) => PromiseLike<PageResponse<Row, Failure>>,
+): Promise<PageResult<Row, Failure>> {
+  const rows: Row[] = []
+  const error = await visitSupabasePages(readPage, page => rows.push(...page))
+  return error ? { data: null, error } : { data: rows, error: null }
+}
+
+/** Acota tanto las filas por página como los identificadores enviados en cada filtro IN. */
+export async function readSupabasePagesByIds<Row, Failure extends { message: string } = PostgrestError>(
+  ids: readonly string[],
+  readPage: (ids: string[], from: number, to: number) => PromiseLike<PageResponse<Row, Failure>>,
+): Promise<PageResult<Row, Failure>> {
+  const keys = [...new Set(ids)]
+  const rows: Row[] = []
+  for (let offset = 0; offset < keys.length; offset += MAX_PAGE_SIZE) {
+    const batch = keys.slice(offset, offset + MAX_PAGE_SIZE)
+    const error = await visitSupabasePages((from, to) => readPage(batch, from, to), page => rows.push(...page))
+    if (error) return { data: null, error }
+  }
+  return { data: rows, error: null }
+}
 
 export interface PaginationParams {
   page: number
@@ -42,7 +90,9 @@ export function parsePaginationParams(
     options?.defaultPageSize ?? DEFAULT_PAGE_SIZE,
     options?.maxPageSize ?? MAX_PAGE_SIZE,
   )
-  const page = parsePositiveInteger(searchParams.get('page'), 1)
+  const page = parsePositiveInteger(
+    searchParams.get('page'), 1, Math.floor(Number.MAX_SAFE_INTEGER / pageSize),
+  )
   const rangeFrom = (page - 1) * pageSize
 
   return {
@@ -62,7 +112,11 @@ export function parseOffsetPaginationParams(
     options?.defaultLimit ?? DEFAULT_PAGE_SIZE,
     options?.maxLimit ?? MAX_PAGE_SIZE,
   )
-  const offset = Math.max(Number(searchParams.get('offset') ?? 0) || 0, 0)
+  const requestedOffset = Number(searchParams.get('offset') ?? 0)
+  const offset = Number.isSafeInteger(requestedOffset) && requestedOffset >= 0 &&
+    requestedOffset <= Number.MAX_SAFE_INTEGER - limit + 1
+    ? requestedOffset
+    : 0
 
   return {
     limit,

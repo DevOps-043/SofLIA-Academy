@@ -39,6 +39,7 @@ async function loadQuizAnswerKeyContent(
     const { data } = await supabase
       .from('lesson_materials')
       .select('content_data')
+      .eq('hybrid_retired', false)
       .eq('material_id', input.materialId)
       .eq('lesson_id', input.lessonId)
       .maybeSingle()
@@ -50,6 +51,7 @@ async function loadQuizAnswerKeyContent(
     const { data } = await supabase
       .from('lesson_activities')
       .select('activity_content')
+      .eq('hybrid_retired', false)
       .eq('activity_id', input.activityId)
       .eq('lesson_id', input.lessonId)
       .maybeSingle()
@@ -143,6 +145,9 @@ async function handlePost(
       .select('submission_id, percentage_score, is_passed')
       .eq('user_id', currentUser.id)
       .eq('lesson_id', lessonId)
+      .order('created_at', { ascending: false })
+      .order('submission_id', { ascending: false })
+      .limit(1)
 
     if (normalizedMaterialId) {
       existingSubmissionQuery = existingSubmissionQuery.eq('material_id', normalizedMaterialId)
@@ -153,8 +158,6 @@ async function handlePost(
     }
 
     const { data: existingSubmission } = await existingSubmissionQuery
-      .order('created_at', { ascending: false })
-      .limit(1)
       .maybeSingle<ExistingQuizSubmissionRow>()
 
     const previousScore = existingSubmission?.percentage_score || 0

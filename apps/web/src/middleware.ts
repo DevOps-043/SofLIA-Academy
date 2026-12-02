@@ -48,6 +48,7 @@ import {
   applyProxyRateLimits,
 } from './proxy/rate-limits'
 import { createAdminClient } from './lib/supabase/admin'
+import { isCalendarOAuthState } from './features/instructor/calendar-oauth-state'
 import {
   buildEnforcedContentSecurityPolicy,
   createContentSecurityPolicyNonce,
@@ -330,7 +331,11 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
       roleValidationResponse = await validateInstructorAccess(request, preResolvedUserId);
     } else if (isBusinessRoute) {
       // console.log('🔐 Validando acceso de Business');
-      roleValidationResponse = await validateBusinessAccess(request, preResolvedUserId);
+      roleValidationResponse = await validateBusinessAccess(
+        request,
+        preResolvedUserId,
+        isOrgScopedBizPanel ? pathParts[0] : undefined,
+      );
     } else if (isUserRoute) {
       // console.log('🔐 Validando acceso de Usuario');
       roleValidationResponse = await validateUserAccess(request, preResolvedUserId);
@@ -344,8 +349,8 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
 
     // SECURITY: Verificar suspensión del usuario en rutas org-scoped.
     // Si el usuario está suspendido en la organización de la URL, redirigir a /suspended.
-    // Esto cubre /{orgSlug}/business-panel/* y /{orgSlug}/business-user/*
-    if ((isOrgScopedBizPanel || isOrgScopedBizUser) && !pathname.includes('/suspended')) {
+    // validateBusinessAccess ya comprueba la membresía del panel de administración.
+    if (isOrgScopedBizUser && !pathname.includes('/suspended')) {
       try {
         const supabaseForSuspension = createAdminClient();
 
@@ -387,10 +392,19 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
         // En caso de error, continuar — la API también verifica suspensión
       }
     }
-
-    // console.log('✅ Validación de rol exitosa');
   }
   
+  // Outlook reutiliza la URL registrada para iniciar sesión. El callback de
+  // calendario valida su cookie, el proveedor y la sesión activa.
+  if (pathname === '/auth/oauth/microsoft/callback'
+    && isCalendarOAuthState(request.nextUrl.searchParams.get('state'))) {
+    const destination = request.nextUrl.clone();
+    destination.pathname = '/api/instructor-calendar/microsoft';
+    const rewritten = NextResponse.rewrite(destination);
+    for (const cookie of response.cookies.getAll()) rewritten.cookies.set(cookie);
+    return complete(rewritten);
+  }
+
   // Si es una ruta de auth y hay sesión válida, redirigir al dashboard.
   // Excluir /auth/select-organization: usuarios autenticados con múltiples orgs
   // necesitan acceder a esta página para elegir su contexto activo.

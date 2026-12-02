@@ -20,7 +20,9 @@ export async function POST(request: NextRequest) {
       response.headers.set("Cache-Control", "no-store");
       return response;
     }
-    const input = hubSessionReferenceSchema.parse(await request.json());
+    const parsed = hubSessionReferenceSchema.safeParse(await request.json());
+    if (!parsed.success) throw parsed.error;
+    const input = parsed.data;
     const { data: organization, error: organizationError } = await db
       .from("organizations").select("id,is_active").eq("slug", input.organization_slug).maybeSingle();
     if (organizationError) throw new LiveError(503, "No se pudo verificar la organización");

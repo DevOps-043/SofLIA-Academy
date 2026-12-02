@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/utils/logger'
 import { requireFeature } from '@/lib/subscription/subscriptionHelper'
 import { apiError } from '@/lib/api/errors'
+import { readAllSupabasePages } from '@/lib/api/pagination'
 import { withZodBody } from '@/lib/api/with-validation'
 import {
   certificateTemplateCreateSchema,
@@ -22,26 +23,29 @@ export async function GET(request: NextRequest) {
     const auth = await requireBusiness()
     if (auth instanceof NextResponse) return auth
 
-    if (!auth.organizationId) {
+    const organizationId = auth.organizationId
+    if (!organizationId) {
       return apiError('NO_ORGANIZATION', 'Usuario no pertenece a ninguna organización', 400)
     }
 
     const supabase = await createClient()
 
     // Verificar que el plan permite certificados personalizados (solo Enterprise según tablas)
-    const featureCheck = await requireFeature(auth.organizationId, 'custom_certificates')
+    const featureCheck = await requireFeature(organizationId, 'custom_certificates')
     if (featureCheck) {
       return featureCheck
     }
 
     // Obtener templates de la organización
-    const { data: templates, error: templatesError } = await supabase
+    const { data: templates, error: templatesError } = await readAllSupabasePages((from, to) => supabase
       .from('certificate_templates')
       .select(SELECT_COLUMNS.certificate_templates)
-      .eq('organization_id', auth.organizationId)
+      .eq('organization_id', organizationId)
       .eq('is_active', true)
       .order('is_default', { ascending: false })
       .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to))
 
     if (templatesError) {
       logger.error('Error fetching certificate templates:', templatesError)
@@ -54,7 +58,7 @@ export async function GET(request: NextRequest) {
     // Si no hay templates, crear uno por defecto
     if (!templates || templates.length === 0) {
       const defaultTemplate = {
-        organization_id: auth.organizationId,
+        organization_id: organizationId,
         name: 'Template por Defecto',
         description: 'Template básico con branding de la organización',
         design_config: {

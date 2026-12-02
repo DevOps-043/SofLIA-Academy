@@ -1,16 +1,14 @@
 import { callJob } from '../lib/call-job'
 import { logger } from '../../apps/web/src/lib/logger'
 
-interface WorkerEvent {
-  httpMethod: string
-  headers: Record<string, string | undefined>
-}
+export const config = { background: true }
 
-export async function handler(event: WorkerEvent) {
-  if (event.httpMethod !== 'POST') return { statusCode: 405, body: '' }
+export default async function handler(request: Request) {
+  if (request.method !== 'POST') return new Response(null, { status: 405 })
   const secret = process.env.CRON_SECRET
-  const authorization = event.headers.authorization ?? event.headers.Authorization
-  if (!secret || authorization !== `Bearer ${secret}`) return { statusCode: 401, body: '' }
+  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
+    return new Response(null, { status: 401 })
+  }
 
   // Each HTTP batch owns one lease. Ten bounded batches fit inside the
   // background limit, while idle queues terminate after the first request.
@@ -33,5 +31,5 @@ export async function handler(event: WorkerEvent) {
     logger.info('notebook-worker.batch_completed', { batch, processed: result.processed, failed: result.failed })
     if (result.processed === 0) break
   }
-  return { statusCode: 200, body: '' }
+  return new Response(null, { status: 200 })
 }

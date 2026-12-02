@@ -1,3 +1,4 @@
+import { businessCourseScope } from './business-course-scope'
 import type {
   CourseLessonRow,
   CourseModuleRow,
@@ -11,6 +12,7 @@ import type {
 export async function fetchCourseRow(
   supabase: BusinessCourseDetailSupabaseClient,
   courseId: string,
+  organizationId: string | null | undefined,
 ) {
   return supabase
     .from('courses')
@@ -20,6 +22,7 @@ export async function fetchCourseRow(
       student_count, review_count, learning_objectives, created_at, updated_at
     `)
     .eq('id', courseId)
+    .or(businessCourseScope(organizationId))
     .eq('is_active', true)
     .or('approval_status.eq.approved,approval_status.is.null')
     .maybeSingle<CourseRow>()

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { parseOffsetPaginationParams } from '@/lib/api/pagination'
 import { requireBusiness } from '@/lib/auth/requireBusiness'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/utils/logger'
@@ -35,11 +36,24 @@ export async function GET(request: NextRequest) {
     const entity_id = searchParams.get('entity_id')
     const course_id = searchParams.get('course_id')
     const status = searchParams.get('status')
-    const limit = parseInt(searchParams.get('limit') || '50')
-    const offset = parseInt(searchParams.get('offset') || '0')
+    const { limit, offset, rangeFrom, rangeTo } = parseOffsetPaginationParams(searchParams)
 
     const supabase = await createClient()
 
+    const entityFilters = {
+      region: ['region_course_assignments', 'region_id'],
+      zone: ['zone_course_assignments', 'zone_id'],
+      team: ['team_course_assignments', 'team_id'],
+    } as const
+    const entityFilter = entity_type === 'region' || entity_type === 'zone' || entity_type === 'team'
+      ? entityFilters[entity_type]
+      : null
+
+    if (entity_type && entity_id && !entityFilter) {
+      return NextResponse.json({ success: true, data: [], pagination: { limit, offset, total: 0 } })
+    }
+
+    const entityJoin = entityFilter && entity_id ? ', entity_match:' + entityFilter[0] + '!inner()' : ''
     // Construir query base
     let query = supabase
       .from('hierarchy_course_assignments')
@@ -73,8 +87,12 @@ export async function GET(request: NextRequest) {
           last_name,
           email
         )
-      `)
+        ${entityJoin}
+      `, { count: 'exact' })
       .eq('organization_id', auth.organizationId)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(rangeFrom, rangeTo)
 
     // Aplicar filtros
     if (status) {
@@ -85,50 +103,12 @@ export async function GET(request: NextRequest) {
       query = query.eq('course_id', course_id)
     }
 
-    // Filtrar por entidad si se especifica
-    let entityFilterIds: string[] = []
-    if (entity_type && entity_id) {
-      if (entity_type === 'region') {
-        const { data: regionAssignments } = await supabase
-          .from('region_course_assignments')
-          .select('hierarchy_assignment_id')
-          .eq('region_id', entity_id)
-        entityFilterIds = regionAssignments?.map(a => a.hierarchy_assignment_id) || []
-      } else if (entity_type === 'zone') {
-        const { data: zoneAssignments } = await supabase
-          .from('zone_course_assignments')
-          .select('hierarchy_assignment_id')
-          .eq('zone_id', entity_id)
-        entityFilterIds = zoneAssignments?.map(a => a.hierarchy_assignment_id) || []
-      } else if (entity_type === 'team') {
-        const { data: teamAssignments } = await supabase
-          .from('team_course_assignments')
-          .select('hierarchy_assignment_id')
-          .eq('team_id', entity_id)
-        entityFilterIds = teamAssignments?.map(a => a.hierarchy_assignment_id) || []
-      }
-      
-      if (entityFilterIds.length > 0) {
-        query = query.in('id', entityFilterIds)
-      } else {
-        // Si no hay asignaciones para esta entidad, retornar vacío
-        return NextResponse.json({
-          success: true,
-          data: [],
-          pagination: {
-            limit,
-            offset,
-            total: 0
-          }
-        })
-      }
+    if (entityFilter && entity_id) {
+      query = query.eq('entity_match.' + entityFilter[1], entity_id)
     }
 
-    // Aplicar paginación
-    query = query.order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1)
-
-    const { data: assignments, error } = await query
+    const { data: assignments, error, count } = await query
+      .overrideTypes<Array<{ id: string } & Record<string, unknown>>, { merge: false }>()
 
     if (error) {
       logger.error('Error obteniendo asignaciones:', error)
@@ -223,7 +203,7 @@ export async function GET(request: NextRequest) {
       pagination: {
         limit,
         offset,
-        total: assignmentsWithEntities.length
+        total: count ?? 0
       }
     })
   } catch (error: unknown) {

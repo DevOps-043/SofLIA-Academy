@@ -1,66 +1,101 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Script from 'next/script'
 
 interface HumanVerificationFieldProps {
   onTokenChange: (token: string) => void
 }
 
-type CaptchaProvider =
-  | { name: 'turnstile'; scriptUrl: string; siteKey: string }
-  | { name: 'hcaptcha'; scriptUrl: string; siteKey: string }
+interface CaptchaApi {
+  render: (container: HTMLElement, options: {
+    sitekey: string
+    callback: (token: string) => void
+    'expired-callback': () => void
+    'error-callback': () => void
+  }) => string
+  remove: (widgetId: string) => void
+}
 
-type CaptchaWindow = Window & Record<string, unknown>
+type CaptchaWindow = Window & {
+  turnstile?: CaptchaApi & { ready: (callback: () => void) => void }
+  hcaptcha?: CaptchaApi
+  sofliaHCaptchaReady?: () => void
+}
+
+const provider = getCaptchaProvider()
+const hcaptchaReadyEvent = 'soflia:hcaptcha-ready'
+let hcaptchaIsReady = false
 
 export function HumanVerificationField({ onTokenChange }: HumanVerificationFieldProps) {
-  const provider = getCaptchaProvider()
-  const instanceId = useId().replace(/[^a-zA-Z0-9_]/g, '_')
+  const container = useRef<HTMLDivElement>(null)
+  const [loadHCaptcha, setLoadHCaptcha] = useState(false)
+  const [api, setApi] = useState<CaptchaApi>()
   const [token, setToken] = useState('')
-  const callbackName = `sofliaCaptchaDone_${instanceId}`
-  const expiredCallbackName = `sofliaCaptchaExpired_${instanceId}`
 
   useEffect(() => {
-    if (!provider) return undefined
+    if (provider?.name !== 'hcaptcha') return
 
-    const captchaWindow = window as unknown as CaptchaWindow
-    captchaWindow[callbackName] = (nextToken: string) => {
+    const captchaWindow = window as CaptchaWindow
+    const onReady = () => setApi(captchaWindow.hcaptcha)
+    captchaWindow.sofliaHCaptchaReady = () => {
+      hcaptchaIsReady = true
+      window.dispatchEvent(new Event(hcaptchaReadyEvent))
+    }
+    if (hcaptchaIsReady) onReady()
+    window.addEventListener(hcaptchaReadyEvent, onReady)
+    setLoadHCaptcha(true)
+    return () => window.removeEventListener(hcaptchaReadyEvent, onReady)
+  }, [])
+
+  useEffect(() => {
+    if (!api || !provider || !container.current) return
+
+    let active = true
+    const updateToken = (nextToken: string) => {
+      if (!active) return
       setToken(nextToken)
       onTokenChange(nextToken)
     }
-    captchaWindow[expiredCallbackName] = () => {
-      setToken('')
-      onTokenChange('')
-    }
+    const clearToken = () => updateToken('')
+    const widgetId = api.render(container.current, {
+      sitekey: provider.siteKey,
+      callback: updateToken,
+      'expired-callback': clearToken,
+      'error-callback': clearToken,
+    })
 
     return () => {
-      delete captchaWindow[callbackName]
-      delete captchaWindow[expiredCallbackName]
+      active = false
+      api.remove(widgetId)
     }
-  }, [callbackName, expiredCallbackName, onTokenChange, provider])
+  }, [api, onTokenChange])
 
   if (!provider) return null
 
   return (
     <div className="flex justify-center">
-      <Script src={provider.scriptUrl} strategy="lazyOnload" async defer />
-      <div
-        className={provider.name === 'turnstile' ? 'cf-turnstile' : 'h-captcha'}
-        data-sitekey={provider.siteKey}
-        data-callback={callbackName}
-        data-expired-callback={expiredCallbackName}
-        data-theme="auto"
-      />
+      {provider.name === 'turnstile' ? (
+        <Script
+          src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+          onReady={() => {
+            const turnstile = (window as CaptchaWindow).turnstile
+            turnstile?.ready(() => setApi(turnstile))
+          }}
+        />
+      ) : loadHCaptcha && (
+        <Script src="https://js.hcaptcha.com/1/api.js?render=explicit&onload=sofliaHCaptchaReady" />
+      )}
+      <div ref={container} />
       <input type="hidden" name="captchaToken" value={token} readOnly />
     </div>
   )
 }
 
-function getCaptchaProvider(): CaptchaProvider | null {
+function getCaptchaProvider() {
   if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) {
     return {
       name: 'turnstile',
-      scriptUrl: 'https://challenges.cloudflare.com/turnstile/v0/api.js',
       siteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
     }
   }
@@ -68,7 +103,6 @@ function getCaptchaProvider(): CaptchaProvider | null {
   if (process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY) {
     return {
       name: 'hcaptcha',
-      scriptUrl: 'https://js.hcaptcha.com/1/api.js',
       siteKey: process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY,
     }
   }

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireBusinessCourseCatalog } from '@/features/business-panel/services/business-course-catalog-auth.server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { businessCourseScope } from '@/features/business-panel/services/business-course-scope'
 import { getCourseEnrollmentCounts } from '@/features/courses/services/course-enrollment-counts.server.service'
+import { readAllSupabasePages } from '@/lib/api/pagination'
 import { logger } from '@/lib/utils/logger'
 
 interface RouteContext {
@@ -30,10 +32,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
     const supabase = createAdminClient()
 
-    // Single join query: cursos + datos del instructor en un solo round trip a Supabase.
-    // Usar !instructor_id para indicar la FK explícita evita ambigüedad cuando hay
-    // múltiples relaciones entre courses y users.
-    const { data: courses, error: coursesError } = await supabase
+    const { data: courses, error: coursesError } = await readAllSupabasePages((from, to) => supabase
       .from('courses')
       .select(`
         id,
@@ -63,8 +62,11 @@ export async function GET(request: NextRequest, context: RouteContext) {
         )
       `)
       .eq('is_active', true)
+      .or(businessCourseScope(auth.organizationId))
       .or('approval_status.eq.approved,approval_status.is.null')
       .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to))
 
     if (coursesError) {
       logger.error('Error fetching courses:', coursesError)

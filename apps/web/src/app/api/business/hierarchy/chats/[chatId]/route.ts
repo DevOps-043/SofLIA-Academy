@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+import { readAllSupabasePages } from '@/lib/api/pagination';
 import { requireBusiness } from '@/lib/auth/requireBusiness';
 import { logger } from '@/lib/utils/logger';
 import { SELECT_COLUMNS } from '@/lib/supabase/select-types';
@@ -110,7 +111,7 @@ export async function GET(request: Request, { params }: RouteParams) {
     }
 
     // Obtener participantes
-    const { data: participants, error: participantsError } = await supabase
+    const { data: participants, error: participantsError } = await readAllSupabasePages((from, to) => supabase
       .from('hierarchy_chat_participants')
       .select(`
         *,
@@ -124,11 +125,10 @@ export async function GET(request: Request, { params }: RouteParams) {
         )
       `)
       .eq('chat_id', chatId)
-      .eq('is_active', true);
-
-    if (participantsError) {
-      logger.error('Error obteniendo participantes:', participantsError);
-    }
+      .eq('is_active', true)
+      .order('id')
+      .range(from, to));
+    if (participantsError) throw participantsError;
 
     // Invertir orden de mensajes (más antiguos primero)
     const orderedMessages = (messages || []).reverse();
@@ -137,7 +137,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       success: true,
       chat,
       messages: orderedMessages,
-      participants: participants || [],
+      participants,
       has_more: (messages || []).length === limit
     });
   } catch (error) {

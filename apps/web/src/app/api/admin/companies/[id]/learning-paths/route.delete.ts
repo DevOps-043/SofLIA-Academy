@@ -33,7 +33,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const assignmentIdResult = assignmentIdSchema.safeParse(assignmentId)
     if (!assignmentIdResult.success) {
       return NextResponse.json(
-        { success: false, error: assignmentIdResult.error.errors[0]?.message || 'AssignmentId invalido' },
+        { success: false, error: assignmentIdResult.error.issues[0]?.message || 'AssignmentId invalido' },
         { status: 400 },
       )
     }
@@ -47,7 +47,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       {
         success: false,
         error: isValidationError
-          ? error.errors[0]?.message || 'OrganizationId invalido'
+          ? error.issues[0]?.message || 'OrganizationId invalido'
           : 'Error al revocar learning path de la empresa',
       },
       { status: isValidationError ? 400 : 500 },

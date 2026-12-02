@@ -4,7 +4,7 @@ import { validateScheduledJobAuthorization } from '../scheduled-job-auth'
 import { handler as statusHandler } from '../../../../../../netlify/functions/system-status-check'
 import { handler as securityHandler } from '../../../../../../netlify/functions/process-security-alerts'
 import { handler as notebookScheduler } from '../../../../../../netlify/functions/process-notebook-generation'
-import { handler as notebookWorker } from '../../../../../../netlify/functions/process-notebook-generation-background'
+import notebookWorker from '../../../../../../netlify/functions/process-notebook-generation-background'
 import { callJob } from '../../../../../../netlify/lib/call-job'
 
 const fetchMock = vi.fn<typeof fetch>()
@@ -27,7 +27,11 @@ function authorizedRequest(secret: string) {
     headers: { authorization: `Bearer ${secret}` },
   })
 }
-const workerEvent = { httpMethod: 'POST', headers: { authorization: 'Bearer cron-secret' } }
+function notebookRequest(init: RequestInit = {}) {
+  return new Request('https://learning.test/.netlify/functions/process-notebook-generation-background', {
+    method: 'POST', headers: { authorization: 'Bearer cron-secret' }, ...init,
+  })
+}
 
 describe('scheduled job credentials and transport', () => {
   it.each([statusHandler, securityHandler])('uses the same configured secret as the HTTP guard', async handler => {
@@ -76,14 +80,14 @@ describe('notebook background dispatch', () => {
   })
 
   it('rejects unauthorized work before contacting the queue', async () => {
-    expect((await notebookWorker({ ...workerEvent, headers: {} })).statusCode).toBe(401)
-    expect((await notebookWorker({ ...workerEvent, httpMethod: 'GET' })).statusCode).toBe(405)
+    expect((await notebookWorker(notebookRequest({ headers: {} }))).status).toBe(401)
+    expect((await notebookWorker(notebookRequest({ method: 'GET' }))).status).toBe(405)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('stops on an idle queue and claims a single job per HTTP batch', async () => {
     fetchMock.mockResolvedValue(new Response('{"processed":0,"failed":0}'))
-    await notebookWorker(workerEvent)
+    await notebookWorker(notebookRequest())
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(String(fetchMock.mock.calls[0][0])).toContain('?limit=1&maxRuntimeMs=24000')
   })
@@ -91,13 +95,13 @@ describe('notebook background dispatch', () => {
   it('bounds a busy queue to ten batches', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined)
     fetchMock.mockImplementation(async () => new Response('{"processed":1,"failed":0}'))
-    await notebookWorker(workerEvent)
+    await notebookWorker(notebookRequest())
     expect(fetchMock).toHaveBeenCalledTimes(10)
   })
 
   it('fails the background invocation when the queue endpoint is unavailable', async () => {
     fetchMock.mockResolvedValue(new Response('{}', { status: 503 }))
-    await expect(notebookWorker(workerEvent)).rejects.toThrow('NOTEBOOK_BATCH_REQUEST_FAILED:503')
+    await expect(notebookWorker(notebookRequest())).rejects.toThrow('NOTEBOOK_BATCH_REQUEST_FAILED:503')
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

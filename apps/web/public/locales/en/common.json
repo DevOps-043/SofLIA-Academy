@@ -1,5 +1,5 @@
 {
-  "appName": "SofLIA",
+  "appName": "SofLIA Academy",
   "welcome": "Welcome",
   "language": "Language",
   "change_language": "Change language",
@@ -90,7 +90,7 @@
     "home": "Home",
     "login": "Sign in",
     "register": "Sign up",
-    "logoAlt": "SofLIA Learning logo",
+    "logoAlt": "SofLIA Academy logo",
     "clickCounter": "Counter: {{current}}/{{total}}"
   },
   "auth": {
@@ -157,6 +157,11 @@
       "title": "Create account",
       "subtitle": "Join and start your learning",
       "success": "Account created successfully",
+      "confirmationTitle": "Check your email",
+      "confirmationBody": "We sent a confirmation link to {{email}}. Open it to activate your account before signing in.",
+      "goToLogin": "Go to sign in",
+      "reviewFields": "Review the highlighted fields to continue.",
+      "passwordRequirements": "Use {{min}} to {{max}} characters with an uppercase letter, a lowercase letter, a number, and a symbol such as !, @, or #. Avoid common passwords, sequences, and repeated characters.",
       "error": "Unexpected error while creating account",
       "firstNameLabel": "First Name",
       "firstNamePlaceholder": "John",
@@ -197,11 +202,15 @@
         "phoneMax": "Phone number cannot exceed 15 digits",
         "onlyNumbers": "Only numbers are allowed",
         "invalidEmail": "Enter a valid email",
-        "passwordMin": "Password must be at least 12 characters",
+        "invalidDateOfBirth": "Enter a valid date of birth.",
+        "passwordMin": "Password must be at least {{min}} characters",
+        "passwordMax": "Password must be at most {{max}} characters",
         "passwordUppercase": "Must contain at least one uppercase letter",
         "passwordLowercase": "Must contain at least one lowercase letter",
         "passwordNumber": "Must contain at least one number",
         "passwordSpecial": "Must contain at least one special character",
+        "passwordCommon": "Choose a less common password",
+        "passwordPattern": "Avoid sequences or repeated characters",
         "roleMax": "Job title cannot exceed 100 characters",
         "acceptTermsRequired": "You must accept the terms and conditions",
         "emailsDoNotMatch": "Emails do not match",
@@ -1403,7 +1412,7 @@
     "retry": "Retry",
     "backToPanel": "Back to Panel",
     "badge": "Issued certificates",
-    "pageTitle": "SofLIA and partner company certificates",
+    "pageTitle": "SofLIA Academy and partner company certificates",
     "pageSubtitle": "Each card shows the real document issued for that course.",
     "statsCerts": "Certificates",
     "statsOrgs": "Companies",
@@ -1441,7 +1450,7 @@
     "verifyPublic": "Verify publicly",
     "share": "Share certificate",
     "shareTitle": "Certificate: {{title}}",
-    "shareText": "I completed the course \"{{title}}\" and this is my verified certificate on SofLIA.",
+    "shareText": "I completed the course \"{{title}}\" and this is my verified certificate on SofLIA Academy.",
     "shareDescription": "Share this certificate issued by {{issuer}}.",
     "invalidHash": "Invalid certificate hash",
     "errorValidate": "Error validating the certificate",
@@ -1721,7 +1730,7 @@
     "features": {
       "badge": "Desktop Application",
       "title": "What is SofLIA Hub?",
-      "description": "SofLIA Hub is your ultimate personal assistant and the central connector to our entire ecosystem. Much more than an application, it allows you to integrate SofLIA Learning, ProjectHub, and the Productivity Area directly into your operating system. Connect with WhatsApp, Google, and Microsoft, search and interact with files on your computer, and share folders, projects, prompts, and chats with your entire team, all from one place.",
+      "description": "SofLIA Hub is your ultimate personal assistant and the central connector to our entire ecosystem. Much more than an application, it allows you to integrate SofLIA Academy, ProjectHub, and the Productivity Area directly into your operating system. Connect with WhatsApp, Google, and Microsoft, search and interact with files on your computer, and share folders, projects, prompts, and chats with your entire team, all from one place.",
       "items": {
         "lia": {
           "title": "Your Personal AI Assistant",
@@ -1729,7 +1738,7 @@
         },
         "ecosystem": {
           "title": "Complete Ecosystem",
-          "desc": "Interact with the entire SofLIA ecosystem, from ProjectHub to SofLIA Learning. Share chats, projects, folders, and prompts directly with your team."
+          "desc": "Interact with the entire SofLIA ecosystem, from ProjectHub to SofLIA Academy. Share chats, projects, folders, and prompts directly with your team."
         },
         "integrations": {
           "title": "Powerful Integrations",
@@ -1780,6 +1789,25 @@
         "updates": "Automatic Updates",
         "source": "Protected Source Code"
       }
+    }
+  },
+  "sofliaAvatar": {
+    "label": "SofLIA",
+    "expressions": {
+      "idle": "Waiting",
+      "listening": "Listening",
+      "thinking": "Thinking",
+      "speaking": "Responding",
+      "success": "Success",
+      "warning": "Warning",
+      "curious": "Curiosity",
+      "happy": "Joy",
+      "confused": "Uncertainty",
+      "focused": "Focusing",
+      "acknowledging": "Confirmation",
+      "sleeping": "Resting",
+      "surprised": "Surprise",
+      "concerned": "Concern"
     }
   }
 }

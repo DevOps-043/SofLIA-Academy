@@ -1,4 +1,5 @@
 import { logger as techDebtLogger } from '@/lib/utils/logger'
+import { readAllSupabasePages } from '@/lib/api/pagination';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { SessionService } from '@/features/auth/services/session.service';
@@ -49,11 +50,13 @@ export async function GET(
 
     // Obtener TODOS los mensajes de la conversación ordenados por sequence
     // IMPORTANTE: No limitar para mantener contexto completo
-    const { data: messages, error } = await supabase
+    const { data: messages, error } = await readAllSupabasePages((from, to) => supabase
       .from('lia_messages')
       .select('message_id, role, content, created_at, message_sequence')
       .eq('conversation_id', conversationId)
-      .order('message_sequence', { ascending: true });
+      .order('message_sequence', { ascending: true })
+      .order('message_id')
+      .range(from, to));
 
     if (error) {
       techDebtLogger.error('Error obteniendo mensajes:', error);

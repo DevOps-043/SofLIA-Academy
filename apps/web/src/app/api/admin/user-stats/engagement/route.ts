@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/auth/requireAdmin'
+import { visitSupabasePages } from '@/lib/api/pagination'
 import { cacheGet, cacheSet } from '@/lib/cache/ttlCache'
 import { cacheHeaders } from '@/lib/utils/cache-headers'
 import { logger } from '@/lib/utils/logger'
@@ -64,125 +65,105 @@ export async function GET() {
     }
 
     const now = new Date()
-    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString()
-    const thisWeekStart = getWeekStart(now)
-    const lastWeekStart = new Date(new Date(thisWeekStart).getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 86_400_000).toISOString()
+    const thisWeek = getWeekStart(now)
+    const weeks = Array.from({ length: 8 }, (_, index) =>
+      getWeekStart(new Date(now.getTime() - index * 7 * 86_400_000)),
+    )
+    const lastWeek = weeks[1]
+    const activityByWeek = new Map(weeks.map(week => [week, new Set<string>()]))
+    const newUserIds = new Set<string>()
+    const newUsersByWeek = new Map<string, number>()
+    const ratings = new Map<number, number>()
+    const orgMetrics = new Map<string, EngagementStats['engagementByOrg'][number]>()
+    const countryCounts = new Map<string, number>()
+    let ratingTotal = 0
+    let ratingCount = 0
 
     const [
-      totalUsersRes,
-      usersWithEnrollRes,
-      reviewsRes,
-      inactiveRes,
-      dailyProgressRes,
-      newUsersRes,
-      orgAnalyticsRes,
-      userCountryRes,
+      totalUsers, enrolledUsers, inactiveUsers,
+      ratingsError, activityError, newUsersError, orgError, countriesError,
     ] = await Promise.all([
       supabase.from('users').select('id', { count: 'exact', head: true }),
-      supabase.from('user_course_enrollments').select('user_id'),
-      supabase.from('course_reviews').select('rating'),
-      supabase.from('users').select('id', { count: 'exact', head: true }).or(`last_login_at.is.null,last_login_at.lt.${thirtyDaysAgo}`),
-      // Activity this week and last week
-      supabase.from('daily_progress').select('user_id, progress_date, had_activity').gte('progress_date', lastWeekStart).eq('had_activity', true),
-      // New users per week (last 8 weeks)
-      supabase.from('users').select('id, created_at').gte('created_at', new Date(now.getTime() - 56 * 24 * 60 * 60 * 1000).toISOString()),
-      // Org analytics (latest per org)
-      supabase.from('organization_analytics').select('organization_id, active_users, total_users, organizations(name)').order('date', { ascending: false }),
-      // Users by country
-      supabase.from('users').select('country_code').not('country_code', 'is', null),
+      supabase.from('users')
+        .select('id, user_course_enrollments!user_course_enrollments_user_id_fkey!inner()', {
+          count: 'exact', head: true,
+        }),
+      supabase.from('users').select('id', { count: 'exact', head: true })
+        .or(`last_login_at.is.null,last_login_at.lt.${thirtyDaysAgo}`),
+      visitSupabasePages((from, to) => supabase.from('course_reviews')
+        .select('rating').order('review_id').range(from, to), rows => {
+        for (const { rating } of rows) {
+          ratingTotal += rating
+          ratingCount++
+          ratings.set(rating, (ratings.get(rating) ?? 0) + 1)
+        }
+      }),
+      visitSupabasePages((from, to) => supabase.from('daily_progress')
+        .select('user_id, progress_date').gte('progress_date', weeks[weeks.length - 1])
+        .eq('had_activity', true).order('id').range(from, to), rows => {
+        for (const row of rows) {
+          activityByWeek.get(getWeekStart(new Date(row.progress_date)))?.add(row.user_id)
+        }
+      }),
+      visitSupabasePages((from, to) => supabase.from('users')
+        .select('id, created_at').gte('created_at', new Date(now.getTime() - 56 * 86_400_000).toISOString())
+        .order('id').range(from, to), rows => {
+        for (const row of rows) {
+          newUserIds.add(row.id)
+          const week = getWeekStart(new Date(row.created_at))
+          newUsersByWeek.set(week, (newUsersByWeek.get(week) ?? 0) + 1)
+        }
+      }),
+      visitSupabasePages((from, to) => supabase.from('organization_analytics')
+        .select('organization_id, active_users, total_users, organizations(name)')
+        .order('date', { ascending: false }).order('id').range(from, to), rows => {
+        for (const row of rows) {
+          if (orgMetrics.has(row.organization_id)) continue
+          const active = row.active_users ?? 0
+          const total = row.total_users ?? 0
+          orgMetrics.set(row.organization_id, {
+            org: row.organizations?.name || 'Org desconocida',
+            ratio: total > 0 ? Math.round((active / total) * 100) : 0,
+            active,
+            total,
+          })
+        }
+      }),
+      visitSupabasePages((from, to) => supabase.from('users')
+        .select('country_code').not('country_code', 'is', null).order('id').range(from, to), rows => {
+        for (const row of rows) {
+          const country = row.country_code || 'Desconocido'
+          countryCounts.set(country, (countryCounts.get(country) ?? 0) + 1)
+        }
+      }),
     ])
 
-    const totalUsers = totalUsersRes.count ?? 0
+    const error = totalUsers.error ?? enrolledUsers.error ?? inactiveUsers.error ??
+      ratingsError ?? activityError ?? newUsersError ?? orgError ?? countriesError
+    if (error) throw error
 
-    // Activation rate
-    const usersWithEnroll = new Set((usersWithEnrollRes.data || []).map(e => e.user_id)).size
-    const activationRate = totalUsers > 0 ? Math.round((usersWithEnroll / totalUsers) * 100) : 0
-
-    // Weekly return
-    const dailyProgress = dailyProgressRes.data || []
-    const thisWeekUsers = new Set(dailyProgress.filter(d => d.progress_date >= thisWeekStart).map(d => d.user_id))
-    const lastWeekUsers = new Set(dailyProgress.filter(d => d.progress_date >= lastWeekStart && d.progress_date < thisWeekStart).map(d => d.user_id))
-    const returningUsers = [...thisWeekUsers].filter(u => lastWeekUsers.has(u)).length
-    const weeklyReturn = lastWeekUsers.size > 0 ? Math.round((returningUsers / lastWeekUsers.size) * 100) : 0
-
-    // Average satisfaction
-    const reviews = reviewsRes.data || []
-    const avgSatisfaction = reviews.length > 0
-      ? Math.round((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) * 10) / 10
-      : 0
-
-    // Inactive users
-    const inactiveUsers30d = inactiveRes.count ?? 0
-
-    // New vs recurring by week (last 8 weeks)
-    const newUsers = newUsersRes.data || []
-    const weekBuckets = new Map<string, { new: number; recurring: number }>()
-    for (let i = 0; i < 8; i++) {
-      const weekStart = getWeekStart(new Date(now.getTime() - i * 7 * 24 * 60 * 60 * 1000))
-      weekBuckets.set(weekStart, { new: 0, recurring: 0 })
-    }
-    for (const u of newUsers) {
-      const ws = getWeekStart(new Date(u.created_at))
-      const bucket = weekBuckets.get(ws)
-      if (bucket) bucket.new++
-    }
-    // Recurring = active users that week who were NOT created that week
-    const newUserIds = new Set(newUsers.map(u => u.id))
-    for (const dp of dailyProgress) {
-      const ws = getWeekStart(new Date(dp.progress_date))
-      const bucket = weekBuckets.get(ws)
-      if (bucket && !newUserIds.has(dp.user_id)) {
-        bucket.recurring++
-      }
-    }
-    const newVsRecurring = Array.from(weekBuckets.entries())
-      .map(([week, data]) => ({ week, ...data }))
-      .sort((a, b) => a.week.localeCompare(b.week))
-
-    // Rating distribution
-    const ratingDist = [1, 2, 3, 4, 5].map(rating => ({
-      rating,
-      count: reviews.filter(r => r.rating === rating).length,
-    }))
-
-    // Engagement by org (latest entry per org)
-    const orgSeen = new Set<string>()
-    const engagementByOrg: { org: string; ratio: number; active: number; total: number }[] = []
-    for (const oa of (orgAnalyticsRes.data || [])) {
-      if (orgSeen.has(oa.organization_id)) continue
-      orgSeen.add(oa.organization_id)
-      const orgName = (oa.organizations as { name?: string | null } | null)?.name || 'Org desconocida'
-      const total = oa.total_users || 0
-      const active = oa.active_users || 0
-      engagementByOrg.push({
-        org: orgName,
-        ratio: total > 0 ? Math.round((active / total) * 100) : 0,
-        active,
-        total,
-      })
-    }
-    engagementByOrg.sort((a, b) => b.ratio - a.ratio)
-
-    // Users by country
-    const countryMap = new Map<string, number>()
-    for (const u of (userCountryRes.data || [])) {
-      const c = u.country_code || 'Desconocido'
-      countryMap.set(c, (countryMap.get(c) || 0) + 1)
-    }
-    const usersByCountry = Array.from(countryMap.entries())
-      .map(([country, count]) => ({ country, count }))
-      .sort((a, b) => b.count - a.count)
+    const total = totalUsers.count ?? 0
+    const returningUsers = [...(activityByWeek.get(thisWeek) ?? [])]
+      .filter(userId => activityByWeek.get(lastWeek)?.has(userId)).length
+    const lastWeekActive = activityByWeek.get(lastWeek)?.size ?? 0
 
     return respond({
-      activationRate,
-      weeklyReturn,
-      avgSatisfaction,
-      inactiveUsers30d,
-      newVsRecurring,
-      ratingDistribution: ratingDist,
-      engagementByOrg,
-      usersByCountry,
+      activationRate: total > 0 ? Math.round(((enrolledUsers.count ?? 0) / total) * 100) : 0,
+      weeklyReturn: lastWeekActive > 0 ? Math.round((returningUsers / lastWeekActive) * 100) : 0,
+      avgSatisfaction: ratingCount > 0 ? Math.round((ratingTotal / ratingCount) * 10) / 10 : 0,
+      inactiveUsers30d: inactiveUsers.count ?? 0,
+      newVsRecurring: [...activityByWeek.entries()].reverse().map(([week, active]) => ({
+        week,
+        new: newUsersByWeek.get(week) ?? 0,
+        recurring: [...active].filter(userId => !newUserIds.has(userId)).length,
+      })),
+      ratingDistribution: [1, 2, 3, 4, 5].map(rating => ({ rating, count: ratings.get(rating) ?? 0 })),
+      engagementByOrg: [...orgMetrics.values()].sort((a, b) => b.ratio - a.ratio),
+      usersByCountry: Array.from(countryCounts, ([country, count]) => ({ country, count }))
+        .sort((a, b) => b.count - a.count),
     })
+
   } catch (error) {
     logger.error('Unexpected error in admin user stats engagement route', { error })
     return NextResponse.json(
@@ -194,6 +175,6 @@ export async function GET() {
 
 function getWeekStart(date: Date): string {
   const d = new Date(date)
-  d.setDate(d.getDate() - d.getDay())
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay())
   return d.toISOString().split('T')[0]
 }

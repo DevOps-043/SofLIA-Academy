@@ -1,38 +1,39 @@
-import type { Handler, HandlerEvent } from '@netlify/functions';
 import { getEnv } from './transcode-video-background/env';
 import { processTranscodeJob } from './transcode-video-background/job-processor';
 import type { TranscodeJobPayload } from './transcode-video-background/types';
 
-const handler: Handler = async (event: HandlerEvent) => {
-  if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: 'Method Not Allowed' };
+export const config = { background: true };
+
+export default async function handler(request: Request) {
+  if (request.method !== 'POST') {
+    return new Response('Method Not Allowed', { status: 405 });
   }
 
-  if (!isAuthorized(event)) {
+  if (!isAuthorized(request)) {
     console.error('[transcode-bg] Unauthorized request');
-    return { statusCode: 401, body: 'Unauthorized' };
+    return new Response('Unauthorized', { status: 401 });
   }
 
-  const payload = parsePayload(event);
+  const payload = await parsePayload(request);
   if (!payload) {
-    return { statusCode: 400, body: 'Bad Request' };
+    return new Response('Bad Request', { status: 400 });
   }
 
   console.log(`[transcode-bg] Starting job ${payload.jobId} - ${payload.sourcePath}`);
   await processTranscodeJob(payload);
 
-  return { statusCode: 202, body: '' };
-};
+  return new Response(null, { status: 202 });
+}
 
-function isAuthorized(event: HandlerEvent) {
+function isAuthorized(request: Request) {
   const secret = getEnv('TRANSCODING_INTERNAL_SECRET');
-  const authHeader = event.headers.authorization ?? event.headers.Authorization ?? '';
+  const authHeader = request.headers.get('authorization');
   return Boolean(secret && authHeader === `Bearer ${secret}`);
 }
 
-function parsePayload(event: HandlerEvent): TranscodeJobPayload | null {
+async function parsePayload(request: Request): Promise<TranscodeJobPayload | null> {
   try {
-    const payload = JSON.parse(event.body ?? '{}') as TranscodeJobPayload;
+    const payload = (await request.json()) as TranscodeJobPayload;
     if (!payload.jobId || !payload.sourcePath || !payload.sourceUrl || !payload.bucket || !payload.contentType) {
       throw new Error('Missing required fields');
     }
@@ -42,5 +43,3 @@ function parsePayload(event: HandlerEvent): TranscodeJobPayload | null {
     return null;
   }
 }
-
-export { handler };

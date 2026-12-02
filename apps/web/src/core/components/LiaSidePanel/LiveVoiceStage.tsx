@@ -1,8 +1,9 @@
 'use client';
 
+
 import React from 'react';
 import { motion } from 'framer-motion';
-import { MicOff } from 'lucide-react';
+import { AudioLines, MicOff } from 'lucide-react';
 import type { LiaThemeColors } from './types';
 
 interface LiveVoiceStageProps {
@@ -98,34 +99,7 @@ export function LiveVoiceStage({
           />
         ))}
 
-        <motion.img
-          src="/lia-avatar.webp"
-          alt="SofLIA"
-          animate={{
-            scale: isAssistantSpeaking ? [1, 1.04, 1] : 1,
-            boxShadow: isAssistantSpeaking
-              ? [
-                  `0 0 0 color-mix(in srgb, ${themeColors.accentColor} 0%, transparent)`,
-                  `0 0 42px color-mix(in srgb, ${themeColors.accentColor} 46%, transparent)`,
-                  `0 0 0 color-mix(in srgb, ${themeColors.accentColor} 0%, transparent)`,
-                ]
-              : `0 0 24px color-mix(in srgb, ${themeColors.accentColor} 22%, transparent)`,
-          }}
-          transition={{
-            duration: isAssistantSpeaking ? 1.2 : 0.3,
-            repeat: isAssistantSpeaking ? Infinity : 0,
-            ease: 'easeInOut',
-          }}
-          style={{
-            width: '84px',
-            height: '84px',
-            borderRadius: '50%',
-            objectFit: 'cover',
-            border: `2px solid ${themeColors.accentColor}`,
-            position: 'relative',
-            zIndex: 1,
-          }}
-        />
+        <AudioLines size={48} color={themeColors.accentColor} aria-hidden="true" />
       </div>
 
       <p

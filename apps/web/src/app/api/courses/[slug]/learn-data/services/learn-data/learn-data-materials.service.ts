@@ -44,11 +44,13 @@ export async function loadLessonData(
     supabase
       .from('lesson_activities')
       .select(SELECT_COLUMNS.lesson_activities)
+      .eq('hybrid_retired', false)
       .eq('lesson_id', resolvedLesson.baseLessonId)
       .order('activity_order_index', { ascending: true }),
     supabase
       .from('lesson_materials')
       .select(SELECT_COLUMNS.lesson_materials)
+      .eq('hybrid_retired', false)
       .eq('lesson_id', resolvedLesson.baseLessonId)
       .order('material_order_index', { ascending: true }),
   ])

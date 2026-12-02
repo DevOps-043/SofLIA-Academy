@@ -38,7 +38,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       {
         success: false,
         error: isValidationError
-          ? error.errors[0]?.message || 'OrganizationId invalido'
+          ? error.issues[0]?.message || 'OrganizationId invalido'
           : 'Error al obtener learning paths de la empresa',
       },
       { status: isValidationError ? 400 : 500 },

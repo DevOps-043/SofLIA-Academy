@@ -42,4 +42,4 @@ export const dialogueContextAdaptationSchema = z
     focus: z.array(dialogueContextAdaptationFocusSchema).max(5).default([]),
   })
   .strict()
-  .default({})
+  .prefault({})

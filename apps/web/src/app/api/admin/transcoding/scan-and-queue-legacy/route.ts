@@ -1,3 +1,4 @@
+import { readAllSupabasePages, readSupabasePagesByIds } from '@/lib/api/pagination'
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
@@ -57,11 +58,13 @@ async function handlePost(_request: NextRequest, body: Body) {
   const supabase = createClient(supabaseUrl, serviceKey)
 
   // 1. Fetch all custom lessons that reference the legacy production-videos bucket
-  const { data: lessons, error: lessonsError } = await supabase
+  const { data: lessons, error: lessonsError } = await readAllSupabasePages((from, to) => supabase
     .from('course_lessons')
     .select('lesson_id, video_provider_id')
     .eq('video_provider', 'custom')
     .ilike('video_provider_id', `%${LEGACY_URL_MARKER}%`)
+    .order('lesson_id')
+    .range(from, to))
 
   if (lessonsError) {
     return apiError('QUERY_FAILED', 'No se pudieron consultar las lecciones.', 500)
@@ -81,10 +84,14 @@ async function handlePost(_request: NextRequest, body: Body) {
   )
 
   // 3. Check which URLs already have a completed/queued/processing job
-  const { data: existingJobs } = await supabase
+  const { data: existingJobs, error: existingError } = await readSupabasePagesByIds(uniqueUrls, (ids, from, to) => supabase
     .from('video_transcoding_jobs')
     .select('source_url, status')
-    .in('source_url', uniqueUrls)
+    .in('source_url', ids)
+    .order('id')
+    .range(from, to))
+
+  if (existingError) return apiError('QUERY_FAILED', 'No se pudieron consultar los trabajos de transcoding.', 500)
 
   const skipSet = new Set(
     (existingJobs ?? [])

@@ -2,6 +2,7 @@ import { logger as techDebtLogger } from '@/lib/utils/logger'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createAdminSupabase, resolveInstructorFromPayload } from '@/lib/courseImport'
+import { assertLegacyCourseImportCompatible } from '@/lib/course-import/contracts/hybrid-publication-route'
 
 // ============================================================
 // Schema de validación del payload
@@ -32,6 +33,7 @@ async function processInboxItem(
     supabase: ReturnType<typeof createAdminSupabase>,
     item: { course_slug: string; payload: unknown }
 ) {
+    assertLegacyCourseImportCompatible(item.payload)
     const validation = CourseImportPayloadSchema.safeParse(item.payload)
     if (!validation.success) {
         throw new Error(`Payload inválido: ${JSON.stringify(validation.error.format())}`)
@@ -44,11 +46,14 @@ async function processInboxItem(
     await resolveInstructorFromPayload(supabase, item.payload)
 
     // ¿El curso ya existe en producción? → determina is_update
-    const { data: existingCourse } = await supabase
+    const { data: existingCourse, error: existingCourseError } = await supabase
         .from('courses')
-        .select('id')
+        .select('id, hybrid_organization_id')
         .eq('slug', slug)
         .maybeSingle()
+
+    if (existingCourseError) throw existingCourseError
+    if (existingCourse?.hybrid_organization_id) throw new Error('COURSE_IMPORT_TARGET_MANAGED_BY_V2')
 
     const isUpdate = !!existingCourse
 

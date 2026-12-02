@@ -10,11 +10,13 @@ export function isOrganizationAdminRole(role: OrganizationRouteRole): boolean {
 }
 
 export function getOrganizationDashboardPath(organization: OrganizationRouteTarget): string {
-  const panelSegment = isOrganizationAdminRole(organization.role)
-    ? 'business-panel'
-    : 'business-user';
+  return isOrganizationAdminRole(organization.role)
+    ? getOrganizationAdminDashboardPath(organization.slug)
+    : getOrganizationUserDashboardPath(organization.slug);
+}
 
-  return `/${organization.slug}/${panelSegment}/dashboard`;
+export function getOrganizationAdminDashboardPath(organizationSlug: string): string {
+  return `/${organizationSlug}/business-panel/dashboard`;
 }
 
 export function getOrganizationUserDashboardPath(organizationSlug: string): string {

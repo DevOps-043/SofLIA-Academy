@@ -17,18 +17,25 @@ const actor = { userId: 'israel', userEmail: '', userRole: 'Administrador', orga
 
 beforeEach(() => { vi.clearAllMocks(); vi.mocked(requireBusiness).mockResolvedValue(actor) })
 
-function setup(error: unknown = null) {
-  const direct = chain({ data: [{ user_id: 'israel' }, { user_id: 'diana' }], error })
-  const other = chain({ data: [], error: null })
-  const client = { from: vi.fn((table: string) => table === 'organization_course_assignments' ? direct : other) }
+function setup(error: unknown = null, related: Record<string, unknown[]> = {}) {
+  const direct = chain([{ user_id: 'israel' }, { user_id: 'diana' }], error)
+  const client = {
+    from: vi.fn((table: string) => table === 'organization_course_assignments'
+      ? direct
+      : chain(related[table] ?? [])),
+  }
   vi.mocked(createAdminClient).mockReturnValue(client as never)
   return direct
 }
 
-function chain(result: unknown) {
+function chain(rows: unknown[], error: unknown = null) {
   return {
     select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(), or: vi.fn().mockReturnThis(),
-    then: (resolve: (value: unknown) => unknown) => Promise.resolve(result).then(resolve),
+    order: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(),
+    range: vi.fn(async (from: number, to: number) => ({
+      data: error ? null : rows.slice(from, to + 1), error,
+    })),
+    maybeSingle: vi.fn(async () => ({ data: rows[0] ?? null, error })),
   }
 }
 
@@ -47,6 +54,7 @@ describe.each([
     expect(direct.eq).toHaveBeenCalledWith('course_id', 'challenger')
     expect(direct.eq).not.toHaveBeenCalledWith('user_id', 'israel')
     expect(direct.or).toHaveBeenCalledWith('status.is.null,status.in.(assigned,in_progress)')
+    expect(direct.range.mock.calls).toEqual([[0, 99], [2, 101]])
     expect(createClient).not.toHaveBeenCalled()
   })
 
@@ -68,4 +76,26 @@ describe.each([
     expect((await getAssigned()).status).toBe(401)
     expect(createAdminClient).not.toHaveBeenCalled()
   })
+})
+
+it('includes every active member of an assigned path and keeps direct assignments first', async () => {
+  const members = ['israel', ...Array.from({ length: 101 }, (_, index) => `member-${index}`)]
+  setup(null, {
+    organization_learning_path_assignments: [{ learning_paths: { title: 'Ruta empresarial' } }],
+    organization_users: members.map(user_id => ({ user_id })),
+    user_learning_path_assignments: [
+      { user_id: 'member-99', learning_paths: { title: 'Ruta individual' } },
+      { user_id: 'individual', learning_paths: { title: 'Ruta individual' } },
+    ],
+  })
+  const response = await orgAssignments(request, context)
+  expect(response.status).toBe(200)
+  const { user_ids: userIds, assigned_users: assignedUsers } = await response.json()
+  expect(userIds).toHaveLength(104)
+  expect(assignedUsers).toEqual(expect.arrayContaining([
+    { user_id: 'israel', source: 'direct' },
+    { user_id: 'member-99', source: 'learning_path', learning_path_title: 'Ruta empresarial' },
+    { user_id: 'member-100', source: 'learning_path', learning_path_title: 'Ruta empresarial' },
+    { user_id: 'individual', source: 'learning_path', learning_path_title: 'Ruta individual' },
+  ]))
 })

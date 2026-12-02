@@ -28,6 +28,7 @@ async function handlePost(_request: NextRequest, body: JoinRequestBody) {
       .select('id')
       .eq('user_id', auth.userId)
       .eq('role', 'owner')
+      .limit(1)
 
     if (existingOwnership && existingOwnership.length > 0) {
       return apiError(

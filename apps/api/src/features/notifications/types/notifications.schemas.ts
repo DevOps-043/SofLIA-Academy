@@ -42,7 +42,7 @@ export const createNotificationBodySchema = z.object({
   notificationType: nonEmptyStringSchema,
   title: nonEmptyStringSchema.max(200),
   message: nonEmptyStringSchema.max(2000),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
   priority: notificationPrioritySchema.optional(),
   organizationId: nonEmptyStringSchema.optional(),
   groupId: nonEmptyStringSchema.optional(),

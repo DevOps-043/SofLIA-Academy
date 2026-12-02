@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireBusiness } from '@/lib/auth/requireBusiness'
+import { readSupabasePagesByIds } from '@/lib/api/pagination'
 import { apiError } from '@/lib/api/errors'
 import { withZodBody } from '@/lib/api/with-validation'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { businessCourseScope } from '@/features/business-panel/services/business-course-scope'
 import { logger } from '@/lib/utils/logger'
 import { SubscriptionService } from '@/features/business-panel/services/subscription.service'
 import { SessionService } from '@/features/auth/services/session.service'
@@ -146,6 +148,7 @@ async function handlePost(
       .from('courses')
       .select('id, title')
       .eq('id', courseId)
+      .or(businessCourseScope(organizationId))
       .eq('is_active', true)
       .eq('approval_status', 'approved')
       .single()
@@ -198,12 +201,14 @@ async function handlePost(
       }
     } else {
       const explicitUserIds = user_ids ?? []
-      const { data: orgUsers, error: orgUsersError } = await supabase
+      const { data: orgUsers, error: orgUsersError } = await readSupabasePagesByIds(explicitUserIds, (ids, from, to) => supabase
         .from('organization_users')
-        .select('user_id, organization_id, status')
-        .in('user_id', explicitUserIds)
+        .select('user_id')
+        .in('user_id', ids)
         .eq('organization_id', organizationId)
         .eq('status', 'active')
+        .order('id')
+        .range(from, to))
 
       if (orgUsersError) {
         logger.error('Error validating organization users:', orgUsersError)

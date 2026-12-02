@@ -5,7 +5,6 @@ import { apiError } from '@/lib/api/errors'
 import { withZodBody } from '@/lib/api/with-validation'
 import { requireAdmin } from '@/lib/auth/requireAdmin'
 import { logger } from '@/lib/utils/logger'
-import { SELECT_COLUMNS } from '@/lib/supabase/select-types'
 
 import {
   createWorkshopAdminSchema,
@@ -35,18 +34,19 @@ async function handlePost(request: NextRequest, body: CreateWorkshopAdminBody) {
     try {
       const { createClient } = await import('@/lib/supabase/server')
       const supabase = await createClient()
-      const { data: translations } = await supabase
+      const { count: translationsFound, error: translationError } = await supabase
         .from('content_translations')
-        .select(SELECT_COLUMNS.content_translations)
+        .select('id', { count: 'exact', head: true })
         .eq('entity_type', 'course')
         .eq('entity_id', newWorkshop.id)
+      if (translationError) throw translationError
 
       return NextResponse.json({
         success: true,
         workshop: newWorkshop,
         translationStatus: {
           executed: true,
-          translationsFound: translations?.length || 0,
+          translationsFound: translationsFound ?? 0,
           duration: `${duration}ms`,
         },
       })

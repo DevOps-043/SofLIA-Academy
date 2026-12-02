@@ -12,17 +12,19 @@ export async function POST(request: NextRequest) {
     const limited = rateLimitMiddleware(request, input.operation.type === 'snapshot' ? RateLimitTier.API_READ : RateLimitTier.API_MUTATION, userId);
     if (limited) return new NextResponse(limited.body, { status: limited.status, headers: { ...Object.fromEntries(new Headers(limited.headers)), 'Cache-Control': 'no-store' } });
     const context = await hubActorContext(userId, input.organization_slug);
-    const rooms = request.headers.get('X-Soflia-Studio-Rooms') === '1';
-    const participation = request.headers.get('X-Soflia-Studio-Participation') === '1' || input.participation_version === 1;
     const recordingNoticeVersion: typeof STUDIO_RECORDING_NOTICE_VERSION | undefined = request.headers.get(STUDIO_RECORDING_NOTICE_HEADER) === String(STUDIO_RECORDING_NOTICE_VERSION)
       ? STUDIO_RECORDING_NOTICE_VERSION : undefined;
     const operation = input.operation.type === 'zoom'
       ? { ...input.operation, recording_notice_version: recordingNoticeVersion }
       : input.operation;
-    const tutor = request.headers.get(STUDIO_TUTOR_HEADER) === '1';
-    const response = json(await (tutor
-      ? executeStudio(context, input.session_id, operation, participation, rooms, true)
-      : executeStudio(context, input.session_id, operation, participation, rooms)));
+    const capabilities = {
+      participation: request.headers.get('X-Soflia-Studio-Participation') === '1' || input.participation_version === 1,
+      preparation: request.headers.get('X-Soflia-Studio-Preparation') === '1',
+      documents: request.headers.get('X-Soflia-Studio-Documents') === '1',
+      rooms: request.headers.get('X-Soflia-Studio-Rooms') === '1',
+      tutor: request.headers.get(STUDIO_TUTOR_HEADER) === '1',
+    };
+    const response = json(await executeStudio(context, input.session_id, operation, capabilities));
     response.headers.set('Referrer-Policy', 'no-referrer');
     return response;
   });

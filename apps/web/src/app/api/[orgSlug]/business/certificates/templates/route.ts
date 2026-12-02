@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireBusiness } from '@/lib/auth/requireBusiness'
 import { apiError } from '@/lib/api/errors'
+import { readAllSupabasePages } from '@/lib/api/pagination'
 import { withZodBody } from '@/lib/api/with-validation'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/utils/logger'
@@ -30,7 +31,8 @@ export async function GET(
     const auth = await requireBusiness({ organizationSlug: orgSlug })
     if (auth instanceof NextResponse) return auth
 
-    if (!auth.organizationId) {
+    const organizationId = auth.organizationId
+    if (!organizationId) {
       return NextResponse.json({
         success: false,
         error: 'Usuario no pertenece a ninguna organizacion',
@@ -39,18 +41,20 @@ export async function GET(
 
     const supabase = await createClient()
 
-    const featureCheck = await requireFeature(auth.organizationId, 'custom_certificates')
+    const featureCheck = await requireFeature(organizationId, 'custom_certificates')
     if (featureCheck) {
       return featureCheck
     }
 
-    const { data: templates, error: templatesError } = await supabase
+    const { data: templates, error: templatesError } = await readAllSupabasePages((from, to) => supabase
       .from('certificate_templates')
       .select(SELECT_COLUMNS.certificate_templates)
-      .eq('organization_id', auth.organizationId)
+      .eq('organization_id', organizationId)
       .eq('is_active', true)
       .order('is_default', { ascending: false })
       .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to))
 
     if (templatesError) {
       logger.error('Error fetching certificate templates:', templatesError)
@@ -62,7 +66,7 @@ export async function GET(
 
     if (!templates || templates.length === 0) {
       const defaultTemplate = {
-        organization_id: auth.organizationId,
+        organization_id: organizationId,
         name: 'Template por Defecto',
         description: 'Template basico con branding de la organizacion',
         design_config: {

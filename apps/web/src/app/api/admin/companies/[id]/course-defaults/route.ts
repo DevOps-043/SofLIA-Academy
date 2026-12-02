@@ -96,7 +96,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
   } catch (error) {
     logger.error('Error revoking course default rule (admin):', error)
     if (error instanceof z.ZodError) {
-      return apiError('VALIDATION_ERROR', error.errors[0]?.message || 'RuleId inválido', 400)
+      return apiError('VALIDATION_ERROR', error.issues[0]?.message || 'RuleId inválido', 400)
     }
     return apiError('ADMIN_COURSE_DEFAULT_REVOKE_FAILED', 'Error al desactivar curso predeterminado', 500)
   }

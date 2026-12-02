@@ -8,6 +8,7 @@ import { logger as techDebtLogger } from '@/lib/utils/logger'
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
+import { parsePositiveInteger, visitSupabasePages } from '@/lib/api/pagination';
 
 export const dynamic = 'force-dynamic';
 
@@ -106,80 +107,63 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { searchParams } = new URL(request.url);
     const period = searchParams.get('period') || 'month';
-    const limit = parseInt(searchParams.get('limit') || '10');
+    const limit = parsePositiveInteger(searchParams.get('limit'), 10, 100);
 
     const { startDate, endDate } = getDateRange(period);
 
-    // Obtener mensajes de usuarios (no del asistente)
-    const { data: messages, error } = await supabase
-      .from('lia_messages')
-      .select('content, response_time_ms, created_at')
-      .eq('role', 'user')
-      .gte('created_at', startDate.toISOString())
-      .lte('created_at', endDate.toISOString())
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      techDebtLogger.error('Error fetching messages for top questions:', error);
-      return NextResponse.json(
-        { success: false, error: 'Error al obtener datos' },
-        { status: 500 }
-      );
-    }
-
-    // Agrupar y contar temas similares
-    const topicCounts: Map<string, {
+    const topicCounts = new Map<string, {
+      question: string;
       count: number;
       category: string;
       totalResponseTime: number;
       sentiments: { positive: number; neutral: number; negative: number };
-      originalContent: string;
-    }> = new Map();
-
+    }>();
     const categoryCounter: Record<string, number> = {};
+    let totalQuestions = 0;
 
-    messages?.forEach(msg => {
-      if (!msg.content || msg.content.length < 5) return;
+    const error = await visitSupabasePages(
+      (from, to) => supabase
+        .from('lia_messages')
+        .select('content, response_time_ms')
+        .eq('role', 'user')
+        .gte('created_at', startDate.toISOString())
+        .lte('created_at', endDate.toISOString())
+        .order('created_at', { ascending: false })
+        .order('message_id')
+        .range(from, to),
+      (page) => {
+        totalQuestions += page.length;
+        for (const message of page) {
+          if (!message.content || message.content.length < 5) continue;
+          const topic = extractTopic(message.content);
+          const key = topic.slice(0, 30).toLowerCase();
+          const category = categorizeMessage(message.content);
+          const sentiment = detectSentiment(message.content);
 
-      const topic = extractTopic(msg.content);
-      const category = categorizeMessage(msg.content);
-      const sentiment = detectSentiment(msg.content);
-
-      // Contar categorías
-      categoryCounter[category] = (categoryCounter[category] || 0) + 1;
-
-      // Buscar tema similar existente o crear nuevo
-      let foundSimilar = false;
-      for (const [existingTopic, data] of topicCounts.entries()) {
-        // Comparación simple de similitud (primeras 30 caracteres)
-        if (existingTopic.slice(0, 30).toLowerCase() === topic.slice(0, 30).toLowerCase()) {
-          data.count++;
-          data.totalResponseTime += msg.response_time_ms || 0;
-          data.sentiments[sentiment]++;
-          foundSimilar = true;
-          break;
+          categoryCounter[category] = (categoryCounter[category] || 0) + 1;
+          const group = topicCounts.get(key) || {
+            question: topic,
+            count: 0,
+            category,
+            totalResponseTime: 0,
+            sentiments: { positive: 0, neutral: 0, negative: 0 },
+          };
+          group.count++;
+          group.totalResponseTime += message.response_time_ms || 0;
+          group.sentiments[sentiment]++;
+          topicCounts.set(key, group);
         }
-      }
-
-      if (!foundSimilar) {
-        topicCounts.set(topic, {
-          count: 1,
-          category,
-          totalResponseTime: msg.response_time_ms || 0,
-          sentiments: {
-            positive: sentiment === 'positive' ? 1 : 0,
-            neutral: sentiment === 'neutral' ? 1 : 0,
-            negative: sentiment === 'negative' ? 1 : 0
-          },
-          originalContent: msg.content
-        });
-      }
-    });
+      },
+    );
+    if (error) {
+      techDebtLogger.error('Error fetching messages for top questions:', error);
+      return NextResponse.json({ success: false, error: 'Error al obtener datos' }, { status: 500 });
+    }
 
     // Convertir a array y ordenar por frecuencia
-    const sortedTopics = Array.from(topicCounts.entries())
-      .map(([question, data]) => ({
-        question,
+    const sortedTopics = Array.from(topicCounts.values())
+      .map(data => ({
+        question: data.question,
         count: data.count,
         category: data.category,
         avgResponseTime: data.count > 0 ? Math.round(data.totalResponseTime / data.count) : 0,
@@ -201,7 +185,7 @@ export async function GET(request: NextRequest) {
       success: true,
       data: {
         questions: sortedTopics,
-        totalQuestions: messages?.length || 0,
+        totalQuestions,
         topCategory,
         categoryCounts: categoryCounter,
         period: {

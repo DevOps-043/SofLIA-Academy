@@ -2,6 +2,7 @@ import type { createAdminSupabase } from './admin-client'
 import { applyPayloadToCourse } from './apply-payload'
 import type { TablesInsert, TablesUpdate } from '@/lib/supabase/types'
 import type { CourseEnginePayload } from './types'
+import { assertLegacyCourseImportCompatible } from './contracts/hybrid-publication-route'
 
 type AdminSupabaseClient = ReturnType<typeof createAdminSupabase>
 type CourseInsertPayload = TablesInsert<'courses'>
@@ -13,6 +14,7 @@ export async function createNewCourseFromPayload(
   instructorId: string,
   adminId: string,
 ): Promise<string> {
+  assertLegacyCourseImportCompatible(payload)
   const { data: course, error } = await supabase
     .from('courses')
     .insert(buildCourseCreatePayload(payload, instructorId, adminId))
@@ -32,12 +34,17 @@ export async function updateExistingCourseFromPayload(
   instructorId: string,
   adminId: string,
 ): Promise<void> {
-  const { error } = await supabase
+  assertLegacyCourseImportCompatible(payload)
+  const { data: updated, error } = await supabase
     .from('courses')
     .update(buildCourseUpdatePayload(payload, instructorId, adminId))
     .eq('id', courseId)
+    .is('hybrid_organization_id', null)
+    .select('id')
+    .maybeSingle()
 
   if (error) throw new Error(`Course update failed: ${error.message}`)
+  if (!updated) throw new Error('COURSE_IMPORT_TARGET_UNAVAILABLE')
 
   await applyPayloadToCourse(supabase, courseId, instructorId, payload)
 }

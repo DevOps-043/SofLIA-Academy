@@ -2,14 +2,18 @@ import { logger as techDebtLogger } from '@/lib/utils/logger'
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireBusiness } from '@/lib/auth/requireBusiness';
+import { normalizeHierarchyUserSearch } from '@/features/business-panel/services/business-hierarchy-users.server';
 
 export async function GET(request: Request) {
     try {
         const auth = await requireBusiness();
         if (auth instanceof NextResponse) return auth;
+        if (!auth.organizationId) {
+            return NextResponse.json({ error: 'Organización no asignada' }, { status: 403 });
+        }
 
         const { searchParams } = new URL(request.url);
-        const query = searchParams.get('query') || '';
+        const query = normalizeHierarchyUserSearch(searchParams.get('query'));
 
         const supabase = await createClient();
 
@@ -21,7 +25,7 @@ export async function GET(request: Request) {
                 role,
                 job_title,
                 status,
-                users!inner (
+                users:users!organization_users_user_id_fkey!inner (
                     id,
                     first_name,
                     last_name,
@@ -30,20 +34,17 @@ export async function GET(request: Request) {
                     username
                 )
             `)
-            .eq('organization_id', auth.organizationId);
-        // .eq('status', 'active'); // Temporarily removed for debugging 
+            .eq('organization_id', auth.organizationId)
+            .order('id')
+            .limit(20);
 
         if (query) {
-            // simplified text search on the joined table fields
-            // using individual filters to be safe, though OR is better. 
-            // Let's try the syntax that definitively works for Supabase JS client with foreign tables.
-            // It requires the alias 'users' to be effectively used.
             const q = `%${query}%`;
-            dbQuery = dbQuery.or(`first_name.ilike.${q},last_name.ilike.${q},email.ilike.${q}`, { foreignTable: 'users' });
+            dbQuery = dbQuery.or(`first_name.ilike.${q},last_name.ilike.${q},email.ilike.${q}`, { referencedTable: 'users' });
         }
 
 
-        const { data: users, error } = await dbQuery.limit(20);
+        const { data: users, error } = await dbQuery;
 
         if (error) {
             techDebtLogger.error('[DEBUG] Error fetching users:', error);

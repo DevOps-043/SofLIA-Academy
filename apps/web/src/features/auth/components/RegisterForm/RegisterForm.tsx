@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
-import { ToastNotification } from '../../../../core/components/ToastNotification';
+import { ThemeToggle } from '../../../landing/components/home/ThemeToggle';
 import { RegisterAccountFields } from './RegisterAccountFields';
 import { RegisterDemographicsFields } from './RegisterDemographicsFields';
 import { RegisterFooter } from './RegisterFooter';
@@ -26,7 +26,7 @@ export function RegisterForm() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
     setValue,
   } = logic.form;
 
@@ -37,52 +37,72 @@ export function RegisterForm() {
           data-auth-card
           className="bg-white dark:bg-carbon-800 rounded-2xl shadow-xl dark:shadow-2xl border border-gray-200 dark:border-gray-500/30 p-5 sm:p-6 lg:p-8"
         >
-          <RegisterFormHeader t={logic.t} />
-          <RegisterStatusMessage success={logic.success} />
-          <form data-auth-form onSubmit={handleSubmit(logic.onSubmit)} className="space-y-3">
-            <RegisterNameFields t={logic.t} errors={errors} register={register} />
-            <RegisterAccountFields t={logic.t} errors={errors} register={register} />
-            <RegisterPhoneField
+          <div className="mb-2 flex justify-end">
+            <ThemeToggle />
+          </div>
+          {logic.registeredEmail ? (
+            <RegisterStatusMessage
+              email={logic.registeredEmail}
               t={logic.t}
-              errors={errors}
-              register={register}
-              selectedCountryCode={logic.selectedCountryCode}
-              countryOptions={logic.countryOptions}
-              onCountryChange={logic.handleCountryChange}
+              onLoginClick={() => logic.setActiveTab('login')}
             />
-            <RegisterDemographicsFields
-              t={logic.t}
-              errors={errors}
-              register={register}
-              setValue={setValue}
-              selectedGender={logic.selectedGender ?? null}
-              genderOptions={logic.genderOptions}
-              maxDateOfBirth={logic.maxDateOfBirth}
-            />
-            <RegisterPasswordFields t={logic.t} errors={errors} register={register} />
-            <RegisterTermsField
-              t={logic.t}
-              acceptTerms={logic.acceptTerms}
-              error={errors.acceptTerms}
-              register={register}
-              onOpenLegalModal={() => logic.setShowLegalModal(true)}
-            />
-            <HumanVerificationField onTokenChange={logic.setCaptchaToken} />
-            <RegisterSubmitButton t={logic.t} isPending={logic.isPending} />
-          </form>
-          <RegisterFooter t={logic.t} onLoginClick={() => logic.setActiveTab('login')} />
+          ) : (
+            <>
+              <RegisterFormHeader t={logic.t} />
+              <form
+                data-auth-form
+                noValidate
+                onSubmit={handleSubmit(logic.onSubmit, () => logic.setError(null))}
+                className="space-y-3"
+              >
+                <RegisterNameFields t={logic.t} errors={errors} register={register} />
+                <RegisterAccountFields t={logic.t} errors={errors} register={register} />
+                <RegisterPhoneField
+                  t={logic.t}
+                  errors={errors}
+                  register={register}
+                  selectedCountryCode={logic.selectedCountryCode}
+                  countryOptions={logic.countryOptions}
+                  onCountryChange={logic.handleCountryChange}
+                />
+                <RegisterDemographicsFields
+                  t={logic.t}
+                  errors={errors}
+                  register={register}
+                  setValue={setValue}
+                  selectedGender={logic.selectedGender ?? null}
+                  genderOptions={logic.genderOptions}
+                  maxDateOfBirth={logic.maxDateOfBirth}
+                />
+                <RegisterPasswordFields t={logic.t} errors={errors} register={register} />
+                <RegisterTermsField
+                  t={logic.t}
+                  acceptTerms={logic.acceptTerms}
+                  error={errors.acceptTerms}
+                  register={register}
+                  onOpenLegalModal={() => logic.setShowLegalModal(true)}
+                />
+                <HumanVerificationField key={logic.captchaAttempt} onTokenChange={logic.setCaptchaToken} />
+                {logic.error && (
+                  <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">
+                    {logic.error}
+                  </p>
+                )}
+                {Object.keys(errors).length > 0 && (
+                  <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+                    {logic.t('auth.register.reviewFields')}
+                  </p>
+                )}
+                <RegisterSubmitButton t={logic.t} isPending={isSubmitting} />
+              </form>
+              <RegisterFooter t={logic.t} onLoginClick={() => logic.setActiveTab('login')} />
+            </>
+          )}
         </div>
       </motion.div>
       {logic.showLegalModal && (
         <LegalDocumentsModal isOpen={logic.showLegalModal} onClose={() => logic.setShowLegalModal(false)} />
       )}
-      <ToastNotification
-        isOpen={!!logic.error}
-        onClose={() => logic.setError(null)}
-        message={logic.error || ''}
-        type="error"
-        duration={6000}
-      />
     </>
   );
 }

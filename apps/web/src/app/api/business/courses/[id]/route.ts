@@ -1,3 +1,4 @@
+import { readAllSupabasePages, readSupabasePagesByIds } from '@/lib/api/pagination'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireBusinessCourseCatalog } from '@/features/business-panel/services/business-course-catalog-auth.server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -229,7 +230,7 @@ export async function GET(
     }
 
     // Obtener módulos del curso (usar course.id, no el parámetro id)
-    const { data: modules, error: modulesError } = await supabase
+    const { data: modules, error: modulesError } = await readAllSupabasePages((from, to) => supabase
       .from('course_modules')
       .select(
         `
@@ -245,12 +246,15 @@ export async function GET(
       .eq('course_id', course.id)
       .eq('is_published', true)
       .order('module_order_index', { ascending: true })
-      .returns<CourseModuleRow[]>()
+      .order('module_id')
+      .range(from, to)
+      .returns<CourseModuleRow[]>())
+    if (modulesError) throw modulesError
 
     // Obtener lecciones para cada módulo
     const modulesWithLessons = await Promise.all(
       (modules || []).map(async (module): Promise<ModuleWithLessons> => {
-        const { data: lessons, error: lessonsError } = await supabase
+        const { data: lessons, error: lessonsError } = await readAllSupabasePages((from, to) => supabase
           .from('course_lessons')
           .select(
             `
@@ -268,7 +272,10 @@ export async function GET(
           .eq('module_id', module.module_id)
           .eq('is_published', true)
           .order('lesson_order_index', { ascending: true })
-          .returns<CourseLessonRow[]>()
+          .order('lesson_id')
+          .range(from, to)
+          .returns<CourseLessonRow[]>())
+        if (lessonsError) throw lessonsError
 
         const lessonsList = lessons || []
         const lessonIds = lessonsList.map((lesson) => lesson.lesson_id)
@@ -295,11 +302,14 @@ export async function GET(
         // Si ninguna lección tiene total_duration_minutes, calcular manualmente
         if (!hasLessonTotalDuration && lessonIds.length > 0) {
           // Obtener tiempo de materiales
-          const { data: materials } = await supabase
+          const { data: materials, error: materialsError } = await readSupabasePagesByIds(lessonIds, (ids, from, to) => supabase
             .from('lesson_materials')
             .select('estimated_time_minutes')
-            .in('lesson_id', lessonIds)
-            .returns<EstimatedMinutesRow[]>()
+            .in('lesson_id', ids)
+            .order('material_id')
+            .range(from, to)
+            .returns<EstimatedMinutesRow[]>())
+          if (materialsError) throw materialsError
 
           const materialsMinutes = (materials || []).reduce(
             (sum, material) => sum + (material.estimated_time_minutes || 0),
@@ -307,11 +317,14 @@ export async function GET(
           )
 
           // Obtener tiempo de actividades
-          const { data: activities } = await supabase
+          const { data: activities, error: activitiesError } = await readSupabasePagesByIds(lessonIds, (ids, from, to) => supabase
             .from('lesson_activities')
             .select('estimated_time_minutes')
-            .in('lesson_id', lessonIds)
-            .returns<EstimatedMinutesRow[]>()
+            .in('lesson_id', ids)
+            .order('activity_id')
+            .range(from, to)
+            .returns<EstimatedMinutesRow[]>())
+          if (activitiesError) throw activitiesError
 
           const activitiesMinutes = (activities || []).reduce(
             (sum, activity) => sum + (activity.estimated_time_minutes || 0),

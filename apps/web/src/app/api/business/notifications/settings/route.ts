@@ -5,6 +5,7 @@ import { logger } from '@/lib/utils/logger'
 import { getAllowedNotificationChannels } from '@/lib/subscription/subscriptionFeatures'
 import { getOrganizationPlan } from '@/lib/subscription/subscriptionHelper'
 import { apiError } from '@/lib/api/errors'
+import { readAllSupabasePages } from '@/lib/api/pagination'
 import { withZodBody } from '@/lib/api/with-validation'
 import {
   notificationSettingsUpdateSchema,
@@ -42,7 +43,8 @@ export async function GET(_request: NextRequest) {
     const auth = await requireBusiness()
     if (auth instanceof NextResponse) return auth
 
-    if (!auth.organizationId) {
+    const organizationId = auth.organizationId
+    if (!organizationId) {
       return apiError(
         'NO_ORGANIZATION',
         'Usuario no pertenece a ninguna organizacion',
@@ -51,10 +53,13 @@ export async function GET(_request: NextRequest) {
     }
 
     const supabase = await createClient()
-    const { data: settings, error: settingsError } = await supabase
+    const { data: settings, error: settingsError } = await readAllSupabasePages((from, to) => supabase
       .from('notification_settings')
-      .select(SELECT_COLUMNS.notification_settings)
-      .eq('organization_id', auth.organizationId)
+      .select('event_type')
+      .eq('organization_id', organizationId)
+      .in('event_type', BUSINESS_NOTIFICATION_EVENT_TYPES)
+      .order('id')
+      .range(from, to))
 
     if (settingsError && settingsError.code !== 'PGRST116') {
       logger.error('Error fetching notification settings:', settingsError)
@@ -72,7 +77,7 @@ export async function GET(_request: NextRequest) {
         channels: [...DEFAULT_BUSINESS_NOTIFICATION_CHANNELS],
         enabled: true,
         event_type: eventType,
-        organization_id: auth.organizationId,
+        organization_id: organizationId,
         template: null,
       }))
 
@@ -86,11 +91,13 @@ export async function GET(_request: NextRequest) {
       }
     }
 
-    const { data: allSettings, error: fetchError } = await supabase
+    const { data: allSettings, error: fetchError } = await readAllSupabasePages((from, to) => supabase
       .from('notification_settings')
       .select(SELECT_COLUMNS.notification_settings)
-      .eq('organization_id', auth.organizationId)
+      .eq('organization_id', organizationId)
       .order('event_type', { ascending: true })
+      .order('id')
+      .range(from, to))
 
     if (fetchError) {
       logger.error('Error fetching all notification settings:', fetchError)
@@ -101,7 +108,7 @@ export async function GET(_request: NextRequest) {
       )
     }
 
-    const plan = await getOrganizationPlan(auth.organizationId)
+    const plan = await getOrganizationPlan(organizationId)
     const availableChannels = [
       'in_app',
       ...getAllowedNotificationChannels(plan),

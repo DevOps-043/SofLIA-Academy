@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { createAdminClient } from '@/lib/supabase/admin';
 
+import { readAllSupabasePages } from '@/lib/api/pagination';
 import { requireBusiness } from '@/lib/auth/requireBusiness';
 
 import { logger } from '@/lib/utils/logger';
@@ -21,7 +22,8 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     const auth = await requireBusiness({ organizationSlug: orgSlug });
     if (auth instanceof NextResponse) return auth;
 
-    if (!auth.organizationId) {
+    const { organizationId } = auth;
+    if (!organizationId) {
       return NextResponse.json(
         { success: false, error: 'No tienes una organización asignada' },
         { status: 403 }
@@ -30,12 +32,16 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 
     const supabase = createAdminClient();
 
-    const { data: structures, error } = await supabase
-      .from('organization_structures')
-      .select(SELECT_COLUMNS.organization_structures)
-      .eq('organization_id', auth.organizationId)
-      .order('is_default', { ascending: false })
-      .order('name', { ascending: true });
+    const { data: structures, error } = await readAllSupabasePages(
+      (from, to) => supabase
+        .from('organization_structures')
+        .select(SELECT_COLUMNS.organization_structures)
+        .eq('organization_id', organizationId)
+        .order('is_default', { ascending: false })
+        .order('name', { ascending: true })
+        .order('id')
+        .range(from, to),
+    );
 
     if (error) {
       logger.error('Error obteniendo estructuras:', error);

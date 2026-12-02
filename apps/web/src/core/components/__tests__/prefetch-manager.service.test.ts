@@ -20,8 +20,8 @@ describe('prefetch-manager.service', () => {
     ])
   })
 
-  it('prefetches business-panel routes and the user dashboard for panel switching', () => {
-    expect(resolvePrefetchRoutes('/acme/business-panel/dashboard')).toEqual([
+  it('prefetches the restored administration sections from course reviews', () => {
+    expect(resolvePrefetchRoutes('/acme/business-panel/reviews')).toEqual([
       '/acme/business-panel/courses',
       '/acme/business-panel/users',
       '/acme/business-user/dashboard',
@@ -31,13 +31,13 @@ describe('prefetch-manager.service', () => {
 
   it('limits prefetch on constrained devices', () => {
     expect(
-      resolvePrefetchRoutes('/acme/business-panel/dashboard', {
+      resolvePrefetchRoutes('/acme/business-user/dashboard', {
         conserveResources: true,
       }),
     ).toEqual([
-      '/acme/business-panel/courses',
-      '/acme/business-panel/users',
-      '/acme/business-user/dashboard',
+      '/acme/business-user/analytics',
+      '/acme/business-panel/dashboard',
+      '/acme/profile',
     ])
   })
 

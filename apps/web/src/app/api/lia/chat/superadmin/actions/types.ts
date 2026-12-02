@@ -101,7 +101,7 @@ export interface ActionDefinition<TParams> {
   description: string
   /** Ejemplo de parámetros para el catálogo del system prompt. */
   paramsExample: Record<string, unknown>
-  schema: z.ZodType<TParams, z.ZodTypeDef, unknown>
+  schema: z.ZodType<TParams, unknown>
   preview(params: TParams, context: ActionContext): Promise<ActionPreview>
   execute(params: TParams, context: ActionContext): Promise<ActionExecutionResult>
 }

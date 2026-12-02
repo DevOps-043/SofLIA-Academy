@@ -116,6 +116,9 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
         })
         .eq('organization_id', auth.organizationId)
         .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(rangeFrom, rangeTo)
 
       if (search) {
         const escapedSearch = search.replace(/[%_]/g, '\\$&')
@@ -125,8 +128,6 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
       }
 
       const { data, error, count } = await invitationsQuery
-        .order('created_at', { ascending: false })
-        .range(rangeFrom, rangeTo)
 
       if (error) throw error
       invitations = data || []
@@ -141,6 +142,9 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
           { count: 'exact' },
         )
         .eq('organization_id', auth.organizationId)
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(rangeFrom, rangeTo)
 
       if (search) {
         const escapedSearch = search.replace(/[%_]/g, '\\$&')
@@ -150,8 +154,6 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
       }
 
       const { data, error, count } = await linksQuery
-        .order('created_at', { ascending: false })
-        .range(rangeFrom, rangeTo)
 
       if (error) throw error
       inviteLinks = data || []

@@ -1,5 +1,8 @@
 import { access, chmod, constants as fsConstants, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const bundleDirectory = path.dirname(fileURLToPath(import.meta.url));
 
 let cachedFfmpegPath: string | null = null;
 
@@ -27,10 +30,10 @@ function getFfmpegCandidates() {
     process.env.FFMPEG_PATH ?? null,
     '/var/task/apps/web/bin/ffmpeg',
     path.join(process.cwd(), 'apps/web/bin/ffmpeg'),
-    path.join(__dirname, 'apps/web/bin/ffmpeg'),
-    path.join(__dirname, '../apps/web/bin/ffmpeg'),
-    path.join(__dirname, '../../apps/web/bin/ffmpeg'),
-    path.join(__dirname, '../../../apps/web/bin/ffmpeg'),
+    path.join(bundleDirectory, 'apps/web/bin/ffmpeg'),
+    path.join(bundleDirectory, '../apps/web/bin/ffmpeg'),
+    path.join(bundleDirectory, '../../apps/web/bin/ffmpeg'),
+    path.join(bundleDirectory, '../../../apps/web/bin/ffmpeg'),
     '/var/task/bin/ffmpeg',
     '/opt/build/repo/apps/web/bin/ffmpeg'
   ].filter((candidate): candidate is string => Boolean(candidate));
@@ -75,7 +78,7 @@ async function fileExists(filePath: string) {
 
 async function logResolutionDiagnostics(probes: unknown, candidates: string[]) {
   const dirListings: Record<string, string[] | string> = {};
-  for (const dir of ['/var/task', '/var/task/apps', '/var/task/apps/web', '/var/task/apps/web/bin', process.cwd(), __dirname]) {
+  for (const dir of ['/var/task', '/var/task/apps', '/var/task/apps/web', '/var/task/apps/web/bin', process.cwd(), bundleDirectory]) {
     try {
       dirListings[dir] = (await readdir(dir)).slice(0, 40);
     } catch (error) {

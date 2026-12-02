@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { SessionService } from '@/features/auth/services/session.service';
 import { withZodBody } from '@/lib/api/with-validation';
 import { apiError } from '@/lib/api/errors';
+import { readAllSupabasePages } from '@/lib/api/pagination';
 
 import { courseRatingSchema, type CourseRatingInput } from './schema';
 
@@ -149,10 +150,12 @@ async function handleRatingUpsert(
 
     // Actualizar average_rating y review_count en la tabla courses
     // Primero calcular el promedio y conteo
-    const { data: allReviews, error: reviewsError } = await supabase
+    const { data: allReviews, error: reviewsError } = await readAllSupabasePages((from, to) => supabase
       .from('course_reviews')
       .select('rating')
-      .eq('course_id', course.id);
+      .eq('course_id', course.id)
+      .order('review_id')
+      .range(from, to));
 
     if (reviewsError) {
       techDebtLogger.error('Error fetching reviews for average:', reviewsError);

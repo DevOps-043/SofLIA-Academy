@@ -18,7 +18,7 @@ export const UserNameSchema = z.string()
 export const UserRoleEnumSchema = z.enum(
   ['Usuario', 'Instructor', 'Administrador', 'Business', 'Business User'],
   {
-    errorMap: () => ({
+    error: () => ({
       message:
         'Rol inválido. Debe ser: Usuario, Instructor, Administrador, Business o Business User',
     }),

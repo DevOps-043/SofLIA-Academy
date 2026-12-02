@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/auth/requireAdmin'
+import { readAllSupabasePages } from '@/lib/api/pagination'
 import { fromLoose } from '@/lib/supabase/looseQuery'
 import { logger } from '@/lib/utils/logger'
 import {
@@ -62,28 +63,39 @@ export async function GET(
       lessonTrackingRes,
       dialogueSessionsRes,
     ] = await Promise.all([
-      supabase
+      readAllSupabasePages((from, to) => supabase
         .from('user_course_enrollments')
         .select('enrollment_id, course_id, enrollment_status, overall_progress_percentage, enrolled_at, completed_at, courses(id, title, level, thumbnail_url)')
         .eq('user_id', userId)
-        .order('enrolled_at', { ascending: false }),
-      supabase
+        .order('enrolled_at', { ascending: false })
+        .order('enrollment_id')
+        .range(from, to)),
+      readAllSupabasePages((from, to) => supabase
         .from('user_course_certificates')
         .select('course_id, issued_at')
-        .eq('user_id', userId),
-      supabase
+        .eq('user_id', userId)
+        .order('issued_at')
+        .order('certificate_id')
+        .range(from, to)),
+      readAllSupabasePages((from, to) => supabase
         .from('user_lesson_progress')
         .select('enrollment_id, lesson_id, lesson_status, video_progress_percentage, time_spent_minutes, quiz_completed, quiz_passed, is_completed, completed_at, course_lessons(lesson_id, lesson_title, lesson_order_index, module_id, duration_seconds, total_duration_minutes)')
-        .eq('user_id', userId),
-      supabase
+        .eq('user_id', userId)
+        .order('progress_id')
+        .range(from, to)),
+      readAllSupabasePages((from, to) => supabase
         .from('lesson_tracking')
         .select('user_id, lesson_id, status, started_at, completed_at, t_lesson_minutes, t_video_minutes, t_materials_minutes')
-        .eq('user_id', userId),
+        .eq('user_id', userId)
+        .order('id')
+        .range(from, to)),
       // soflia_dialogue_sessions is service_role-only via RLS and not present
       // in the generated Database type, hence fromLoose instead of .from().
-      fromLoose<DialogueSessionTimeRow>(supabase, 'soflia_dialogue_sessions')
+      readAllSupabasePages((from, to) => fromLoose<DialogueSessionTimeRow>(supabase, 'soflia_dialogue_sessions')
         .select('lesson_id, active_seconds')
-        .eq('user_id', userId),
+        .eq('user_id', userId)
+        .order('session_id', { ascending: true })
+        .range(from, to)),
     ])
 
     if (enrollmentsRes.error) {

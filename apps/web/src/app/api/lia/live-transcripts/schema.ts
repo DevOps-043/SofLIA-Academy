@@ -24,7 +24,7 @@ export const liaLiveTranscriptsSchema = z
     model: z.string().trim().min(1).max(120).optional(),
     language: z.string().trim().min(2).max(12).optional(),
     contextType: z.string().trim().min(1).max(80).optional(),
-    pageContext: z.record(z.unknown()).nullable().optional(),
+    pageContext: z.record(z.string(), z.unknown()).nullable().optional(),
     metrics: z
       .object({
         turnCount: z.number().int().min(0).max(2_000),

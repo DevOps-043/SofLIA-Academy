@@ -13,7 +13,8 @@ import { GET as legacyCatalog } from '@/app/api/business/courses/route'
 
 const request = new NextRequest('http://localhost/api/pulsehub/business/courses')
 const context = { params: Promise.resolve({ orgSlug: 'pulsehub' }) }
-const actor = { userId: 'diana', userEmail: '', userRole: 'Business', organizationId: 'demo-org', isOrgAdmin: true, organizationRole: 'admin' as const }
+const organizationId = '10000000-0000-4000-8000-000000000001'
+const actor = { userId: 'diana', userEmail: '', userRole: 'Business', organizationId, isOrgAdmin: true, organizationRole: 'admin' as const }
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -28,7 +29,10 @@ describe.each([
   it('lists approved active courses for an org admin and uses real org counts', async () => {
     const query = {
       select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), or: vi.fn().mockReturnThis(),
-      order: vi.fn().mockResolvedValue({ data: [{ id: 'challenger', slug: 'Challenger-sale', student_count: 0 }], error: null }),
+      order: vi.fn().mockReturnThis(),
+      range: vi.fn()
+        .mockResolvedValueOnce({ data: [{ id: 'challenger', slug: 'Challenger-sale', student_count: 0 }], error: null })
+        .mockResolvedValueOnce({ data: [], error: null }),
     }
     const client = { from: vi.fn(() => query) }
     vi.mocked(createAdminClient).mockReturnValue(client as never)
@@ -37,7 +41,8 @@ describe.each([
     expect(await response.json()).toMatchObject({ courses: [{ id: 'challenger', student_count: 3, slug: 'Challenger-sale' }] })
     expect(query.eq).toHaveBeenCalledWith('is_active', true)
     expect(query.or).toHaveBeenCalledWith('approval_status.eq.approved,approval_status.is.null')
-    expect(getCourseEnrollmentCounts).toHaveBeenCalledWith(client, ['challenger'], 'demo-org')
+    expect(query.range.mock.calls).toEqual([[0, 99], [1, 100]])
+    expect(getCourseEnrollmentCounts).toHaveBeenCalledWith(client, ['challenger'], organizationId)
   })
 
   it('blocks a Business user who is only a member of the requested org', async () => {

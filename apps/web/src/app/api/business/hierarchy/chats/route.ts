@@ -9,7 +9,7 @@ import { createServiceClient } from './hierarchy-chats/service-client';
 import { getErrorDetails, jsonError, missingChatTablesError } from './hierarchy-chats/responses';
 import { parseCreateChatBody, parseListChatsParams } from './hierarchy-chats/validation';
 
-const chatBodySchema = z.record(z.unknown());
+const chatBodySchema = z.record(z.string(), z.unknown());
 type ChatBodyShape = z.infer<typeof chatBodySchema>;
 
 export async function GET(request: NextRequest) {

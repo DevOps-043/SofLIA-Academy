@@ -1,9 +1,9 @@
+import { SofliaChatWelcome } from '@/core/components/SofliaAvatar/SofliaChatProvider';
 import type { RefObject } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
 import type { SofLIAMessage } from '@/core/types/lia.types';
-import { LIA_AVATAR_SRC } from '../constants';
 import styles from '../CourseLiaPanel.module.css';
 import type { NormalizedLiaLink } from '../lia-link.utils';
 import type { CourseLiaProps, CourseLiaThemeColors } from '../types';
@@ -42,18 +42,7 @@ export function CourseLiaMessages(props: CourseLiaMessagesProps) {
     <div className={styles.messages}>
       {isEmpty ? (
         <div className={styles.emptyState}>
-          <motion.div
-            className={styles.emptyVisual}
-            initial={{ scale: 0.92, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <img
-              src={LIA_AVATAR_SRC}
-              alt={t('lia.title')}
-              className={styles.emptyAvatar}
-            />
-          </motion.div>
+          <SofliaChatWelcome />
           <motion.div
             initial={{ y: 8, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}

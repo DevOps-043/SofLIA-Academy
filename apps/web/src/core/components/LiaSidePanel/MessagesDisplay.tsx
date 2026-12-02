@@ -1,5 +1,8 @@
 'use client';
 
+import { SofliaChatWelcome } from '@/core/components/SofliaAvatar/SofliaChatProvider';
+
+
 import React from 'react';
 import { motion } from 'framer-motion';
 import type { AssistantTypewriterRevealState } from '@/core/hooks/useAssistantTypewriterReveal';
@@ -10,6 +13,7 @@ import styles from './LiaSidePanel.module.css';
 
 interface MessagesDisplayProps {
   messages: LiaMessage[];
+  hideWelcome?: boolean;
   isLoading: boolean;
   /** Estado del revelado "máquina de escribir" gestionado por useLiaSidePanelLogic. */
   typewriterReveal: AssistantTypewriterRevealState;
@@ -27,6 +31,7 @@ interface MessagesDisplayProps {
 
 export function MessagesDisplay({
   messages,
+  hideWelcome = false,
   isLoading,
   typewriterReveal,
   currentTip,
@@ -83,18 +88,7 @@ export function MessagesDisplay({
       >
         {messages.length === 0 ? (
           <div className={styles.emptyState}>
-            <motion.div
-              className={styles.emptyVisual}
-              initial={{ scale: 0.92, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <img
-                src="/lia-avatar.webp"
-                alt="SofLIA"
-                className={styles.emptyAvatar}
-              />
-            </motion.div>
+            <SofliaChatWelcome hidden={hideWelcome} />
 
             <motion.div
               key={currentTip}

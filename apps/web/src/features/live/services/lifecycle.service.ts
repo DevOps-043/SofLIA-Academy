@@ -8,15 +8,14 @@ import { canTransition } from "../schemas";
 import { zoomRequest } from "../zoom.server";
 import { queueEndedRecordings } from '../recordings/events.server';
 import { LIVE_SESSION_COLUMNS } from "../columns";
+export const sessionStatusBodySchema = z.object({ status: z.enum(["ended", "cancelled"]) }).strict();
+
 export async function changeSessionStatus(
   context: LiveContext,
   session: LiveSession,
   body: unknown,
 ) {
-  const { status } = z
-    .object({ status: z.enum(["ended", "cancelled"]) })
-    .strict()
-    .parse(body);
+  const { status } = sessionStatusBodySchema.parse(body);
   if (session.status === status) return { session };
   if (!canTransition(session.status, status))
     throw new LiveError(409, "La sesión ya cambió de estado");

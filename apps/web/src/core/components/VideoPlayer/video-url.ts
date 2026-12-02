@@ -39,6 +39,7 @@ function resolveVideoUrl(videoProvider: string, videoProviderId: string): string
 }
 
 function resolveDirectVideoUrl(videoProviderId: string): string {
+  if (/^\/api\/courses\/hybrid-media\/[0-9a-f-]{36}\/[0-9a-f-]{36}$/i.test(videoProviderId)) return videoProviderId;
   if (!videoProviderId || videoProviderId.startsWith('http')) {
     return videoProviderId;
   }

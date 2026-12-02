@@ -36,6 +36,7 @@ export class BusinessCourseDetailServerService {
     const { data: course, error: courseError } = await fetchCourseRow(
       catalogClient,
       courseId,
+      organizationId,
     )
 
     if (courseError) throw courseError

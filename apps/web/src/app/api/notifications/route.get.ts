@@ -18,9 +18,9 @@ function canCreateNotifications(cargoRol: string | null | undefined) {
   return cargoRol === 'Admin'
 }
 
-function formatValidationError(error: { issues: Array<{ path: Array<string | number>; message: string }> }) {
+function formatValidationError(error: { issues: Array<{ path: PropertyKey[]; message: string }> }) {
   return error.issues.map((issue) => ({
-    field: issue.path.join('.'),
+    field: issue.path.map(String).join('.'),
     message: issue.message,
   }))
 }

@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isOrganizationAdminRole } from '../utils/organizationNavigation';
+import { createAdminClient } from '../../lib/supabase/admin';
 import { buildAccessFailureResponse, createForbiddenResponse } from './auth.responses';
 import { validateRoleAccess } from './auth.validation';
 import {
@@ -46,6 +48,7 @@ export async function validateUserAccess(
 export async function validateBusinessAccess(
   request: NextRequest,
   preResolvedUserId?: string | null,
+  organizationSlug?: string,
 ): Promise<NextResponse | null> {
   const result = await validateRoleAccess(request, undefined, preResolvedUserId);
 
@@ -53,7 +56,30 @@ export async function validateBusinessAccess(
     return buildAccessFailureResponse(request, result);
   }
 
-  return result.role === 'Business' || result.role === 'Administrador'
-    ? null
-    : createForbiddenResponse(request);
+  const isPlatformAdmin = result.role === 'Administrador';
+  if (!isPlatformAdmin && result.role !== 'Business') {
+    return createForbiddenResponse(request);
+  }
+
+  if (!organizationSlug) return null;
+  if (!result.userId) return createForbiddenResponse(request);
+
+  // A Business account can have a different membership role in each organization.
+  const { data: membership, error } = await createAdminClient()
+    .from('organization_users')
+    .select('role, status, organizations!inner(slug)')
+    .eq('user_id', result.userId)
+    .eq('organizations.slug', organizationSlug)
+    .eq('organizations.is_active', true)
+    .maybeSingle();
+
+  if (membership?.status === 'suspended') {
+    return NextResponse.redirect(new URL(`/${organizationSlug}/suspended`, request.url));
+  }
+
+  if (isPlatformAdmin || (!error && membership?.status === 'active' && isOrganizationAdminRole(membership.role))) {
+    return null;
+  }
+
+  return createForbiddenResponse(request);
 }

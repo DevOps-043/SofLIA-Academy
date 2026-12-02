@@ -58,7 +58,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       {
         success: false,
         error: isValidationError
-          ? error.errors[0]?.message || 'RuleId invalido'
+          ? error.issues[0]?.message || 'RuleId invalido'
           : 'Error al desactivar curso predeterminado',
       },
       { status: isValidationError ? 400 : 500 },

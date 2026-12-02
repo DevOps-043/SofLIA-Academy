@@ -31,7 +31,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ success: true, ...data })
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return apiError('VALIDATION_ERROR', error.errors[0]?.message || 'OrganizationId invalido', 400)
+      return apiError('VALIDATION_ERROR', error.issues[0]?.message || 'OrganizationId invalido', 400)
     }
 
     logger.error('Error fetching company courses section:', error)

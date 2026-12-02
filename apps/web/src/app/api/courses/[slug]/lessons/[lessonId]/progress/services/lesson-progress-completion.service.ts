@@ -355,11 +355,13 @@ async function recalculateOverallProgress(
       supabase
         .from('lesson_materials')
         .select('lesson_id')
+        .eq('hybrid_retired', false)
         .in('lesson_id', lessonIds)
         .eq('material_type', 'quiz'),
       supabase
         .from('lesson_activities')
         .select('lesson_id')
+        .eq('hybrid_retired', false)
         .in('lesson_id', lessonIds)
         .eq('activity_type', 'quiz')
         .eq('is_required', true),

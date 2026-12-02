@@ -3,7 +3,7 @@ import { z } from 'zod'
 export const ActivitySchema = z.object({
   activity_config: z.unknown().optional(),
   activity_schema_version: z.number().int().positive().optional(),
-  data: z.record(z.unknown()),
+  data: z.record(z.string(), z.unknown()),
   estimated_time_minutes: z.number().int().positive().optional(),
   is_required: z.boolean().optional(),
   title: z.string(),
@@ -11,7 +11,7 @@ export const ActivitySchema = z.object({
 })
 
 export const NewMaterialSchema = z.object({
-  data: z.record(z.unknown()).optional(),
+  data: z.record(z.string(), z.unknown()).optional(),
   description: z.string().optional(),
   title: z.string(),
   type: z.enum(['link', 'download', 'pdf', 'document', 'quiz']),

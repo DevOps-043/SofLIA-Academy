@@ -14,22 +14,29 @@ import {
   preflightRecordingHost,
 } from "../recordings/platform-hosts.server";
 import { recordingDb } from "../recordings/database";
-export async function scheduleSession(context: LiveContext, body: unknown) {
+import { createAdminSupabase } from '@/lib/course-import/admin-client';
+import type { StudioState } from '../live-studio.contract';
+
+type HybridTemplate = { publicationId: string; templateId: string; state: StudioState; stageAssets: () => Promise<string[]> };
+export async function scheduleSession(context: LiveContext, body: unknown, hybrid?: HybridTemplate) {
   if (!context.canTeach)
     throw new LiveError(403, "Necesitas el rol de instructor");
   const { request_id: requestId, ...input } = scheduleSchema.parse(body);
   const provider = videoProviderForNewSession();
+  if (hybrid && provider !== "zoom-video") throw new LiveError(409, "Programa la plantilla con Video SDK habilitado");
   const course = checked(
     await context.db
       .from("courses")
-      .select("id,instructor_id")
+      .select("id,instructor_id,hybrid_organization_id")
       .eq("id", input.course_id)
       .maybeSingle(),
   );
   if (!course || course.instructor_id !== context.userId)
     throw new LiveError(403, "Solo puedes programar los cursos de tu autoría");
+  if (course.hybrid_organization_id && !hybrid)
+    throw new LiveError(409, "Selecciona una plantilla aprobada en Talleres híbridos");
   const payloadHash = createHash("sha256")
-    .update(JSON.stringify(input))
+    .update(JSON.stringify(hybrid ? { ...input, publication: hybrid.publicationId, template: hybrid.templateId } : input))
     .digest("hex");
   const reservation = await context.db.from("live_scheduling_requests").insert({
     id: requestId,
@@ -77,24 +84,34 @@ export async function scheduleSession(context: LiveContext, body: unknown) {
       await verifyAutomaticRecording(session, credentials.host_id);
       return { session };
     }
-    throw new LiveError(
-      409,
-      "La programación está pendiente o requiere revisión. No reintentes con una nueva solicitud hasta verificar Zoom.",
-    );
+    if (!hybrid || previous.state !== "failed")
+      throw new LiveError(409, "La programación está pendiente o requiere revisión. No reintentes con una nueva solicitud hasta verificar Zoom.");
+    const retried = checked(await context.db.from("live_scheduling_requests")
+      .update({ state: "pending" }).eq("id", requestId)
+      .eq("organization_id", context.orgId).eq("user_id", context.userId)
+      .eq("state", "failed").is("session_id", null).select("id").maybeSingle());
+    if (!retried) throw new LiveError(409, "La programación ya se está reintentando");
+  } else {
+    checked(reservation);
   }
-  checked(reservation);
   let videoRemoteId: string | undefined;
+  let videoRequested = false;
   let meetingId: string | undefined;
   let host: string | undefined;
   const resource = input.session_type === "webinar" ? "webinars" : "meetings";
   try {
     if (provider === "zoom-video") {
+      const paths = hybrid ? await hybrid.stageAssets() : [];
+      videoRequested = true;
       const prepared = await prepareVideoSession(requestId);
       videoRemoteId = prepared.remoteId;
-      const session = checked(await context.db.rpc("live_finalize_video_session", {
+      const request = {
         p_request: requestId, p_remote: prepared.remoteId, p_password: prepared.password, p_account: prepared.account,
         p_session: { ...input, organization_id: context.orgId, instructor_id: context.userId },
-      }));
+      };
+      const session = hybrid ? checked(await createAdminSupabase().rpc("finalize_hybrid_video_session", {
+        ...request, p_publication: hybrid.publicationId, p_template: hybrid.templateId, p_state: hybrid.state, p_assets: paths,
+      })) : checked(await context.db.rpc("live_finalize_video_session", request));
       return { session };
     }
     host = await claimPlatformHost(
@@ -181,7 +198,7 @@ export async function scheduleSession(context: LiveContext, body: unknown) {
             .single(),
         ),
       };
-    let state: "failed" | "uncertain" = "uncertain";
+    let state: "failed" | "uncertain" = provider === "zoom-video" && !videoRequested ? "failed" : "uncertain";
     if (provider === "zoom-video" && videoRemoteId && !saved.error) {
       try { await videoRequest(`/videosdk/sessions/${videoSessionPath(videoRemoteId)}`, "DELETE"); state = "failed"; }
       catch { logger.error("La compensación Video SDK requiere reconciliación", { requestId }); }

@@ -190,7 +190,7 @@ export async function registerAction(formData: FormData) {
     }
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return { error: error.errors[0]?.message || 'Error de validacion' }
+      return { error: error.issues[0]?.message || 'Error de validacion' }
     }
     techDebtLogger.error('[registerAction] Unexpected error:', error)
     return { error: 'Error inesperado' }

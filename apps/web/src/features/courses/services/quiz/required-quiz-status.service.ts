@@ -176,12 +176,14 @@ export async function fetchRequiredLessonQuizStatus(
     supabase
       .from('lesson_materials')
       .select('material_id, material_title, content_data')
+      .eq('hybrid_retired', false)
       .eq('lesson_id', input.lessonId)
       .eq('material_type', 'quiz')
       .returns<RequiredQuizMaterialRow[]>(),
     supabase
       .from('lesson_activities')
       .select('activity_id, activity_title, is_required, activity_content')
+      .eq('hybrid_retired', false)
       .eq('lesson_id', input.lessonId)
       .eq('activity_type', 'quiz')
       .eq('is_required', true)

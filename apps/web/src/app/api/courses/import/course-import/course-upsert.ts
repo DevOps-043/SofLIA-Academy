@@ -31,6 +31,9 @@ export async function upsertImportedCourse(
     .single()
 
   if (error || !newCourse) {
+    if (error?.message === 'COURSE_IMPORT_TARGET_MANAGED_BY_V2') {
+      throw new Error(error.message)
+    }
     throw new Error(`Failed to upsert course: ${error?.message || 'unknown error'}`)
   }
 

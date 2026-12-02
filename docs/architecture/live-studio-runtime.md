@@ -16,13 +16,66 @@ Pruebas de migración PGlite cubren reejecución, CAS, deduplicación, acceso RL
 
 Rollback: retirar endpoint o volver al cliente anterior, preservando tablas y bucket. No se ejecutó SQL remoto, no se publicó y no se modificaron secretos.
 
+
+## Reacciones y cadencia de mensajes
+
+El cambio local de 24 de octubre añade `reaction` y `chat_interval` al contrato
+académico. Reacciones: seis emojis permitidos, identidad derivada del servidor,
+ventana visible de cinco segundos, cien eventos como máximo y un segundo entre
+reacciones por usuario. No se insertan en mensajes. El acceso bloqueado y la
+configuración de reacciones se verifican; el modo lectura solo afecta mensajes.
+Eventos visibles únicamente en la sala actual.
+
+El instructor establece 0–300 segundos de espera entre mensajes de participantes;
+0 la desactiva. Es por usuario/sesión y sobrevive cambios de sala e historial.
+El ledger separado de mensajes mantiene solo la participación propia en la
+proyección; se poda a cinco minutos al procesar comandos. El instructor está
+exento de espera de mensajes. Dominio valida primero y la RPC verifica de nuevo
+contra estado persistido bajo bloqueo de sesión, antes de guardar hora de base
+de datos. CAS/idempotencia y los permisos existentes se conservan. HTTP 429 no
+se debe reintentar automáticamente.
+
+Migración incremental: `supabase/migrations/20261024180000_live_studio_participation.sql`.
+Reentrante, reemplaza live_studio_commit, sin nuevas tablas o permisos. Se probó
+localmente en PGlite, incluida aplicación doble, roles, deduplicación, concurrencia
+y payload con ledger manipulado. No se aplicó SQL remoto ni se publicó API.
+
+Orden de rollout: migración en staging, API Learning, comprobar consumidores
+anteriores, después Hub que negocia por cabecera `X-Soflia-Studio-Participation: 1`. Sin negociación, el servicio
+proyecta exactamente los campos del snapshot anterior; nuevos comandos requieren
+negociación. El contrato conserva la unión Meeting/Video ya consumida por Hub,
+sin activar un proveedor adicional ni cambiar credenciales. Probar dos cuentas
+reales antes de generalizar. Para rollback de funcionalidad, poner intervalo 0 y
+revertir UI/API coordinadamente; conservar estado y función mientras exista Hub
+nuevo. No hacer DROP. Restaurar función anterior solo después de retirar los
+comandos nuevos; los datos no requieren borrado.
+
+
+Validación local de este cambio: 21 archivos / 133 pruebas de live aprobados;
+SQL de participación aplicado dos veces en PGlite con concurrencia, deduplicación,
+roles y timestamp sellado por base de datos. Tipos estrictos del contrato y dominio
+aprobados. El typecheck global mantiene errores de módulos/configuración ajenos
+al cambio y ESLint no encuentra @typescript-eslint/recommended; no se modificó
+su baseline. El reporte completo del consumidor está en Hub, cambio OpenSpec
+redesign-participant-studio, reports/reactions-and-chat-interval.md. El ejemplo
+loopback no acredita Realtime Supabase ni una reunión Zoom real.
+
+
+Corrección de ingreso con API anterior: Hub ya no agrega participation_version al
+JSON, porque el contrato anterior es estricto. La cabecera nueva se ignora en el
+servidor anterior y se interpreta en el nuevo. La respuesta moderna confirma
+snapshot.participation_version=1; sin confirmación Hub oculta comandos nuevos y
+conserva aula/chat/medios anteriores. El parámetro JSON opcional queda aceptado
+solo para consumidores intermedios. La cabecera no autoriza ninguna operación:
+se siguen verificando bearer, organización, membresía y rol en el servidor.
+
 ## Preparación y participación coordinadas
 
-La continuación del 3 de noviembre de 2026 añade reacciones y cadencia transaccionales, negociación de respuesta legacy y entrega firmada de preparación desde Engine. El contrato, autorización, límites y migración están en [preparación de sesiones](live-engine-preparation.md). La firma del servidor no sustituye membresía, permiso docente ni comprobación de curso en Learning.
+La continuación del 3 de noviembre de 2026 añade reacciones y cadencia transaccionales, negociación de respuesta legacy y entrega firmada de preparación desde Engine. El contrato, autorización, límites y migración están en [preparación de sesiones](live-engine-preparation.md). La firma del servidor no sustituye membresía, permiso docente ni comprobación de curso en SofLIA Academy.
 
 ## Salas por actividad
 
-La ampliación local del 18 de noviembre agrega `open_rooms`, `assign_room` y
+La ampliación agrega `open_rooms`, `assign_room` y
 `rename_room`, exclusivos de instructor. `room_activity` conserva el ID de práctica,
 el modo y valor efectivos y la fecha de apertura. El cierre elimina asignaciones y
 devuelve presencias al principal, conservando entregas y prácticas. La operación de
@@ -45,3 +98,17 @@ Un rollback a servidor strict anterior exige conservar el lector ampliado o reti
 antes los campos nuevos del estado persistido. El cambio se preparó en worktrees
 `codex/develop-session-rooms` de ambos repositorios; no se desplegó ni se ejecutaron
 operaciones contra sesiones reales.
+
+## Tutor SofLIA
+
+El cliente activa el tutor con `X-Soflia-Studio-Tutor: 1`. La respuesta privada
+se entrega únicamente a quien consulta. Las respuestas públicas se vinculan
+al mensaje original y aparecen solo para quienes pueden leer ese mensaje.
+El servidor exige política y consentimiento de IA vigentes, y limita el
+contexto del chat a la sala actual y a autores que dieron su consentimiento.
+
+Para activar las respuestas públicas debe existir la migración
+[del tutor](../../supabase/migrations/20261119190000_live_studio_tutor.sql).
+Es aditiva y aplica después del aula y sus tablas de política y revisiones.
+El chat sigue disponible si la tabla todavía no existe. Para revertir, dejar
+de ofrecer el tutor y conservar los turnos guardados.

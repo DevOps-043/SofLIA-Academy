@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/utils/logger'
 import { SubscriptionService } from '@/features/business-panel/services/subscription.service'
 import { SessionService } from '@/features/auth/services/session.service'
+import { readSupabasePagesByIds } from '@/lib/api/pagination'
 import { apiError } from '@/lib/api/errors'
 import { withZodBody } from '@/lib/api/with-validation'
 import { courseAssignSchema, type CourseAssignBody } from './schema'
@@ -89,12 +90,14 @@ async function handlePost(
     const { user_ids, due_date, start_date, approach, message } = body
 
     // Validar que todos los usuarios pertenezcan a la misma organización
-    const { data: orgUsers, error: orgUsersError } = await supabase
+    const { data: orgUsers, error: orgUsersError } = await readSupabasePagesByIds(user_ids, (ids, from, to) => supabase
       .from('organization_users')
-      .select('user_id, organization_id, status')
-      .in('user_id', user_ids)
+      .select('user_id')
+      .in('user_id', ids)
       .eq('organization_id', organizationId)
       .eq('status', 'active')
+      .order('id')
+      .range(from, to))
 
     if (orgUsersError) {
       logger.error('Error validating organization users:', orgUsersError)
@@ -124,13 +127,16 @@ async function handlePost(
     }
 
     // Verificar que los usuarios no tengan ya el curso asignado
-    const { data: existingAssignments } = await supabase
+    const { data: existingAssignments, error: existingAssignmentsError } = await readSupabasePagesByIds(user_ids, (ids, from, to) => supabase
       .from('organization_course_assignments')
       .select('user_id')
       .eq('organization_id', organizationId)
       .eq('course_id', courseId)
-      .in('user_id', user_ids)
+      .in('user_id', ids)
       .or('status.is.null,status.in.(assigned,in_progress)')
+      .order('id')
+      .range(from, to))
+    if (existingAssignmentsError) throw existingAssignmentsError
 
     const existingUserIds = existingAssignments?.map((a) => a.user_id) || []
     const newUserIds = user_ids.filter((id) => !existingUserIds.includes(id))
@@ -142,6 +148,17 @@ async function handlePost(
         400,
       )
     }
+
+    const { data: existingEnrollments, error: existingEnrollmentsError } = await readSupabasePagesByIds(newUserIds, (ids, from, to) => supabase
+      .from('user_course_enrollments')
+      .select('user_id')
+      .eq('course_id', courseId)
+      .eq('organization_id', organizationId)
+      .in('user_id', ids)
+      .order('enrollment_id')
+      .range(from, to))
+    if (existingEnrollmentsError) throw existingEnrollmentsError
+    const usersWithEnrollment = new Set(existingEnrollments.map(enrollment => enrollment.user_id))
 
     const now = new Date().toISOString()
 
@@ -170,28 +187,6 @@ async function handlePost(
       return apiError('ASSIGN_COURSE_FAILED', 'Error al asignar el curso', 500)
     }
 
-    // Crear enrollments faltantes en bloque. Antes se hacia una consulta por usuario,
-    // lo que hacia lenta la asignacion masiva y retrasaba la aparicion en dashboards.
-    const { data: existingEnrollments, error: existingEnrollmentsError } =
-      await supabase
-        .from('user_course_enrollments')
-        .select('user_id')
-        .eq('course_id', courseId)
-        .eq('organization_id', organizationId)
-        .in('user_id', newUserIds)
-
-    if (existingEnrollmentsError) {
-      logger.warn(
-        'Error checking existing enrollments:',
-        existingEnrollmentsError,
-      )
-    }
-
-    const usersWithEnrollment = new Set(
-      (existingEnrollments || []).map(
-        (enrollment: { user_id: string }) => enrollment.user_id,
-      ),
-    )
     const enrollmentsToCreate = newUserIds
       .filter((userId) => !usersWithEnrollment.has(userId))
       .map((userId) => ({

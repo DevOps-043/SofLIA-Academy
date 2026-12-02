@@ -14,7 +14,7 @@ const optionalTextSchema = (maxLength: number) =>
 const requiredTextSchema = (maxLength: number) =>
   z.string().trim().min(1).max(maxLength)
 
-const optionalJsonObjectSchema = z.record(z.unknown()).optional()
+const optionalJsonObjectSchema = z.record(z.string(), z.unknown()).optional()
 
 const planIdSchema = z
   .string()
@@ -56,14 +56,14 @@ export const brandingUpdateSchema = z.object({
 export const certificateTemplateCreateSchema = z.object({
   name: requiredTextSchema(160),
   description: optionalTextSchema(1000),
-  design_config: z.record(z.unknown()),
+  design_config: z.record(z.string(), z.unknown()),
   is_default: z.boolean().optional(),
 }).passthrough()
 
 export const certificateTemplateUpdateSchema = z.object({
   name: requiredTextSchema(160).optional(),
   description: optionalTextSchema(1000),
-  design_config: z.record(z.unknown()).optional(),
+  design_config: z.record(z.string(), z.unknown()).optional(),
   is_default: z.boolean().optional(),
   is_active: z.boolean().optional(),
 }).passthrough()
@@ -93,7 +93,7 @@ export const courseAssignmentCreateSchema = z.object({
 
 export const dashboardLayoutSaveSchema = z.object({
   name: requiredTextSchema(160),
-  layout_config: z.record(z.unknown()),
+  layout_config: z.record(z.string(), z.unknown()),
   is_default: z.boolean().optional(),
 }).passthrough()
 

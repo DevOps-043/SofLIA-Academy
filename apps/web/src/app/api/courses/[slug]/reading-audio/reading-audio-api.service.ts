@@ -162,6 +162,7 @@ export async function resolveReadingAudioSource(params: {
     const { data } = await supabase
       .from('lesson_activities')
       .select('activity_id, activity_type, activity_content, lesson_id')
+      .eq('hybrid_retired', false)
       .eq('activity_id', sourceId)
       .eq('lesson_id', lessonId)
       .maybeSingle();
@@ -180,6 +181,7 @@ export async function resolveReadingAudioSource(params: {
     const { data } = await supabase
       .from('lesson_materials')
       .select('material_id, material_type, content_data, material_description, lesson_id')
+      .eq('hybrid_retired', false)
       .eq('material_id', sourceId)
       .eq('lesson_id', lessonId)
       .maybeSingle();

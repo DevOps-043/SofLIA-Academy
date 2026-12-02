@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { cacheHeaders } from '@/lib/utils/cache-headers';
 import { SessionService } from '@/features/auth/services/session.service';
 import { logger } from '@/lib/logger';
+import { readAllSupabasePages } from '@/lib/api/pagination';
 
 /**
  * GET /api/users/organizations
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
     const supabase = createAdminClient();
 
     // Fetch all organizations the user belongs to with their role
-    const { data: memberships, error: membershipError } = await supabase
+    const { data: memberships, error: membershipError } = await readAllSupabasePages((from, to) => supabase
       .from('organization_users')
       .select(`
         role,
@@ -51,7 +52,9 @@ export async function GET(request: NextRequest) {
       .eq('user_id', currentUser.id)
       .eq('status', 'active')
       .eq('organizations.is_active', true)
-      .order('joined_at', { ascending: true });
+      .order('joined_at', { ascending: true })
+      .order('id')
+      .range(from, to));
 
     if (membershipError) {
       techDebtLogger.error('Error fetching organizations:', membershipError);

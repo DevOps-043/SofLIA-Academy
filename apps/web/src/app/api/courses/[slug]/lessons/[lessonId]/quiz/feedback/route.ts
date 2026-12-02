@@ -101,6 +101,7 @@ async function validateLessonResource(params: {
     const { data: material, error } = await supabase
       .from('lesson_materials')
       .select('material_id')
+      .eq('hybrid_retired', false)
       .eq('material_id', materialId)
       .eq('lesson_id', lessonId)
       .maybeSingle()
@@ -114,6 +115,7 @@ async function validateLessonResource(params: {
     const { data: activity, error } = await supabase
       .from('lesson_activities')
       .select('activity_id')
+      .eq('hybrid_retired', false)
       .eq('activity_id', activityId)
       .eq('lesson_id', lessonId)
       .maybeSingle()

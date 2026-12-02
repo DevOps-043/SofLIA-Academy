@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { readAllSupabasePages } from '@/lib/api/pagination'
 import { requireBusiness } from '@/lib/auth/requireBusiness'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/utils/logger'
@@ -39,12 +40,14 @@ export async function GET() {
     }
 
     // Obtener suscripciones activas del usuario (business user) - ordenadas por fecha de creación descendente
-    const { data: userSubscriptions, error: subsError } = await supabase
+    const { data: userSubscriptions, error: subsError } = await readAllSupabasePages((from, to) => supabase
       .from('subscriptions')
       .select(SELECT_COLUMNS.subscriptions)
       .eq('user_id', auth.userId)
       .eq('subscription_status', 'active')
       .order('created_at', { ascending: false })
+      .order('subscription_id')
+      .range(from, to))
 
     if (subsError) {
       logger.error('Error fetching user subscriptions:', subsError)
@@ -52,7 +55,7 @@ export async function GET() {
 
     // Usar las fechas de la suscripción activa del usuario si están disponibles, 
     // o usar las fechas de la organización como respaldo
-    const activeSubscription = userSubscriptions && userSubscriptions.length > 0 ? userSubscriptions[0] : null
+    const activeSubscription = userSubscriptions?.[0] ?? null
     
     // Priorizar fechas de la suscripción activa del usuario, luego las de la organización
     const startDate = activeSubscription?.start_date || organization.subscription_start_date

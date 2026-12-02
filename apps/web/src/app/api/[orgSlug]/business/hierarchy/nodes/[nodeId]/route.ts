@@ -1,3 +1,4 @@
+import { readAllSupabasePages } from '@/lib/api/pagination';
 import { requireBusiness } from '@/lib/auth/requireBusiness';
 import { NextRequest, NextResponse } from 'next/server';
 import { apiError } from '@/lib/api/errors';
@@ -43,6 +44,10 @@ export async function GET(
         const { orgSlug, nodeId } = await params;
         const auth = await requireBusiness({ organizationSlug: orgSlug });
         if (auth instanceof NextResponse) return auth;
+        const { organizationId } = auth;
+        if (!organizationId) {
+          return apiError('NO_ORGANIZATION', 'No tienes una organización asignada', 403);
+        }
 
         const supabase = createAdminClient();
 
@@ -64,7 +69,7 @@ export async function GET(
         )
       `)
             .eq('id', nodeId)
-            .eq('organization_id', auth.organizationId)
+            .eq('organization_id', organizationId)
             .single();
 
         if (nodeError || !node) {
@@ -80,7 +85,7 @@ export async function GET(
             profile_picture_url: node.manager.profile_picture_url,
         } : null;
 
-        const { data: children, error: childrenError } = await supabase
+        const { data: children, error: childrenError } = await readAllSupabasePages((from, to) => supabase
             .from('organization_nodes')
             .select(`
         id,
@@ -98,8 +103,10 @@ export async function GET(
         )
       `)
             .eq('parent_id', nodeId)
-            .eq('organization_id', auth.organizationId)
-            .order('created_at', { ascending: true });
+            .eq('organization_id', organizationId)
+          .order('created_at', { ascending: true })
+          .order('id')
+          .range(from, to));
 
         if (childrenError) {
             return apiError('FETCH_NODE_CHILDREN_FAILED', 'Failed to fetch node children', 500);
@@ -117,7 +124,7 @@ export async function GET(
             };
         }) || [];
 
-        const { data: courses } = await supabase
+        const { data: courses, error: coursesError } = await readAllSupabasePages((from, to) => supabase
             .from('organization_node_courses')
             .select(`
         *,
@@ -128,7 +135,10 @@ export async function GET(
           category
         )
       `)
-            .eq('node_id', nodeId);
+          .eq('node_id', nodeId)
+          .order('id')
+          .range(from, to));
+        if (coursesError) return apiError('FETCH_NODE_COURSES_FAILED', 'Failed to fetch node courses', 500);
 
         const formattedCourses = courses?.map((c: NodeCourseAssignmentRow) => ({
             assignment_id: c.id,

@@ -2,13 +2,13 @@ import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Json } from '@/lib/supabase/types';
 import { checked, liveSession, liveActorContext, LiveError, type LiveContext } from './server';
-import { applyStudioCommand, emptyStudioState, projectStudioState, StudioDomainError, type StudioActor } from './live-studio-domain';
+import { applyStudioCommand, emptyStudioState, projectStudioState, projectPublishedDocuments, StudioDomainError, type StudioActor } from './live-studio-domain';
 import { studioResponseSchema, studioStateSchema, type studioOperationSchema } from './live-studio.contract';
 import type { z } from 'zod';
 import { createZoomStudioJoin } from './studio-zoom.server';
 import { verifyStudioAssets, studioAssetMime, STUDIO_ASSET_BUCKET } from './studio-assets.server';
 import { recordingOperation } from './recordings/service.server';
-import { projectStudioResponse } from './studio-response';
+import { projectStudioResponse, type StudioCapabilities } from './studio-response';
 import { readStudioTutorReplies, runStudioTutor } from './studio-tutor.server';
 
 const bucket = STUDIO_ASSET_BUCKET;
@@ -19,7 +19,16 @@ async function revalidateStudioAccess(context: LiveContext, sessionId: string) {
   return liveSession(fresh, sessionId);
 }
 
-export async function executeStudio(context: LiveContext, sessionId: string, operation: z.infer<typeof studioOperationSchema>, participation = false, rooms = false, tutor = false) {
+export async function executeStudio(
+  context: LiveContext,
+  sessionId: string,
+  operation: z.infer<typeof studioOperationSchema>,
+  capabilities: StudioCapabilities = {},
+) {
+  const { participation, documents, rooms, tutor } = capabilities;
+  if (!participation && operation.type === 'command' && ['reaction', 'chat_interval'].includes(operation.command.type)) {
+    throw new LiveError(409, 'Actualiza Hub para usar los controles de participación.');
+  }
   if(operation.type==='recordings')return recordingOperation(context,sessionId,operation.operation);
   const { session, canManage } = await liveSession(context, sessionId);
   const user = checked(await context.db.from('users').select('display_name,first_name').eq('id', context.userId).single());
@@ -52,19 +61,28 @@ export async function executeStudio(context: LiveContext, sessionId: string, ope
   let next = state;
   if (operation.type === 'command') {
     const hash = createHash('sha256').update(JSON.stringify(operation.command)).digest('hex');
+    if (operation.command.type === 'import_engine' && state.engine_revision === operation.command.manifest.revision &&
+      state.engine_payload_hash && state.engine_payload_hash !== hash) {
+      throw new LiveError(409, 'La revisión de preparación ya fue recibida con otro contenido.');
+    }
+    const alreadyDelivered = operation.command.type === 'import_engine' &&
+      state.engine_revision === operation.command.manifest.revision && state.engine_payload_hash === hash;
     const duplicate = checked(await context.db.from('live_studio_commands').select('payload_hash').eq('session_id', sessionId).eq('user_id', context.userId).eq('id', operation.id).maybeSingle());
     if (duplicate && duplicate.payload_hash !== hash) throw new LiveError(409, 'El identificador de operación ya fue utilizado');
-    if (!duplicate) {
+    if (!duplicate && !alreadyDelivered) {
       // SQL fusiona presencia sobre el estado vigente bajo bloqueo, sin perder otros actores.
       if (operation.command.type !== 'presence' && operation.revision !== state.revision) throw new LiveError(409, 'El estado cambió. Actualiza antes de repetir la acción');
       try { next = applyStudioCommand(state, operation.command, actor, operation.id, new Date().toISOString(), randomUUID); }
       catch (error) {
-        if (error instanceof StudioDomainError) throw new LiveError(error.code === 'rate_limited' ? 429 : error.code === 'forbidden' ? 403 : error.code === 'closed' ? 409 : 400, error.message);
+        if (error instanceof StudioDomainError) throw new LiveError(error.code === 'forbidden' ? 403 : error.code === 'closed' ? 409 : error.code === 'rate_limited' ? 429 : 400, error.message);
         throw error;
       }
+      if (operation.command.type === 'import_engine') next.engine_payload_hash = hash;
       await verifyStudioAssets(context, sessionId, state, next);
       const committed = await context.db.rpc('live_studio_commit', { p_org: context.orgId, p_user: context.userId, p_session: sessionId, p_id: operation.id, p_hash: hash, p_expected: operation.revision, p_type: operation.command.type, p_state: next as unknown as Json });
       if (committed.error) {
+        if(committed.error.message.includes('STUDIO_SLOW_MODE'))throw new LiveError(429,'Espera el intervalo configurado antes de volver a enviar.');
+        if(committed.error.message.includes('STUDIO_REACTION_RATE'))throw new LiveError(429,'Espera un segundo antes de volver a reaccionar.');
         if (committed.error.message.includes('STUDIO_RATE_LIMITED')) throw new LiveError(429, 'Espera antes de volver a enviar.');
         if (/STUDIO_(CONFLICT|ID_CONFLICT)/.test(committed.error.message)) throw new LiveError(409, 'El estado cambió. Actualiza antes de repetir la acción');
         if (committed.error.message.includes('LIVE_FORBIDDEN')) throw new LiveError(403, 'El acceso a la sesión cambió');
@@ -89,5 +107,12 @@ export async function executeStudio(context: LiveContext, sessionId: string, ope
   // Revalidar membresía tras llamadas al proveedor antes de entregar contenido.
   const finalAccess = await revalidateStudioAccess(context, sessionId);
   if (finalAccess.canManage !== canManage) throw new LiveError(403, 'Los permisos de la sesión cambiaron');
-  return projectStudioResponse(studioResponseSchema.parse({ snapshot: { session_id: sessionId, user_id: actor.id, can_manage: actor.canManage, title: session.title, server_time: now, state: visible, asset_urls, tutor_replies } }), participation, rooms);
+  const published_documents = documents ? projectPublishedDocuments(next) : undefined;
+  const response = studioResponseSchema.parse({
+    snapshot: {
+      session_id: sessionId, user_id: actor.id, can_manage: actor.canManage, title: session.title,
+      server_time: now, state: visible, asset_urls, tutor_replies, published_documents,
+    },
+  });
+  return projectStudioResponse(response, capabilities);
 }

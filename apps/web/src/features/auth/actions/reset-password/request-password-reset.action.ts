@@ -86,7 +86,7 @@ export async function requestPasswordResetAction(
     return { success: true, message: PASSWORD_RESET_SUCCESS_MESSAGE };
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return { error: error.errors[0].message };
+      return { error: error.issues[0].message };
     }
 
     return { error: PASSWORD_RESET_ERROR_MESSAGE };

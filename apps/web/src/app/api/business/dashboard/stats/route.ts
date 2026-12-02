@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { logger } from '@/lib/utils/logger'
 import { requireBusiness } from '@/lib/auth/requireBusiness'
+import { readAllSupabasePages, readSupabasePagesByIds } from '@/lib/api/pagination'
 import { createClient } from '@/lib/supabase/server'
 
 interface OrganizationUserStatsRow {
@@ -79,27 +80,29 @@ export async function GET() {
       { data: assignments, error: assignmentsError },
       { data: certificatesData, error: certificatesError },
     ] = await Promise.all([
-      supabase
+      readAllSupabasePages((from, to) => supabase
         .from('organization_users')
         .select('user_id, status, joined_at, created_at')
         .eq('organization_id', organizationId)
         .in('status', ['active', 'invited'])
-        .returns<OrganizationUserStatsRow[]>(),
-      supabase
+        .order('id').range(from, to)
+        .returns<OrganizationUserStatsRow[]>()),
+      readAllSupabasePages((from, to) => supabase
         .from('organization_course_assignments')
         .select('user_id, course_id, status, completion_percentage, assigned_at, completed_at, updated_at')
         .eq('organization_id', organizationId)
-        .returns<DashboardAssignmentRow[]>(),
-      supabase
+        .order('id').range(from, to)
+        .returns<DashboardAssignmentRow[]>()),
+      readAllSupabasePages((from, to) => supabase
         .from('user_course_certificates')
         .select('certificate_id, user_id, course_id, created_at')
         .eq('organization_id', organizationId)
-        .returns<DashboardCertificateRow[]>(),
+        .order('certificate_id').range(from, to)
+        .returns<DashboardCertificateRow[]>()),
     ])
 
-    if (usersError) logger.error('Error fetching active users:', usersError)
-    if (assignmentsError) logger.error('Error fetching course assignments:', assignmentsError)
-    if (certificatesError) logger.error('Error fetching certificates:', certificatesError)
+    const sourceError = usersError ?? assignmentsError ?? certificatesError
+    if (sourceError) throw sourceError
 
     const activeUsersSet = new Set<string>()
     let activeUsers = 0
@@ -119,19 +122,17 @@ export async function GET() {
       }
     }
 
-    const activeUserIds = Array.from(activeUsersSet)
-    let enrollmentsData: DashboardEnrollmentRow[] = []
-
-    if (activeUserIds.length > 0) {
-      const { data: enrollments, error: enrollmentsError } = await supabase
+    const { data: enrollmentsData, error: enrollmentsError } = await readSupabasePagesByIds(
+      Array.from(activeUsersSet),
+      (ids, from, to) => supabase
         .from('user_course_enrollments')
         .select('user_id, course_id, enrollment_status, overall_progress_percentage, enrolled_at, started_at, completed_at, last_accessed_at, updated_at')
-        .in('user_id', activeUserIds)
-        .returns<DashboardEnrollmentRow[]>()
-
-      if (enrollmentsError) logger.error('Error fetching enrollments:', enrollmentsError)
-      else enrollmentsData = enrollments || []
-    }
+        .eq('organization_id', organizationId)
+        .in('user_id', ids)
+        .order('enrollment_id').range(from, to)
+        .returns<DashboardEnrollmentRow[]>(),
+    )
+    if (enrollmentsError) throw enrollmentsError
 
     interface CombinedCourseState {
       userId: string

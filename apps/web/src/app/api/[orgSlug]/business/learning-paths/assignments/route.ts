@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { AdminLearningPathsService } from '@/features/admin/services/adminLearningPaths.service'
 import { LearningPathDefaultsService } from '@/features/learning-paths/services/learning-path-defaults.server'
 import { requireBusiness } from '@/lib/auth/requireBusiness'
+import { readSupabasePagesByIds } from '@/lib/api/pagination'
 import { apiError } from '@/lib/api/errors'
 import { withZodBody } from '@/lib/api/with-validation'
 import { createClient } from '@/lib/supabase/server'
@@ -73,12 +74,15 @@ async function handlePost(
 
     const uniqueUserIds = Array.from(new Set(body.userIds ?? []))
     const supabase = await createClient()
-    const { data: activeMembers, error: membershipError } = await supabase
+    const organizationId = auth.organizationId
+    const { data: activeMembers, error: membershipError } = await readSupabasePagesByIds(uniqueUserIds, (ids, from, to) => supabase
       .from('organization_users')
       .select('user_id')
-      .eq('organization_id', auth.organizationId)
+      .eq('organization_id', organizationId)
       .eq('status', 'active')
-      .in('user_id', uniqueUserIds)
+      .in('user_id', ids)
+      .order('id')
+      .range(from, to))
 
     if (membershipError) {
       logger.error(
@@ -160,7 +164,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json(
         {
           success: false,
-          error: assignmentIdResult.error.errors[0]?.message || 'AssignmentId invalido',
+          error: assignmentIdResult.error.issues[0]?.message || 'AssignmentId invalido',
         },
         { status: 400 },
       )

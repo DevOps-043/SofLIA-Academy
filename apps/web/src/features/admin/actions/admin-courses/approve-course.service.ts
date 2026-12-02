@@ -2,6 +2,7 @@ import { logger as techDebtLogger } from '@/lib/utils/logger'
 import { SELECT_COLUMNS } from '@/lib/supabase/select-types'
 import { revalidatePath } from 'next/cache'
 import { SessionService } from '../../../auth/services/session.service'
+import { assertLegacyCourseImportCompatible } from '@/lib/course-import/contracts/hybrid-publication-route'
 import {
     createAdminSupabase,
     createNewCourseFromPayload,
@@ -61,6 +62,7 @@ export async function approveCourseReview(stagingId: string): Promise<boolean> {
     }
 
     try {
+        assertLegacyCourseImportCompatible(staging.payload)
         const instructorId = await resolveInstructorFromPayload(supabase, staging.payload)
         const courseId =
             staging.is_update && staging.course_id
