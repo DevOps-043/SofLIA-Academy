@@ -97,6 +97,26 @@ terminal y no crea curso. La aprobación revalida al instructor, toma el mismo
 bloqueo que la recepción y rechaza revisiones obsoletas o colisiones de slug.
 Un reintento con la misma decisión recupera el resultado registrado.
 
+Si la decisión devuelve 503 y PostgreSQL registra el error 42883 en
+`trigger_update_lesson_time_on_lesson_change()`, revisar la definición de ese
+trigger y la existencia de `public.update_lesson_time_estimate(uuid)` en Learning.
+La [migración correctiva](../../supabase/migrations/20261202220014_qualify_lesson_time_estimate_trigger.sql)
+califica las referencias de siete funciones de estimación y duración de
+lecciones, actividades y materiales. Así funcionan con el `search_path` vacío
+de la aprobación y conservan sus permisos, atributos y cálculos.
+
+Antes de aplicar la migración, guardar las definiciones de las funciones
+obtenidas con `pg_get_functiondef` como respaldo operativo privado. Si se
+requiere revertir el cambio, restaurar las definiciones tras comprobar que
+corresponden a la versión anterior a la corrección. Después de aplicarla,
+verificar las definiciones y reintentar la decisión desde Academy.
+
+El 2 de diciembre de 2026 se aplicó y verificó la versión `20261202220014` en
+Learning. Pasaron 20 pruebas de regresión y cuatro ensayos de aprobación,
+revisión, activación y programación en PGlite con las definiciones observadas
+en producción y datos sintéticos. La proyección de roles en Hub para el taller
+real se verifica después de que Academy programe la sesión.
+
 Los IDs activos se conservan durante cambios de orden o de módulo. Las filas
 retiradas siguen asociadas al progreso y a las respuestas anteriores. El
 recorrido y las plantillas aprobadas permanecen en el snapshot privado de la
