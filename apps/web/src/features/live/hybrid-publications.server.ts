@@ -8,6 +8,7 @@ import { applyStudioCommand, emptyStudioState } from './live-studio-domain';
 import { checked, LiveError } from './errors';
 import type { LiveContext } from './server';
 import { scheduleSession } from './services/schedule.service';
+import { LIVE_SESSION_TITLE_MAX_LENGTH, scheduleSchema } from './schemas';
 import { STUDIO_ASSET_BUCKET, studioAssetMime } from './studio-assets.server';
 import { hybridWorkspaceEnabled } from './hybrid-publication-config';
 
@@ -115,7 +116,7 @@ async function copyStudioAsset(context: LiveContext, requestId: string, source: 
 }
 
 export async function scheduleHybridTemplate(context: LiveContext, params: {
-  publicationId: string; templateId: string; requestId: string; startsAt: string;
+  publicationId: string; templateId: string; requestId: string; startsAt: string; title?: string;
 }) {
   const review = await readHybridPublication(context, params.publicationId);
   const pending = review.sessions.find(row => row.template_id === params.templateId);
@@ -125,8 +126,12 @@ export async function scheduleHybridTemplate(context: LiveContext, params: {
   const selected = publication.session_preparations.find(entry => entry.session_id === params.templateId);
   const session = publication.delivery.sessions.find(entry => entry.session_id === params.templateId);
   if (!selected || !session) throw new LiveError(404, 'Plantilla aprobada no encontrada');
-  const title = session.title;
-  if (title.length > 160) throw new LiveError(409, 'El título de la plantilla supera el límite del aula');
+  const title = scheduleSchema.shape.title.safeParse(
+    session.title.length > LIVE_SESSION_TITLE_MAX_LENGTH ? params.title : session.title,
+  );
+  if (!title.success) {
+    throw new LiveError(409, `Escribe un título de hasta ${LIVE_SESSION_TITLE_MAX_LENGTH} caracteres para programar el aula.`);
+  }
   const { template } = selected;
   const assetIds = new Set([
     ...template.materials.map(item => item.asset_id),
@@ -147,7 +152,7 @@ export async function scheduleHybridTemplate(context: LiveContext, params: {
     id: context.userId, name: 'Instructor', canManage: true, courseId: review.courseId, status: 'scheduled',
   }, params.requestId, new Date().toISOString(), () => params.requestId);
   return scheduleSession(context, {
-    request_id: params.requestId, course_id: review.courseId, title, starts_at: params.startsAt,
+    request_id: params.requestId, course_id: review.courseId, title: title.data, starts_at: params.startsAt,
     duration_minutes: session.minutes, session_type: 'meeting',
   }, {
     publicationId: params.publicationId, templateId: params.templateId, state,

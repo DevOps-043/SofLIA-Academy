@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import useSWR from 'swr';
 import type { HybridPublicationPackage } from '@/lib/course-import/contracts/hybrid-publication-package';
 import { liveFetch } from './client';
+import { LIVE_SESSION_TITLE_MAX_LENGTH } from './schemas';
 import styles from './Live.module.css';
 
 const labels = { RECEIVED: 'Recibido', APPROVED: 'Aprobado', REJECTED: 'Rechazado' } as const;
@@ -19,16 +20,23 @@ type Review = {
 };
 type Item = { publication_id: string; revision: number; title: string; status: Status };
 
-function ScheduleTemplate({ endpoint, templateId, minutes, completed }: {
-  endpoint: string; templateId: string; minutes: number; completed: () => Promise<unknown>;
+function ScheduleTemplate({ endpoint, templateId, templateTitle, minutes, completed }: {
+  endpoint: string; templateId: string; templateTitle: string; minutes: number; completed: () => Promise<unknown>;
 }) {
   const [startsAt, setStartsAt] = useState('');
+  const [title, setTitle] = useState('');
   const [requestId, setRequestId] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const needsTitle = templateTitle.length > LIVE_SESSION_TITLE_MAX_LENGTH;
   async function schedule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
+    const trimmedTitle = title.trim();
+    if (needsTitle && (!trimmedTitle || trimmedTitle.length > LIVE_SESSION_TITLE_MAX_LENGTH)) {
+      setError(`Escribe un título de hasta ${LIVE_SESSION_TITLE_MAX_LENGTH} caracteres para el aula.`);
+      return;
+    }
     const time = new Date(startsAt);
     if (!Number.isFinite(time.getTime()) || time.getTime() <= Date.now()) {
       setError('Selecciona una fecha y hora futura.');
@@ -39,13 +47,20 @@ function ScheduleTemplate({ endpoint, templateId, minutes, completed }: {
     setSubmitting(true);
     setError('');
     try {
-      await liveFetch(endpoint, { templateId, requestId: id, startsAt: time.toISOString() });
+      await liveFetch(endpoint, {
+        templateId, requestId: id, startsAt: time.toISOString(), ...(needsTitle ? { title: trimmedTitle } : {}),
+      });
       await completed();
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'No se pudo programar la sesión');
     } finally { setSubmitting(false); }
   }
   return <form onSubmit={schedule} className={styles.toolbar}>
+    {needsTitle && <label>
+      Título del aula en Hub · máximo {LIVE_SESSION_TITLE_MAX_LENGTH} caracteres
+      <input className={styles.input} required maxLength={LIVE_SESSION_TITLE_MAX_LENGTH} value={title}
+        disabled={submitting || Boolean(requestId)} onChange={event => setTitle(event.target.value)} />
+    </label>}
     <label>
       Fecha y hora local · {minutes} min
       <input className={styles.input} type="datetime-local" required value={startsAt}
@@ -159,8 +174,8 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
             </details>)}
           </details>
           {scheduled ? <Link href={`/${orgSlug}/instructor/in-live/${scheduled.session_id}`}>Ver sesión programada</Link>
-            : review.canSchedule && <ScheduleTemplate key={`${selected}:${session_id}`} endpoint={`${endpoint}/schedule`}
-                templateId={session_id} minutes={template.preparation.minutes} completed={detail.mutate} />}
+            : review.canSchedule && session && <ScheduleTemplate key={`${selected}:${session_id}`} endpoint={`${endpoint}/schedule`}
+                templateId={session_id} templateTitle={session.title} minutes={template.preparation.minutes} completed={detail.mutate} />}
         </section>;
       })}
       {review.canReview && review.status === 'RECEIVED' && (

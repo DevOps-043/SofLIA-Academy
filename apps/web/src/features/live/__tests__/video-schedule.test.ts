@@ -7,7 +7,8 @@ vi.mock('../recordings/platform-hosts.server', () => ({ claimPlatformHost: vi.fn
 vi.mock('../zoom.server', () => ({ zoomRequest: vi.fn() }));
 vi.mock('@/lib/utils/logger', () => ({ logger: { error: vi.fn() } }));
 const id = '00000000-0000-4000-8000-000000000031';
-const input = { request_id: id, course_id: id, title: 'Curso de Video SDK', description: 'Clase', starts_at: '2026-12-01T18:00:00Z', duration_minutes: 180, session_type: 'webinar' };
+const startsAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+const input = { request_id: id, course_id: id, title: 'Curso de Video SDK', description: 'Clase', starts_at: startsAt, duration_minutes: 180, session_type: 'webinar' };
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.clearAllMocks(); });
 function setup(failed = false, committed = false, hybrid = false) {
   for (const [key, value] of Object.entries({ LIVE_VIDEO_PROVIDER: 'zoom-video', ZOOM_VIDEO_SDK_KEY: 'sdk', ZOOM_VIDEO_SDK_SECRET: 'prueba', ZOOM_VIDEO_API_KEY: 'api', ZOOM_VIDEO_ACCOUNT_ID: 'cuenta', ZOOM_VIDEO_RECORDING_PRIVACY_APPROVED: 'true' })) vi.stubEnv(key, value);

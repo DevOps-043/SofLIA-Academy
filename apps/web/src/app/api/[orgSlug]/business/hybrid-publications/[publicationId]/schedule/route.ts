@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import { handleLive, json, liveContext, LiveError } from '@/features/live/server';
 import { scheduleHybridTemplate } from '@/features/live/hybrid-publications.server';
+import { scheduleSchema } from '@/features/live/schemas';
 
 const bodySchema = z.object({
   templateId: z.string().uuid(), requestId: z.string().uuid(), startsAt: z.string().datetime({ offset: true }),
+  title: scheduleSchema.shape.title.optional(),
 }).strict();
 
 export function POST(request: Request, { params }: { params: Promise<{ orgSlug: string; publicationId: string }> }) {
