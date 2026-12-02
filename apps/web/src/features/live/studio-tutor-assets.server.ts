@@ -82,6 +82,20 @@ async function readOfficeText(buffer: Buffer, mime: string, signal: AbortSignal)
   return fragments.join('\n');
 }
 
+async function waitForMetadata<T>(request: Promise<T>, signal: AbortSignal): Promise<T> {
+  let onAbort: () => void = () => undefined;
+  const cancellation = new Promise<never>((_, reject) => {
+    onAbort = () => reject(signal.reason);
+    if (signal.aborted) onAbort();
+    else signal.addEventListener('abort', onAbort, { once: true });
+  });
+  try {
+    return await Promise.race([request, cancellation]);
+  } finally {
+    signal.removeEventListener('abort', onAbort);
+  }
+}
+
 async function readAsset(context: LiveContext, sessionId: string, item: TutorAsset, limit: number, signal: AbortSignal) {
   const prefix = [context.orgId, sessionId, ''].join('/');
   if (!item.path.startsWith(prefix) || !/^[a-f0-9-]{36}$/i.test(item.path.slice(prefix.length))) return undefined;
@@ -89,7 +103,7 @@ async function readAsset(context: LiveContext, sessionId: string, item: TutorAss
   let mime = item.mime;
   let bytes = item.bytes;
   if (!mime || !bytes) {
-    const { data, error } = await bucket.info(item.path, { signal });
+    const { data, error } = await waitForMetadata(bucket.info(item.path), signal);
     if (error || !data) return undefined;
     mime = data.contentType;
     bytes = data.size;
