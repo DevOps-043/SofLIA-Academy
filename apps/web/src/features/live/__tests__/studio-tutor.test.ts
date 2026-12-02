@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { generateAiText } from '@/lib/ai/providers/ai-text-gateway.server';
 import { readWorkspace } from '../workspace.service';
 import { readTutorAssets } from '../studio-tutor-assets.server';
@@ -19,6 +19,7 @@ const snapshot = { session, can_manage: false, policy: { version: 1, ai_enabled:
 const privateRequest = { type: 'soflia_private' as const, question: '¿Qué explica la actividad?', history: [] };
 
 beforeEach(() => vi.resetAllMocks());
+afterEach(() => vi.restoreAllMocks());
 
 describe('tutor de Studio', () => {
   it('deniega el turno sin consentimiento y no consulta archivos ni al proveedor', async () => {
@@ -46,5 +47,29 @@ describe('tutor de Studio', () => {
     const query = { select: () => query, eq: () => query, not: () => query, in: () => query, limit: async () => ({ data: rows, error: null }) };
     const context = { db: { from: () => query } } as unknown as LiveContext;
     await expect(readStudioTutorReplies(context, session.id, messages)).resolves.toEqual([rows[1]]);
+  });
+
+  it('lee los metadatos de la escena con la firma de Storage y respeta el plazo de lectura', async () => {
+    const assets = await vi.importActual<typeof import('../studio-tutor-assets.server')>('../studio-tutor-assets.server');
+    const orgId = id(6);
+    const path = [orgId, session.id, id(7)].join('/');
+    const state = emptyStudioState();
+    state.scenes = [{ id: id(7), name: 'Esquema', kind: 'image', title: 'Esquema', description: '', asset_path: path }];
+    const metadata = vi.fn().mockResolvedValueOnce({ data: { size: 3, contentType: 'image/png' }, error: null });
+    const download = vi.fn(() => ({ asStream: async () => ({ data: new ReadableStream({
+      start(controller) { controller.enqueue(Uint8Array.of(1, 2, 3)); controller.close(); },
+    }), error: null }) }));
+    const context = { orgId, db: { storage: { from: () => ({ info: metadata, download }) } } } as unknown as LiveContext;
+    expect(await assets.readTutorAssets(context, session.id, state, 'Esquema')).toMatchObject({ included: ['Esquema'] });
+    expect(metadata).toHaveBeenCalledWith(path);
+    expect(download).toHaveBeenCalledOnce();
+
+    const deadline = new AbortController();
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(deadline.signal);
+    metadata.mockReturnValueOnce(new Promise(() => {}));
+    const pending = assets.readTutorAssets(context, session.id, state, 'Esquema');
+    deadline.abort();
+    await expect(pending).resolves.toMatchObject({ unavailable: ['Esquema'], parts: [] });
+    expect(download).toHaveBeenCalledOnce();
   });
 });
