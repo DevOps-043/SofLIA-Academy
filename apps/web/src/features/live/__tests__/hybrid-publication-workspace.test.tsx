@@ -7,7 +7,7 @@ import fixture from '@/lib/course-import/contracts/fixtures/hybrid-package-v2.js
 const base = '/api/pulsehub/business/hybrid-publications';
 const endpoint = `${base}/${fixture.source.publication_id}`;
 
-function renderReview(role: 'reviewer' | 'instructor') {
+function renderReview(role: 'reviewer' | 'instructor', publication = fixture) {
   const status = role === 'reviewer' ? 'RECEIVED' : 'APPROVED';
   const fetcher = vi.fn(async (url: string, options: RequestInit = {}) => {
     if (options.method === 'POST') return Response.json({ success: true });
@@ -15,7 +15,7 @@ function renderReview(role: 'reviewer' | 'instructor') {
       publications: [{ publication_id: fixture.source.publication_id, title: fixture.course.title, revision: fixture.source.revision, status }],
     });
     return Response.json({
-      publication: fixture, status, sessions: [], canReview: role === 'reviewer',
+      publication, status, sessions: [], canReview: role === 'reviewer',
       canSchedule: role === 'instructor', canActivate: false,
     });
   });
@@ -50,6 +50,7 @@ describe('revisión y programación híbrida en Academy', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Aprobado/ }));
     await screen.findAllByRole('button', { name: 'Programar sesión' });
     expect(screen.queryByRole('button', { name: 'Aprobar' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: /Título del aula/ })).toBeNull();
     const input = view.container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
     expect(input.value).toBe('');
     const startsAt = '2099-01-15T10:30';
@@ -69,5 +70,31 @@ describe('revisión y programación híbrida en Academy', () => {
       expect(attempts).toHaveLength(2);
       expect(JSON.parse(String(attempts[1][1]?.body)).requestId).toBe(requestId);
     });
+  });
+
+  it('pide un título de aula para la plantilla histórica y lo conserva al reintentar', async () => {
+    const publication = structuredClone(fixture);
+    publication.delivery.sessions[0].title = 'A'.repeat(161);
+    const { fetcher, view } = renderReview('instructor', publication);
+    fireEvent.click(await screen.findByRole('button', { name: /Aprobado/ }));
+    const title = await screen.findByRole<HTMLInputElement>('textbox', { name: /Título del aula en Hub/ });
+    const date = view.container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+    const startsAt = '2099-01-15T10:30';
+    fireEvent.change(date, { target: { value: startsAt } });
+    fireEvent.submit(date.form!);
+    expect(screen.getByRole('alert').textContent).toContain('160 caracteres');
+
+    fireEvent.change(title, { target: { value: '  gestión del tiempo  ' } });
+    fireEvent.submit(date.form!);
+    const requests = () => fetcher.mock.calls.filter(([url]) => url === `${endpoint}/schedule`)
+      .map(([, options]) => JSON.parse(String(options?.body)));
+    await waitFor(() => expect(requests()).toEqual([{
+      templateId: fixture.session_preparations[0].session_id, requestId: expect.any(String),
+      startsAt: new Date(startsAt).toISOString(), title: 'gestión del tiempo',
+    }]));
+    expect(title.disabled).toBe(true);
+    fireEvent.click(await screen.findByRole('button', { name: 'Consultar o reintentar programación' }));
+    await waitFor(() => expect(requests()).toHaveLength(2));
+    expect(requests()[1]).toEqual(requests()[0]);
   });
 });

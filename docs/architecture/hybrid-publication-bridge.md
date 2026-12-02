@@ -152,6 +152,11 @@ restricción por artefacto y plantilla preserva el aula programada entre
 revisiones. La información evaluativa y las notas se proyectan al instructor.
 Cada documento compartido expone únicamente sus secciones de participante.
 
+Cuando una plantilla histórica conserva un título de más de 160 caracteres, el
+formulario pide al instructor un título de aula válido. Academy guarda ese
+título en la sesión que aparece en Hub y lo incluye en la misma solicitud de
+programación al reintentar. La plantilla aprobada conserva su título original.
+
 La [activación](../../supabase/migrations/20261128125000_activate_hybrid_publication.sql)
 publica el curso y el currículo vigente en una transacción. La asignación
 continúa por las rutas empresariales. Cada solicitud al lector de archivos
