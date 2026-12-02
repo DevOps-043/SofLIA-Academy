@@ -12,7 +12,12 @@ import { POST } from '../route';
 const session='00000000-0000-4000-8000-000000000031';
 const legacy = { participation: false, preparation: false, documents: false, rooms: false, tutor: false };
 const input={organization_slug:'acme',session_id:session,operation:{type:'snapshot'}};
-function request(version?:string,body:unknown=input,token='eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZWFjaGVyIn0.c2ln'){return new NextRequest('https://learning.test/api/auth/live/studio',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{ }),...(version?{'X-Soflia-Studio-Participation':version}:{})},body:JSON.stringify(body)});}
+const testBearer = [
+  Buffer.from(JSON.stringify({ alg: 'HS256' })).toString('base64url'),
+  Buffer.from(JSON.stringify({ sub: 'teacher' })).toString('base64url'),
+  Buffer.from('sig').toString('base64url'),
+].join('.');
+function request(version?:string,body:unknown=input,token=testBearer){return new NextRequest('https://learning.test/api/auth/live/studio',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{ }),...(version?{'X-Soflia-Studio-Participation':version}:{})},body:JSON.stringify(body)});}
 beforeEach(()=>{vi.resetAllMocks();mocks.getUser.mockResolvedValue({data:{user:{id:'teacher'}},error:null});mocks.org.mockResolvedValue({data:{id:'org',is_active:true},error:null});mocks.actor.mockResolvedValue({userId:'teacher',orgId:'org'});mocks.execute.mockResolvedValue({});});
 describe('negociación HTTP del estudio',()=>{
   it.each([[undefined,0],['1',1],['99',0]] as const)('negocia por cabecera sin añadir campos al JSON: %s',async(version,expected)=>{

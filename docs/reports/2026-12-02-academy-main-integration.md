@@ -31,6 +31,10 @@ En una base desechable, la migración del tutor se aplicó dos veces. Las prueba
 verificaron permisos de la RPC, consentimiento vigente, rechazo de una organización
 ajena, deduplicación y sincronización de la revisión de Studio.
 
+Gitleaks señaló un JWT simulado de la prueba de autenticación en un commit
+anterior. La prueba construye ahora las partes del JWT dentro del fixture y
+conserva la validación de las cabeceras y de la sesión.
+
 ## Puesta en marcha
 
 La activación del tutor público requiere la
