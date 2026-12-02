@@ -14,7 +14,7 @@ const org=id(1), teacher=id(11), student=id(13), stranger=id(14), course=id(21),
 let db:PGlite;
 beforeAll(async()=>{
   db=await createWorkspaceDatabase(false);
-  for(const migration of ['20261012193000_live_studio_runtime.sql','20261103120000_live_studio_participation.sql']){
+  for(const migration of ['20261012193000_live_studio_runtime.sql','20261103120000_live_studio_participation.sql','20261119190000_live_studio_tutor.sql']){
     const sql=readFileSync(resolve(process.cwd(),'../../supabase/migrations',migration),'utf8');
     await db.exec(sql);await db.exec(sql);
   }
@@ -46,8 +46,8 @@ function post(previous:StudioState,command:string,user=student):StudioState{
 describe('participación transaccional',()=>{
   it('negocia formato nuevo y conserva forma legacy estricta',()=>{
     const response=studioResponseSchema.parse({snapshot:{session_id:session,user_id:student,can_manage:false,title:'Sesión',server_time:new Date().toISOString(),state:emptyStudioState(),asset_urls:{}}});
-    expect(projectStudioResponse(response,true).snapshot).toHaveProperty('participation_version',1);
-    const legacy=projectStudioResponse(response,false).snapshot!;
+    expect(projectStudioResponse(response, { participation: true }).snapshot).toHaveProperty('participation_version',1);
+    const legacy=projectStudioResponse(response).snapshot!;
     expect(legacy).not.toHaveProperty('participation_version');
     expect(legacy.state).not.toHaveProperty('participation');
     expect(legacy.state).not.toHaveProperty('reaction_events');
@@ -109,4 +109,39 @@ describe('participación transaccional',()=>{
     await expect(raw({...legacy,revision:3},2)).rejects.toThrow('STUDIO_CONFLICT');
     expect((await state()).revision).toBe(2);
   });
+});
+
+it('confirma el turno de SofLIA bajo el bloqueo del aula y exige consentimiento vigente', async () => {
+  const postId = randomUUID();
+  const attempt = randomUUID();
+  const initial = emptyStudioState();
+  await commit('post', post(initial, postId), student, postId);
+  const turn = async (action: 'claim' | 'complete', answer?: string, sources: string[] = [], organization = org) =>
+    db.query<{ accepted: boolean }>('select public.live_studio_tutor_turn($1,$2,$3,$4,$5,$6,2,$7,$8) as accepted',
+      [organization, student, session, postId, attempt, action, answer ?? null, sources]);
+
+  await db.exec('reset role; set role authenticated');
+  await expect(turn('claim')).rejects.toThrow('permission denied');
+  await expect(db.query('select answer from public.live_studio_tutor_turns')).rejects.toThrow('permission denied');
+  await db.exec('reset role; set role service_role');
+  await expect(turn('claim', undefined, [], id(888))).rejects.toThrow(/LIVE_FORBIDDEN|LIVE_NOT_FOUND/);
+  await expect(turn('claim')).rejects.toThrow('TUTOR_POLICY_REQUIRED');
+
+  await db.exec('reset role');
+  await db.query('insert into public.live_workspace_policies (organization_id, version, ai_enabled) values ($1,2,true)', [org]);
+  await db.query('insert into public.live_workspace_consents (session_id,user_id,policy_version,ai_enabled,telemetry_enabled) values ($1,$2,2,true,false)', [session, student]);
+  try {
+    await db.exec('set role service_role');
+    expect((await turn('claim')).rows).toEqual([{ accepted: true }]);
+    await expect(turn('claim')).rejects.toThrow('TUTOR_PENDING');
+    await expect(turn('complete', 'Respuesta académica', [teacher])).rejects.toThrow('TUTOR_POLICY_REQUIRED');
+    expect((await turn('complete', 'Respuesta académica')).rows).toEqual([{ accepted: true }]);
+    expect((await turn('claim')).rows).toEqual([{ accepted: false }]);
+    expect((await state()).revision).toBe(2);
+    expect((await db.query('select revision::int as revision from public.live_studio_revisions where session_id=$1', [session])).rows).toEqual([{ revision: 2 }]);
+  } finally {
+    await db.exec('reset role');
+    await db.query('delete from public.live_workspace_consents where session_id=$1 and user_id=$2', [session, student]);
+    await db.query('delete from public.live_workspace_policies where organization_id=$1', [org]);
+  }
 });

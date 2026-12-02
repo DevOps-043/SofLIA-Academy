@@ -17,6 +17,11 @@ type LiveTables = {
   live_studio_state: Table<{ session_id: string; revision: number; state: Json; updated_at: string }>;
   live_studio_commands: Table<{ session_id: string; user_id: string; id: string; payload_hash: string; revision: number; created_at: string }>;
 
+  live_studio_tutor_turns: Table<{
+    session_id: string; user_id: string; post_id: string; attempt_id: string;
+    started_at: string; answer: string | null;
+  }>;
+  live_workspace_consents: Table<{ session_id: string; user_id: string; policy_version: number; ai_enabled: boolean }>;
   organization_instructors: Table<{
     organization_id: string;
     user_id: string;
@@ -100,6 +105,11 @@ type LiveFunctions = {
   live_studio_purge: { Args: Record<string, never>; Returns: undefined };
   live_studio_commit: { Args: { p_org: string; p_user: string; p_session: string; p_id: string; p_hash: string; p_expected: number; p_type: string; p_state: Json }; Returns: number };
 
+  live_studio_tutor_turn: {
+    Args: { p_org: string; p_user: string; p_session: string; p_post: string; p_attempt: string;
+      p_action: string; p_policy: number; p_answer?: string; p_sources?: string[] };
+    Returns: boolean;
+  };
   live_workspace_snapshot: {
     Args: { p_org: string; p_user: string; p_session: string };
     Returns: Json;

@@ -15,11 +15,17 @@ describe('negociación HTTP del estudio',()=>{
     vi.mocked(verifiedHubUser).mockResolvedValue(id);vi.mocked(hubActorContext).mockResolvedValue({userId:id} as never);vi.mocked(executeStudio).mockResolvedValue({} as never);
     const request=new NextRequest('https://learning.example/api/auth/live/studio',{method:'POST',headers:{'Content-Type':'application/json',...(header?{'X-Soflia-Studio-Participation':header}:{})},body:JSON.stringify({organization_slug:'empresa',session_id:id,operation:{type:'snapshot'}})});
     expect((await POST(request)).status).toBe(200);
-    expect(executeStudio).toHaveBeenCalledWith({userId:id},id,{type:'snapshot'},enabled,0,0);
+    expect(executeStudio).toHaveBeenCalledWith({userId:id},id,{type:'snapshot'},{ participation: Boolean(enabled), preparation: false, documents: false, rooms: false, tutor: false });
   });
   it('rechaza identidad no autenticada antes de leer el contexto o ejecutar',async()=>{
     vi.mocked(verifiedHubUser).mockRejectedValue(new LiveError(401,'Sin sesión'));
     const response=await POST(new NextRequest('https://learning.example/api/auth/live/studio',{method:'POST',body:'{}'}));
     expect(response.status).toBe(401);expect(hubActorContext).not.toHaveBeenCalled();expect(executeStudio).not.toHaveBeenCalled();
+  });
+  it.each([['1',true],['2',false],['',false]] as const)('negocia salas con cabecera %s independientemente de participación',async(header,enabled)=>{
+    vi.mocked(verifiedHubUser).mockResolvedValue(id);vi.mocked(hubActorContext).mockResolvedValue({userId:id} as never);vi.mocked(executeStudio).mockResolvedValue({} as never);
+    const request=new NextRequest('https://learning.example/api/auth/live/studio',{method:'POST',headers:{'Content-Type':'application/json',...(header?{'X-Soflia-Studio-Rooms':header}:{})},body:JSON.stringify({organization_slug:'empresa',session_id:id,operation:{type:'snapshot'}})});
+    expect((await POST(request)).status).toBe(200);
+    expect(executeStudio).toHaveBeenCalledWith({userId:id},id,{type:'snapshot'},{ participation: false, preparation: false, documents: false, rooms: enabled, tutor: false });
   });
 });

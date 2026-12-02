@@ -1,35 +1,50 @@
 import type { z } from 'zod';
 import type { studioResponseSchema } from './live-studio.contract';
 
-/** Cada ampliación se negocia y el contenido reservado se entrega solo al instructor. */
+export type StudioCapabilities = Partial<Record<'participation' | 'preparation' | 'documents' | 'rooms' | 'tutor', boolean>>;
+
+/** Proyecta solo las ampliaciones negociadas y reserva la preparación para el instructor. */
 export function projectStudioResponse(
   response: z.infer<typeof studioResponseSchema>,
-  participation: boolean,
-  preparation = false,
-  documents = false,
+  { participation, preparation, documents, rooms, tutor }: StudioCapabilities = {},
 ) {
   if (!response.snapshot) return response;
-  const { engine_preparation, engine_payload_hash, ...publicState } = response.snapshot.state;
-  const { published_documents, ...snapshotFields } = response.snapshot;
-  void engine_payload_hash;
+  const { snapshot } = response;
+  const { engine_preparation, engine_payload_hash, room_activity, ...publicState } = snapshot.state;
+  const { published_documents, rooms_version, tutor_replies, ...snapshotFields } = snapshot;
+  void engine_payload_hash; void rooms_version;
+
   let visiblePreparation = engine_preparation;
   if (engine_preparation && !documents) {
     const { documents: reservedDocuments, ...legacyPreparation } = engine_preparation;
     void reservedDocuments;
     visiblePreparation = legacyPreparation;
   }
+
   const visible = {
     ...snapshotFields,
     ...(documents ? { published_documents: published_documents || [] } : {}),
+    ...(rooms ? { rooms_version: 1 as const } : {}),
+    ...(tutor && tutor_replies ? { tutor_replies } : {}),
     state: {
       ...publicState,
-      ...(preparation && response.snapshot.can_manage && visiblePreparation ? { engine_preparation: visiblePreparation } : {}),
+      ...(preparation && snapshot.can_manage && visiblePreparation ? { engine_preparation: visiblePreparation } : {}),
+      ...(rooms ? { room_activity } : {
+        practices: publicState.practices.map(({ collaboration, ...practice }) => {
+          void collaboration;
+          return practice;
+        }),
+        rooms: publicState.rooms.map(room => ({
+          ...room,
+          user_ids: snapshot.can_manage ? room.user_ids : room.user_ids.filter(user => user === snapshot.user_id),
+        })),
+      }),
     },
   };
   if (participation) return { ...response, snapshot: { ...visible, participation_version: 1 as const } };
   const { reaction_events, participation: ledger, moderation, ...state } = visible.state;
   const { message_interval_seconds, ...legacyModeration } = moderation;
-  const { participation_version, ...snapshot } = visible;
+  const { participation_version, ...previous } = visible;
   void reaction_events; void ledger; void message_interval_seconds; void participation_version;
-  return { ...response, snapshot: { ...snapshot, state: { ...state, moderation: legacyModeration } } };
+  return { ...response, snapshot: { ...previous, state: { ...state, moderation: legacyModeration } } };
 }

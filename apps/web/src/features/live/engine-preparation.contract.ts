@@ -7,6 +7,15 @@ const scene = z.object({ id, name: text(60), kind: z.enum(['slide', 'screen', 'i
 const material = z.object({ id, name: text(160), kind: z.enum(['file', 'reading', 'quiz']), asset_path: text(500), mime: text(100), bytes: z.number().int().min(1).max(25 * 1024 * 1024) }).strict();
 const quiz = z.object({ id, question: text(300), options: z.array(text(120)).min(2).max(6), correct: z.number().int().min(0).max(5) }).strict().refine(item => item.correct < item.options.length && new Set(item.options).size === item.options.length);
 
+const practiceCollaborationSchema = z.discriminatedUnion('mode', [
+  z.object({ mode: z.literal('individual') }).strict(),
+  z.object({ mode: z.literal('teams'), team_size: z.number().int().min(2).max(50) }).strict(),
+]);
+
+export const studioPracticeSchema = z.object({
+  id, title: text(160), instructions: text(2000), collaboration: practiceCollaborationSchema.optional(),
+}).strict();
+
 export const engineConductionSchema = z.object({
   documents: z.array(engineSessionDocumentSchema).length(14).optional(),
   minutes: z.number().int().min(15).max(480),
@@ -44,7 +53,7 @@ const sessionContent = z.object({
   scenes: z.array(scene).max(12),
   materials: z.array(material).max(20),
   quizzes: z.array(quiz).max(20),
-  practices: z.array(z.object({ id, title: text(160), instructions: text(2000) }).strict()).max(20),
+  practices: z.array(studioPracticeSchema).max(20),
   preparation: engineConductionSchema.optional(),
 }).strict();
 

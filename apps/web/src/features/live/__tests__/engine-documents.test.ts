@@ -47,10 +47,10 @@ describe('documentos por audiencia',()=>{
   it('conserva la forma de primera entrega y excluye preparación del alumno',()=>{
     const {state}=fixture();
     const snapshot:StudioSnapshot={session_id:id(10),user_id:id(1),can_manage:true,title:'Clase',server_time:now,state:projectStudioState(state,actor,now),asset_urls:{},published_documents:[]};
-    const legacy=projectStudioResponse({snapshot},true,true).snapshot!;
+    const legacy=projectStudioResponse({ snapshot }, { participation: true, preparation: true }).snapshot!;
     expect(legacy.state.engine_preparation).not.toHaveProperty('documents');
     expect(legacy).not.toHaveProperty('published_documents');
-    expect(projectStudioResponse({snapshot},true,true,true).snapshot?.state.engine_preparation?.documents).toHaveLength(14);
+    expect(projectStudioResponse({ snapshot }, { participation: true, preparation: true, documents: true }).snapshot?.state.engine_preparation?.documents).toHaveLength(14);
     expect(projectStudioState(state,{...actor,canManage:false},now)).not.toHaveProperty('engine_preparation');
   });
   it('rechaza documentos que repiten identidad o refieren bloques ajenos',()=>{

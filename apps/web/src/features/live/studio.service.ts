@@ -8,7 +8,8 @@ import type { z } from 'zod';
 import { createZoomStudioJoin } from './studio-zoom.server';
 import { verifyStudioAssets, studioAssetMime, STUDIO_ASSET_BUCKET } from './studio-assets.server';
 import { recordingOperation } from './recordings/service.server';
-import { projectStudioResponse } from './studio-response';
+import { projectStudioResponse, type StudioCapabilities } from './studio-response';
+import { readStudioTutorReplies, runStudioTutor } from './studio-tutor.server';
 
 const bucket = STUDIO_ASSET_BUCKET;
 async function revalidateStudioAccess(context: LiveContext, sessionId: string) {
@@ -18,8 +19,16 @@ async function revalidateStudioAccess(context: LiveContext, sessionId: string) {
   return liveSession(fresh, sessionId);
 }
 
-export async function executeStudio(context: LiveContext, sessionId: string, operation: z.infer<typeof studioOperationSchema>, participationVersion:0|1=0, preparationVersion:0|1=0, documentsVersion:0|1=0) {
-  if(participationVersion!==1&&operation.type==='command'&&['reaction','chat_interval'].includes(operation.command.type))throw new LiveError(409,'Actualiza Hub para usar los controles de participación.');
+export async function executeStudio(
+  context: LiveContext,
+  sessionId: string,
+  operation: z.infer<typeof studioOperationSchema>,
+  capabilities: StudioCapabilities = {},
+) {
+  const { participation, documents, rooms, tutor } = capabilities;
+  if (!participation && operation.type === 'command' && ['reaction', 'chat_interval'].includes(operation.command.type)) {
+    throw new LiveError(409, 'Actualiza Hub para usar los controles de participación.');
+  }
   if(operation.type==='recordings')return recordingOperation(context,sessionId,operation.operation);
   const { session, canManage } = await liveSession(context, sessionId);
   const user = checked(await context.db.from('users').select('display_name,first_name').eq('id', context.userId).single());
@@ -43,6 +52,11 @@ export async function executeStudio(context: LiveContext, sessionId: string, ope
     if (!upload) throw new LiveError(503, 'No se pudo preparar la subida');
     checked(await context.db.from('live_studio_assets').insert({ path, session_id: sessionId, status: 'staged' }));
     return { upload: { path, token: upload.token, url: upload.signedUrl } };
+  }
+  if (operation.type === 'soflia_public' || operation.type === 'soflia_private') {
+    if (!tutor) throw new LiveError(400, 'Actualiza el cliente para consultar a SofLIA.');
+    const tutor_answer = await runStudioTutor(context, session, state, actor, operation);
+    if (operation.type === 'soflia_private') return studioResponseSchema.parse({ tutor_answer });
   }
   let next = state;
   if (operation.type === 'command') {
@@ -77,21 +91,28 @@ export async function executeStudio(context: LiveContext, sessionId: string, ope
       }
     }
   }
-  if (operation.type === 'command') {
+  if (operation.type === 'command' || operation.type === 'soflia_public') {
     const latest = checked(await context.db.from('live_studio_state').select('state').eq('session_id', sessionId).maybeSingle());
     next = latest ? studioStateSchema.parse(latest.state) : emptyStudioState();
   }
   const now = new Date().toISOString();
-  const visible = projectStudioState(next, actor, now);
+  const visible = projectStudioState(next, actor, now, rooms);
   const paths = [...new Set([...visible.materials.map((item) => item.asset_path), ...visible.scenes.flatMap((scene) => scene.asset_path ? [scene.asset_path] : [])])];
   const asset_urls: Record<string, string> = {};
   if (paths.length) {
     const urls = checked(await context.db.storage.from(bucket).createSignedUrls(paths, 900));
     for (const item of urls || []) if (item.path && item.signedUrl && !item.error) asset_urls[item.path] = item.signedUrl;
   }
+  const tutor_replies = tutor ? await readStudioTutorReplies(context, sessionId, visible.messages) : undefined;
   // Revalidar membresía tras llamadas al proveedor antes de entregar contenido.
   const finalAccess = await revalidateStudioAccess(context, sessionId);
   if (finalAccess.canManage !== canManage) throw new LiveError(403, 'Los permisos de la sesión cambiaron');
-  const published_documents = projectPublishedDocuments(next);
-  return projectStudioResponse(studioResponseSchema.parse({ snapshot: { session_id: sessionId, user_id: actor.id, can_manage: actor.canManage, title: session.title, server_time: now, state: visible, asset_urls, published_documents } }), participationVersion === 1, preparationVersion === 1, documentsVersion === 1);
+  const published_documents = documents ? projectPublishedDocuments(next) : undefined;
+  const response = studioResponseSchema.parse({
+    snapshot: {
+      session_id: sessionId, user_id: actor.id, can_manage: actor.canManage, title: session.title,
+      server_time: now, state: visible, asset_urls, tutor_replies, published_documents,
+    },
+  });
+  return projectStudioResponse(response, capabilities);
 }

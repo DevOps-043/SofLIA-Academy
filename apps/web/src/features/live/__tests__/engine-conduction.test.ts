@@ -38,10 +38,10 @@ describe('preparación de sesión por rol y versión', () => {
   });
   it('solo devuelve preparación cuando el cliente negocia y el actor puede gestionar', () => {
     const response = { snapshot: { session_id: id(8), user_id: id(1), can_manage: true, title: 'Clase', server_time: now, state: prepared(), asset_urls: {} } };
-    expect(projectStudioResponse(response, true).snapshot?.state).not.toHaveProperty('engine_preparation');
-    expect(projectStudioResponse(response, false).snapshot?.state).not.toHaveProperty('engine_preparation');
-    expect(projectStudioResponse(response, true, true).snapshot?.state.engine_preparation).toBeDefined();
-    expect(projectStudioResponse({ snapshot: { ...response.snapshot, can_manage: false } }, true, true).snapshot?.state).not.toHaveProperty('engine_preparation');
+    expect(projectStudioResponse(response, { participation: true }).snapshot?.state).not.toHaveProperty('engine_preparation');
+    expect(projectStudioResponse(response).snapshot?.state).not.toHaveProperty('engine_preparation');
+    expect(projectStudioResponse(response, { participation: true, preparation: true }).snapshot?.state.engine_preparation).toBeDefined();
+    expect(projectStudioResponse({ snapshot: { ...response.snapshot, can_manage: false } }, { participation: true, preparation: true }).snapshot?.state).not.toHaveProperty('engine_preparation');
     expect(response.snapshot.state.engine_preparation).toBeDefined();
   });
   it('admite manifiesto anterior y limpia notas de una preparación reemplazada', () => {

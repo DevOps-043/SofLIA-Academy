@@ -19,7 +19,7 @@ describe('fronteras del estudio en Learning', () => {
     const ctx=context({from:(table:string)=>{const chain={select:()=>chain,eq:()=>chain,single:async()=>({data:{display_name:'Docente'},error:null}),maybeSingle:async()=>({data:table==='live_studio_state'?{state}:table==='organizations'?{is_active:true}:null,error:null})};return chain;}});
     mocks.liveSession.mockResolvedValue({session:{id:session,course_id:org,status:'live',title:'Clase'},canManage:true});mocks.liveActorContext.mockResolvedValue(ctx);
     const legacy=await executeStudio(ctx,session,{type:'snapshot'});expect(legacy.snapshot).not.toHaveProperty('participation_version');expect(legacy.snapshot?.state).not.toHaveProperty('reaction_events');expect(legacy.snapshot?.state.moderation).not.toHaveProperty('message_interval_seconds');
-    const modern=await executeStudio(ctx,session,{type:'snapshot'},1);expect(modern.snapshot).toHaveProperty('participation_version',1);expect(modern.snapshot?.state).toHaveProperty('reaction_events',[]);expect(modern.snapshot?.state.moderation).toHaveProperty('message_interval_seconds',15);
+    const modern=await executeStudio(ctx,session,{type:'snapshot'},{ participation: true });expect(modern.snapshot).toHaveProperty('participation_version',1);expect(modern.snapshot?.state).toHaveProperty('reaction_events',[]);expect(modern.snapshot?.state.moderation).toHaveProperty('message_interval_seconds',15);
     await expect(executeStudio(ctx,session,{type:'command',id:user,revision:0,command:{type:'reaction',emoji:'👏',room_id:null}})).rejects.toThrow('Actualiza Hub');
   });
   it('delega presencia obsoleta al merge SQL pero mantiene CAS para acciones del instructor', async () => {
@@ -82,7 +82,7 @@ describe('identidad inmutable de preparación', () => {
       return chain;
     } });
     mocks.liveSession.mockResolvedValue({ session: {id:session, course_id:org, status:'scheduled', title:'Clase'}, canManage:true });
-    await expect(executeStudio(ctx, session, {type:'command', id:user, revision:0, command:{type:'import_engine',manifest:{version:1,course_id:org,revision:state.engine_revision,scenes:[],materials:[],quizzes:[],practices:[]}}},1)).rejects.toThrow('otro contenido');
+    await expect(executeStudio(ctx, session, {type:'command', id:user, revision:0, command:{type:'import_engine',manifest:{version:1,course_id:org,revision:state.engine_revision,scenes:[],materials:[],quizzes:[],practices:[]}}},{ participation: true })).rejects.toThrow('otro contenido');
     expect(rpc).not.toHaveBeenCalled();
   });
 });
@@ -99,7 +99,7 @@ describe('reenvío de preparación ya aplicada', () => {
     }});
     mocks.liveSession.mockResolvedValue({session:{id:session,course_id:org,status:'scheduled',title:'Clase'},canManage:true});
     mocks.liveActorContext.mockResolvedValue(ctx);
-    const response=await executeStudio(ctx,session,{type:'command',id:user,revision:0,command},1,1,1);
+    const response=await executeStudio(ctx,session,{type:'command',id:user,revision:0,command},{ participation: true, preparation: true, documents: true });
     expect(response.snapshot?.state.revision).toBe(2);
     expect(rpc).not.toHaveBeenCalled();
   });
