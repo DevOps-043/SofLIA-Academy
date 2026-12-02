@@ -11,8 +11,9 @@ Fecha de corte 2026-11-10. Se eligió GitHub Actions por solicitud expresa del u
 - Par de API credentials de Zoom autorizado expresamente y guardado como secretos de Actions.
 - En Netlify, el mismo par se guarda en una única variable secreta de producción,
   limitada a Functions. El servidor firma JWT de quince minutos.
-- Storage conserva el bucket privado `live-recordings`. La consulta de control
-  encontró cero archivos almacenados y cero trabajos pendientes al corte.
+- Storage conserva el bucket privado `live-recordings`. La consulta inicial
+  encontró cero archivos almacenados y cero trabajos pendientes; el ensayo final
+  confirmó una grabación importada y reproducible.
 
 ## Evidencia externa
 
@@ -54,17 +55,29 @@ creados durante esta activación. La siguiente publicación terminó correctamen
 - npm audit mantiene un fallo de dependencias preexistentes. Este cambio conserva
   el lockfile y la comprobación de seguridad.
 
-## Pendiente de prueba completa
+## Prueba completa aprobada
 
-Al corte no existen aulas Video SDK creadas en Learning. El Hub restauró la
-identidad del instructor y mostró su sesión anterior de Zoom Meetings. Hace falta
-crear una nueva aula mediante el acceso normal del instructor, conectar desde
-Hub, generar una grabación y verificar archivo privado y reproducción autorizada.
+El instructor accedió mediante el inicio de sesión normal y conectó desde Hub el
+aula `79fdbc43-49e9-4ba2-a9aa-17416dcbb015`, «Prueba Video SDK · SofLIA · 10 noviembre».
+El Hub de prueba utilizó `--use-fake-device-for-media-stream`: únicamente cámara
+y audio sintéticos, conforme a la autorización. El monitor integrado mostró el
+patrón verde y el encabezado confirmó «Grabación en curso». Después se cerró la llamada.
 
-La descarga del piloto y el lote vacío no acreditan la transferencia S3 de un aula.
-El navegador integrado del Hub devolvió ERR_BLOCKED_BY_CLIENT para Learning.
-El acceso por Chrome quedó pendiente de inicio de sesión del instructor y, en la
-última comprobación, el conector informó uso local del navegador desactivado.
+La [ejecución 42919931918](https://github.com/DevOps-043/SofLIA-Learning/actions/runs/42919931918),
+disparada manualmente sobre `bef860dfbca9bb9f339c2648ec21a83cbeb3fe09`, terminó
+correctamente. Su log confirmó una grabación vinculada y un trabajo archivado.
+
+El panel autenticado de Learning mostró «Edición 1 · Lista», un segmento,
+«Privada» y «Cobertura por revisar». «Ver grabación» cargó un vídeo de 104,48 segundos,
+640 × 360, sin error del reproductor. La reproducción avanzó y mostró el patrón
+verde de la muestra. No se publicó para alumnos ni se habilitó «Permitir ver
+después en Learning». El aviso de cobertura es coherente con un ensayo corto
+dentro de una sesión académica programada de quince minutos.
+
+Este ensayo acredita conexión del instructor, grabación Video SDK, importación
+mediante Actions y reproducción privada autenticada. No cubre una clase con varios
+alumnos, captura de pantalla real o dispositivos físicos. El cron importa cada
+dos horas y depende de que Zoom haya terminado de procesar el archivo.
 
 ## Reversión
 
