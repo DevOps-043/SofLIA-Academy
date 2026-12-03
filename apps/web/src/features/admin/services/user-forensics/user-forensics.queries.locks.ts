@@ -60,7 +60,7 @@ async function fetchGrantedByEmails(
   supabase: LooseClient,
   unlocks: AttemptUnlockRecord[],
 ): Promise<Map<string, string>> {
-  const adminIds = [...new Set(unlocks.map((unlock) => unlock.grantedBy).filter(Boolean))]
+  const adminIds = [...new Set(unlocks.map((unlock) => unlock.grantedBy).filter((id): id is string => Boolean(id)))]
   if (adminIds.length === 0) return new Map()
 
   const { data } = await fromLoose<{ id: string; email: string | null }>(supabase, 'users')

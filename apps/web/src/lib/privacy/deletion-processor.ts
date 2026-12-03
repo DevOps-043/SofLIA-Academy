@@ -1,6 +1,7 @@
 import 'server-only'
 
-import { createHmac } from 'crypto'
+import { deleteAccountIdentity } from './delete-account-identity.server'
+import { hashSubjectId } from './subject-hash.server'
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fromLoose } from '@/lib/supabase/looseQuery'
@@ -23,6 +24,9 @@ type PrivacyDeletionRequestRow = {
 
 type PrivacyDeletionRequestUpdate = {
   completed_at?: string
+  next_attempt_at?: string
+  requester_ip?: null
+  user_agent?: null
   metadata?: Record<string, unknown>
   status?: 'pending' | 'cancelled' | 'completed'
   subject_user_id?: string | null
@@ -37,15 +41,7 @@ type PrivacyDeletionTombstoneInsert = {
   subject_id_hash: string
 }
 
-type DeleteUserCascadeRpcClient = {
-  rpc: (
-    fn: 'delete_user_cascade',
-    args: { target_user_id: string },
-  ) => Promise<{ data: unknown; error: { message?: string } | null }>
-}
-
 const DEFAULT_BATCH_SIZE = 25
-const LOCAL_TOMBSTONE_SECRET = 'local-privacy-tombstone-secret'
 
 export async function processDuePrivacyDeletions(
   now = new Date(),
@@ -61,6 +57,7 @@ export async function processDuePrivacyDeletions(
     .select('id, user_id, subject_user_id, requested_at, scheduled_deletion_at, metadata')
     .eq('status', 'pending')
     .lte('scheduled_deletion_at', now.toISOString())
+    .lte('next_attempt_at', now.toISOString())
     .order('scheduled_deletion_at', { ascending: true })
     .limit(batchSize)
 
@@ -96,22 +93,14 @@ async function processPrivacyDeletionRequest(
   request: PrivacyDeletionRequestRow,
   now: Date,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
-  const supabase = createAdminClient()
-  const rpcClient = supabase as unknown as DeleteUserCascadeRpcClient
-
   try {
     const subjectUserId = readSubjectUserId(request)
+    await deleteAccountIdentity(subjectUserId)
 
-    const { error } = await rpcClient.rpc('delete_user_cascade', {
-      target_user_id: subjectUserId,
-    })
-
-    if (error) {
-      throw new Error(error.message ?? 'delete_user_cascade failed')
-    }
-
-    await markDeletionRequestCompleted(request, now)
     const tombstoneError = await tryCreateDeletionTombstone(request, now)
+    if (tombstoneError) throw new Error('DELETION_TOMBSTONE_FAILED')
+    const completed = await markDeletionRequestCompleted(request, now)
+    if (!completed) return { ok: true }
 
     await writeSecurityAuditLog({
       action: 'privacy-deletion-completed',
@@ -123,7 +112,6 @@ async function processPrivacyDeletionRequest(
         requestId: request.id,
         scheduledDeletionAt: request.scheduled_deletion_at,
         subjectIdHash: hashSubjectId(subjectUserId),
-        tombstoneWriteFailed: Boolean(tombstoneError),
       },
     })
 
@@ -161,7 +149,7 @@ async function markDeletionRequestCompleted(
     'privacy_deletion_requests',
   )
 
-  const { error } = await requests
+  const { data, error } = await requests
     .update({
       completed_at: now.toISOString(),
       metadata: {
@@ -171,14 +159,20 @@ async function markDeletionRequestCompleted(
         subjectIdHash: hashSubjectId(subjectUserId),
       },
       status: 'completed',
+      requester_ip: null,
+      user_agent: null,
       subject_user_id: null,
       user_id: null,
     })
+    .eq('status', 'pending')
     .eq('id', request.id)
+    .select('id')
+    .maybeSingle()
 
   if (error) {
     throw new Error(error.message)
   }
+  return Boolean(data)
 }
 
 async function markDeletionRequestFailed(
@@ -197,8 +191,10 @@ async function markDeletionRequestFailed(
       ? previousMetadata.deletionAttempts
       : 0
 
+  const retryDelayMs = Math.min(24, 2 ** Math.min(previousAttempts, 5)) * 60 * 60 * 1000
   await requests
     .update({
+      next_attempt_at: new Date(now.getTime() + retryDelayMs).toISOString(),
       metadata: {
         ...previousMetadata,
         deletionAttempts: previousAttempts + 1,
@@ -209,6 +205,7 @@ async function markDeletionRequestFailed(
           : undefined,
       },
     })
+    .eq('status', 'pending')
     .eq('id', request.id)
 }
 
@@ -253,20 +250,4 @@ function readSubjectUserId(request: PrivacyDeletionRequestRow) {
   }
 
   return request.subject_user_id
-}
-
-export function hashSubjectId(userId: string) {
-  const secret =
-    process.env.PRIVACY_TOMBSTONE_SECRET ||
-    process.env.USER_JWT_SECRET
-
-  if (secret) {
-    return createHmac('sha256', secret).update(userId).digest('hex')
-  }
-
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('PRIVACY_TOMBSTONE_SECRET is required in production')
-  }
-
-  return createHmac('sha256', LOCAL_TOMBSTONE_SECRET).update(userId).digest('hex')
 }

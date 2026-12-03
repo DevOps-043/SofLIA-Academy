@@ -39,6 +39,8 @@ type DueRequestsChain = {
 type UpdateChain = {
   eq: ViMock
   update: ViMock
+  select: ViMock
+  maybeSingle: ViMock
 }
 
 type UpsertTable = {
@@ -65,12 +67,16 @@ describe('processDuePrivacyDeletions', () => {
     const completedUpdateChain = createUpdateChain()
     const tombstoneTable = createUpsertTable()
     const rpc = vi.fn(async () => ({ data: null, error: null }))
+    const deleteUser = vi.fn(async () => ({ error: null }))
+    const getUserById = vi.fn(async () => ({
+      data: { user: null }, error: { status: 404, code: 'user_not_found' },
+    }))
 
     mockAdminClients(
       clientWithTable(dueRequestsChain),
-      { rpc } as unknown as SupabaseAdminClient,
-      clientWithTable(completedUpdateChain),
+      { rpc, auth: { admin: { deleteUser, getUserById } } } as unknown as SupabaseAdminClient,
       clientWithTable(tombstoneTable),
+      clientWithTable(completedUpdateChain),
     )
 
     const result = await processDuePrivacyDeletions(
@@ -78,9 +84,11 @@ describe('processDuePrivacyDeletions', () => {
     )
 
     expect(result).toEqual({ completed: 1, errors: [], scanned: 1 })
-    expect(rpc).toHaveBeenCalledWith('delete_user_cascade', {
+    expect(rpc).toHaveBeenCalledWith('erase_academy_user_data', {
       target_user_id: 'user-1',
     })
+    expect(deleteUser).toHaveBeenCalledWith('user-1')
+    expect(getUserById).toHaveBeenCalledWith('user-1')
     expect(completedUpdateChain.update).toHaveBeenCalledWith(
       expect.objectContaining({
         completed_at: '2026-05-18T10:01:00.000Z',
@@ -105,6 +113,31 @@ describe('processDuePrivacyDeletions', () => {
     )
   })
 
+  it('mantiene la baja pendiente si Auth todavía devuelve la identidad', async () => {
+    const failureUpdate = createUpdateChain()
+    const auth = {
+      deleteUser: vi.fn(async () => ({ error: null })),
+      getUserById: vi.fn(async () => ({ data: { user: { id: dueRequest.subject_user_id } }, error: null })),
+    }
+    mockAdminClients(
+      clientWithTable(createDueRequestsChain([dueRequest])),
+      { rpc: vi.fn(async () => ({ error: null })), auth: { admin: auth } } as unknown as SupabaseAdminClient,
+      clientWithTable(failureUpdate),
+    )
+
+    const result = await processDuePrivacyDeletions(new Date('2026-05-18T10:01:00.000Z'))
+
+    expect(result.completed).toBe(0)
+    expect(result.errors).toEqual([{ requestId: 'request-1', message: 'AUTH_DELETE_UNVERIFIED' }])
+    expect(failureUpdate.update).toHaveBeenCalledWith(expect.objectContaining({
+      next_attempt_at: '2026-05-18T11:01:00.000Z',
+      metadata: expect.objectContaining({ deletionAttempts: 1 }),
+    }))
+    expect(writeSecurityAuditLog).not.toHaveBeenCalledWith(expect.objectContaining({
+      action: 'privacy-deletion-completed',
+    }))
+  })
+
   it('keeps the request pending and records a failed attempt when cascade deletion fails', async () => {
     const dueRequestsChain = createDueRequestsChain([
       { ...dueRequest, metadata: { deletionAttempts: 2 } },
@@ -112,7 +145,7 @@ describe('processDuePrivacyDeletions', () => {
     const failedUpdateChain = createUpdateChain()
     const rpc = vi.fn(async () => ({
       data: null,
-      error: { message: 'delete failed' },
+      error: { code: '23503', message: 'UNCLASSIFIED_USER_REFERENCE' },
     }))
 
     mockAdminClients(
@@ -127,14 +160,14 @@ describe('processDuePrivacyDeletions', () => {
 
     expect(result).toEqual({
       completed: 0,
-      errors: [{ requestId: 'request-1', message: 'delete failed' }],
+      errors: [{ requestId: 'request-1', message: '23503: UNCLASSIFIED_USER_REFERENCE' }],
       scanned: 1,
     })
     expect(failedUpdateChain.update).toHaveBeenCalledWith(
       expect.objectContaining({
         metadata: expect.objectContaining({
           deletionAttempts: 3,
-          lastDeletionError: 'delete failed',
+          lastDeletionError: '23503: UNCLASSIFIED_USER_REFERENCE',
           subjectIdHash: expect.stringMatching(/^[a-f0-9]{64}$/),
         }),
       }),
@@ -163,7 +196,9 @@ function createDueRequestsChain(
 function createUpdateChain(): UpdateChain {
   const chain = {} as UpdateChain
   chain.update = vi.fn(() => chain)
-  chain.eq = vi.fn(async () => ({ error: null }))
+  chain.eq = vi.fn(() => chain)
+  chain.select = vi.fn(() => chain)
+  chain.maybeSingle = vi.fn(async () => ({ data: { id: dueRequest.id }, error: null }))
   return chain
 }
 

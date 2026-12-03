@@ -144,13 +144,16 @@ export function AdminUsersPage() {
     }
   }
 
+  const [deletionStatus, setDeletionStatus] = useState<'pending' | 'completed' | 'not_found' | null>(null)
+
   const handleDeleteUser = (user: AdminUser) => {
+    setDeletionStatus(null)
     state.setDeletingUser(user)
     state.setIsDeleteModalOpen(true)
   }
 
   // "Eliminar" desde la zona de riesgo del Panel Maestro: se cierra el panel
-  // y se reutiliza el modal de borrado existente (mismas validaciones y cascada).
+  // y se reutiliza el modal de borrado existente (misma solicitud de baja).
   const handleRequestDeleteFromPanel = (user: AdminUser) => {
     closeMasterPanel()
     handleDeleteUser(user)
@@ -158,10 +161,11 @@ export function AdminUsersPage() {
 
   const handleConfirmDelete = async () => {
     if (!state.deletingUser) return
-    await deleteAdminUser(state.deletingUser, t)
-    await refetch()
+    const status = await deleteAdminUser(state.deletingUser, t)
+    setDeletionStatus(status)
     state.setIsDeleteModalOpen(false)
     state.setDeletingUser(null)
+    await refetch()
   }
 
   const handleSaveNewUser = async (userData: NewAdminUserData) => {
@@ -176,6 +180,15 @@ export function AdminUsersPage() {
   return (
     <div>
       <div className="mx-auto max-w-7xl space-y-6">
+        {deletionStatus === 'pending' && (
+          <p role="status">{t('users.page.deletionQueued', 'La solicitud de baja quedó en cola.')}</p>
+        )}
+        {deletionStatus === 'completed' && (
+          <p role="status">{t('users.page.deletionCompleted', 'La baja de la cuenta ya se completó.')}</p>
+        )}
+        {deletionStatus === 'not_found' && (
+          <p role="status">{t('users.page.deletionNotFound', 'La cuenta ya no figura en el directorio.')}</p>
+        )}
         <AdminUsersHero filteredCount={total} isRefreshing={state.isRefreshing} onAddClick={() => state.setIsAddModalOpen(true)} onRefresh={handleRefresh} t={t} />
         <AdminUsersStatsGrid stats={stats} t={t} />
         <AdminUsersFilterBar

@@ -23,7 +23,7 @@ interface AttemptUnlockRow {
   activity_id: string | null
   enrollment_id: string | null
   effective_from: string
-  granted_by: string
+  granted_by: string | null
   reason: string | null
   created_at: string | null
 }

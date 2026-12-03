@@ -58,7 +58,7 @@ export class AdminUsersService {
     userId: string,
     adminUserId: string,
     requestInfo?: AdminUserRequestInfo,
-  ): Promise<void> {
+  ): ReturnType<typeof deleteAdminUser> {
     return deleteAdminUser(userId, adminUserId, requestInfo)
   }
 }

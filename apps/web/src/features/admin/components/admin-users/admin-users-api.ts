@@ -58,9 +58,10 @@ export async function saveAdminUser(
 
 export async function deleteAdminUser(user: AdminUser, t: TFunction<'admin'>) {
   const response = await fetch(`/api/admin/users/${user.id}`, { method: 'DELETE' })
-  if (response.ok) return
-  const errorData = await parseErrorResponse(response)
-  throw new Error(getStringValue(errorData, 'error') || t('users.page.errors.deleteFailed'))
+  const data = await parseErrorResponse(response)
+  if (response.ok) return data.status === 'pending' ? 'pending' : 'completed'
+  if (response.status === 404 && data.error === 'USER_NOT_FOUND') return 'not_found'
+  throw new Error(getStringValue(data, 'message') || getStringValue(data, 'error') || t('users.page.errors.deleteFailed'))
 }
 
 export async function createAdminUser(userData: NewAdminUserData, t: TFunction<'admin'>) {

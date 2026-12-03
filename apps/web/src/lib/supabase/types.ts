@@ -1353,6 +1353,7 @@ export type Database = {
           cancelled_at: string | null
           completed_at: string | null
           id: string | null
+          next_attempt_at: string
           metadata: Json
           requested_at: string
           requester_ip: string | null
@@ -1366,6 +1367,7 @@ export type Database = {
           cancelled_at?: string | null
           completed_at?: string | null
           id?: string | null
+          next_attempt_at?: string
           metadata?: Json
           requested_at?: string
           requester_ip?: string | null
@@ -1379,6 +1381,7 @@ export type Database = {
           cancelled_at?: string | null
           completed_at?: string | null
           id?: string | null
+          next_attempt_at?: string
           metadata?: Json
           requested_at?: string
           requester_ip?: string | null
@@ -11771,6 +11774,10 @@ export type Database = {
       }
     }
     Functions: {
+      erase_academy_user_data: {
+        Args: { target_user_id: string }
+        Returns: Json
+      }
       // ---------------------------------------------------------------
       // Funciones RPC anadidas a mano para cerrar el desfase con la base real.
       // Firmas tomadas directamente del SQL de sus migraciones (indicadas en

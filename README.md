@@ -456,6 +456,8 @@ npm run type-check:features --workspace=apps/web
 
 ## Referencias internas
 
+- [Ciclo de vida de usuarios y membresías](docs/operations/ciclo-de-vida-de-usuarios.md).
+
 - `AGENTS.md`: reglas de trabajo para agentes/codex.
 - `docs/ARQUITECTURA-COMPLETA.md`: contexto historico de arquitectura.
 - `docs/PRD_MASTER.md`: requerimientos de producto.

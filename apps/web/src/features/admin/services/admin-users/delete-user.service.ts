@@ -1,45 +1,62 @@
-import { createClient } from '../../../../lib/supabase/server'
-import { deleteSupabaseAuthUser } from '@/features/auth/services/supabase-auth-bridge.service'
-import { SELECT_COLUMNS } from '../../../../lib/supabase/select-types'
+
 import { createAdminClient } from './client'
-import { logUserDeleteAttempt } from './delete-user.audit'
-import { prepareRequiredInstructorReferencesForDelete } from './delete-user.instructor-reassign'
-import { deleteUserManually } from './delete-user.manual'
-import { deleteUserViaRpc } from './delete-user.rpc'
 import type { AdminUserRequestInfo } from './types'
+import { hashSubjectId } from '@/lib/privacy/subject-hash.server'
+
+type DeletionStatus = 'pending' | 'completed' | 'not_found'
 
 export async function deleteAdminUser(
   userId: string,
   adminUserId: string,
-  requestInfo?: AdminUserRequestInfo,
-) {
-  const supabase = await createClient()
-  const adminSupabase = createAdminClient()
-
-  const { data: userData } = await supabase
-    .from('users')
-    .select(SELECT_COLUMNS.users)
-    .eq('id', userId)
-    .single()
-
-  if (!userData) {
-    throw new Error('Usuario no encontrado')
+  _requestInfo?: AdminUserRequestInfo,
+): Promise<DeletionStatus> {
+  if (userId === adminUserId) {
+    throw new Error('Usa el flujo de privacidad para solicitar la baja de tu propia cuenta.')
   }
+  const admin = createAdminClient()
+  const status = await getDeletionStatus(admin, userId)
+  if (status !== 'available') return status
 
-  await logUserDeleteAttempt(userId, adminUserId, userData, requestInfo)
-
-  await prepareRequiredInstructorReferencesForDelete(
-    adminSupabase,
-    userId,
-    adminUserId,
-  )
-
-  const deletedViaRpc = await deleteUserViaRpc(adminSupabase, userId)
-  if (deletedViaRpc) {
-    await deleteSupabaseAuthUser(userId)
-    return
+  const { error } = await admin.from('privacy_deletion_requests').insert({
+    user_id: userId,
+    subject_user_id: userId,
+    scheduled_deletion_at: new Date().toISOString(),
+    metadata: { source: 'platform-admin', requestedBy: adminUserId },
+  })
+  if (!error || error.code === '23505') return 'pending'
+  if (error.code === '23503') {
+    // El procesador pudo retirar el perfil entre la lectura y la inserción.
+    const currentStatus = await getDeletionStatus(admin, userId)
+    if (currentStatus !== 'available') return currentStatus
   }
+  throw error
+}
 
-  await deleteUserManually(adminSupabase, userId)
-  await deleteSupabaseAuthUser(userId)
+async function getDeletionStatus(
+  admin: ReturnType<typeof createAdminClient>,
+  userId: string,
+): Promise<DeletionStatus | 'available'> {
+  const { data: target, error: targetError } = await admin
+    .from('users').select('id').eq('id', userId).maybeSingle()
+  if (targetError) throw targetError
+
+  const { data: pending, error: pendingError } = await admin
+    .from('privacy_deletion_requests')
+    .select('id')
+    .eq('subject_user_id', userId)
+    .eq('status', 'pending')
+    .maybeSingle()
+  if (pendingError) throw pendingError
+  if (pending) return 'pending'
+  if (target) return 'available'
+
+  const { data: completed, error: completedError } = await admin
+    .from('privacy_deletion_requests')
+    .select('id')
+    .eq('status', 'completed')
+    .contains('metadata', { subjectIdHash: hashSubjectId(userId.toLowerCase()) })
+    .limit(1)
+    .maybeSingle()
+  if (completedError) throw completedError
+  return completed ? 'completed' : 'not_found'
 }

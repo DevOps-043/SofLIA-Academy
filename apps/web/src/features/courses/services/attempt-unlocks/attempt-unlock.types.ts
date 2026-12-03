@@ -33,7 +33,7 @@ export interface AttemptUnlockRecord {
   activityId: string | null
   enrollmentId: string | null
   effectiveFromUtc: string
-  grantedBy: string
+  grantedBy: string | null
   reason: string | null
   createdAtUtc: string | null
 }

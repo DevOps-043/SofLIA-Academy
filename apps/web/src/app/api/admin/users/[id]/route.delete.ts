@@ -1,63 +1,47 @@
+
 import { NextRequest, NextResponse } from 'next/server'
-
-import { AdminUsersService } from '@/features/admin/services/adminUsers.service'
-
-import { requireAdmin } from '@/lib/auth/requireAdmin'
-
-import { UpdateUserSchema } from '@/lib/schemas/user.schema'
-
 import { z } from 'zod'
-
-function getErrorDetails(error: unknown): string | null {
-  if (!error || typeof error !== 'object' || !('details' in error)) {
-    return null
-  }
-
-  const { details } = error
-  return typeof details === 'string' ? details : null
-}
+import { AdminUsersService } from '@/features/admin/services/adminUsers.service'
+import { apiError } from '@/lib/api/errors'
+import { requireAdmin } from '@/lib/auth/requireAdmin'
+import { logger } from '@/lib/logger'
 
 export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
 ) {
-  try {
-    // ✅ SEGURIDAD: Verificar autenticación y autorización de admin
-    const auth = await requireAdmin()
-    if (auth instanceof NextResponse) return auth
-    
-    const { id: userId } = await params
-    
-    // ✅ SEGURIDAD: Usar ID real del administrador autenticado
-    const adminUserId = auth.userId
-    
-    // Obtener información de la request para auditoría
-    const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown'
-    const userAgent = request.headers.get('user-agent') || 'unknown'
+  const auth = await requireAdmin()
+  if (auth instanceof NextResponse) return auth
 
-    await AdminUsersService.deleteUser(userId, adminUserId, { ip, userAgent })
+  const { id: userId } = await params
+  if (!z.string().uuid().safeParse(userId).success) {
+    return apiError('INVALID_USER_ID', 'El identificador de usuario no es válido.', 400)
+  }
+  if (auth.userId === userId) {
+    return apiError('FORBIDDEN', 'Solicita la baja de tu propia cuenta desde privacidad.', 403)
+  }
+
+  try {
+    const status = await AdminUsersService.deleteUser(userId, auth.userId)
+
+    if (status === 'not_found') {
+      return apiError('USER_NOT_FOUND', 'La cuenta ya no figura en el directorio.', 404)
+    }
+    if (status === 'completed') {
+      return NextResponse.json({
+        success: true,
+        status,
+        message: 'La baja de la cuenta ya se completó.',
+      })
+    }
 
     return NextResponse.json({
       success: true,
-      message: 'Usuario eliminado correctamente'
-    })
+      status,
+      message: 'La solicitud de baja quedó en cola.',
+    }, { status: 202 })
   } catch (error) {
-    
-    // Proporcionar mensaje más específico para errores de clave foránea
-    if (error && typeof error === 'object' && 'code' in error && error.code === '23503') {
-      return NextResponse.json(
-        { 
-          error: 'No se puede eliminar el usuario porque tiene referencias activas en otras tablas. Por favor, elimine primero las referencias relacionadas.',
-          details: getErrorDetails(error) || 'Restricción de clave foránea'
-        },
-        { status: 400 }
-      )
-    }
-    
-    const message = error instanceof Error ? error.message : 'Error al eliminar usuario'
-    return NextResponse.json(
-      { error: message },
-      { status: 500 }
-    )
+    logger.error('Error al encolar la baja administrativa', error instanceof Error ? error : undefined)
+    return apiError('ACCOUNT_DELETION_QUEUE_FAILED', 'No se pudo encolar la baja de la cuenta.', 500)
   }
 }

@@ -44,7 +44,7 @@ interface AdminUsersResponse {
 
 // 🚀 OPTIMIZACIÓN: Implementar SWR para caché y revalidación automática con paginación
 const fetcher = async (url: string): Promise<AdminUsersResponse> => {
-  const response = await fetch(url)
+  const response = await fetch(url, { cache: 'no-store' })
 
   if (!response.ok) {
     throw new Error('Error al obtener usuarios')
@@ -78,7 +78,7 @@ export function useAdminUsers(options: UseAdminUsersOptions = {}): UseAdminUsers
     fetcher,
     {
       // Configuración optimizada para lista de usuarios
-      revalidateOnFocus: false,           // No revalidar al hacer focus
+      revalidateOnFocus: true,
       revalidateOnReconnect: true,        // Revalidar al reconectar
       dedupingInterval: 30000,            // Deduplicar requests en 30 segundos
       refreshInterval: 120000,            // Auto-refresh cada 2 minutos

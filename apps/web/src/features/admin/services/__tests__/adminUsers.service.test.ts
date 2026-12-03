@@ -144,9 +144,9 @@ describe('AdminUsersService.createUser', () => {
 
 describe('AdminUsersService.deleteUser', () => {
   it('delegates to deleteAdminUser', async () => {
-    vi.mocked(deleteAdminUser).mockResolvedValue(undefined)
+    vi.mocked(deleteAdminUser).mockResolvedValue('pending')
 
-    await AdminUsersService.deleteUser('user-1', 'admin-1')
+    await expect(AdminUsersService.deleteUser('user-1', 'admin-1')).resolves.toBe('pending')
 
     expect(deleteAdminUser).toHaveBeenCalledWith('user-1', 'admin-1', undefined)
   })

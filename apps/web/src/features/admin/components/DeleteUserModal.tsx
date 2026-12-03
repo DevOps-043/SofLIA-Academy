@@ -44,7 +44,7 @@ export function DeleteUserModal({ user, isOpen, onClose, onConfirm }: DeleteUser
   const affectedItems = [
     { label: t('users.deleteModal.sessions'), icon: CheckCircle2 },
     { label: t('users.deleteModal.favorites'), icon: Heart },
-    { label: t('users.deleteModal.associatedData'), icon: Database },
+    { label: t('users.deleteModal.retainedHistory', 'Historial académico y de auditoría según la política de conservación'), icon: Database },
   ]
 
   return createPortal(
@@ -93,10 +93,10 @@ export function DeleteUserModal({ user, isOpen, onClose, onConfirm }: DeleteUser
                 </div>
                 <div className="min-w-0">
                   <h2 className="text-xl font-extrabold tracking-tight" style={{ color: theme.textColor }}>
-                    {t('users.deleteModal.title')}
+                    {t('users.deleteModal.queueTitle', 'Solicitar baja de la cuenta')}
                   </h2>
                   <p className="mt-1 text-sm font-medium" style={{ color: theme.subtextColor }}>
-                    {t('users.deleteModal.confirmQuestion')}
+                    {t('users.deleteModal.queueQuestion', 'La solicitud se procesará en segundo plano.')}
                   </p>
                 </div>
               </div>
@@ -144,7 +144,7 @@ export function DeleteUserModal({ user, isOpen, onClose, onConfirm }: DeleteUser
               }}
             >
               <p className="text-sm leading-relaxed" style={{ color: theme.subtextColor }}>
-                {t('users.deleteModal.irreversible')}
+                {t('users.deleteModal.queueWarning', 'La baja es irreversible una vez completada.')}
               </p>
             </div>
 
@@ -185,7 +185,7 @@ export function DeleteUserModal({ user, isOpen, onClose, onConfirm }: DeleteUser
               }}
             >
               <p className="text-xs font-extrabold uppercase tracking-wider" style={{ color: theme.warningColor }}>
-                {t('users.deleteModal.alsoDeleted')}
+                {t('users.deleteModal.queuePolicy', 'Tratamiento de los datos durante la baja')}
               </p>
               <div className="mt-3 space-y-2">
                 {affectedItems.map((item) => {

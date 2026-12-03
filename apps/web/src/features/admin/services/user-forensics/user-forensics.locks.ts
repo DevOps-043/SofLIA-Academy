@@ -197,7 +197,7 @@ function buildLock(input: LockGroupInput): ForensicAttemptLock | null {
       ? {
           unlockId: unlock.unlockId,
           effectiveFromUtc: unlock.effectiveFromUtc,
-          grantedByEmail: input.grantedByEmails.get(unlock.grantedBy) ?? null,
+          grantedByEmail: unlock.grantedBy ? input.grantedByEmails.get(unlock.grantedBy) ?? null : null,
           reason: unlock.reason,
         }
       : null,
