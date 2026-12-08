@@ -37,6 +37,41 @@ afterEach(() => {
 });
 
 describe("Sesiones e instructores disponibles permanentemente", () => {
+  it("habilita el acceso de instructor solo después de confirmar el correo", async () => {
+    mocks.fetch.mockImplementation(async (url: string) => {
+      if (url.endsWith("/calendar")) return { connected: [] };
+      if (url.endsWith("/instructors")) return { success: true };
+      return catalog;
+    });
+    render(
+      <SWRConfig value={{ provider: () => new Map() }}>
+        <InstructorWorkspace orgSlug="demo" view="in-live" />
+      </SWRConfig>,
+    );
+    const form = within(await screen.findByRole("form", { name: "Acceso de instructor" }));
+    const email = "instructor-qa@example.test";
+    fireEvent.change(form.getByRole("textbox", { name: "Correo del miembro" }), { target: { value: email } });
+    fireEvent.click(form.getByRole("button", { name: "Habilitar instructor" }));
+    expect(form.getByRole("status")).toHaveTextContent(email);
+    expect(mocks.fetch.mock.calls.some(([url]) => url.endsWith("/instructors"))).toBe(false);
+
+    fireEvent.click(form.getByRole("button", { name: "Confirmar acceso de instructor" }));
+    expect(await form.findByText(`Acceso de instructor habilitado para ${email}.`)).toBeVisible();
+    expect(mocks.fetch.mock.calls.filter(([url]) => url.endsWith("/instructors")))
+      .toEqual([["/api/demo/live/instructors", { email }]]);
+  });
+
+  it("omite el control para un instructor sin permisos administrativos", async () => {
+    mocks.fetch.mockImplementation(async (url: string) => url.endsWith("/calendar") ? { connected: [] } : { ...catalog, isAdmin: false });
+    render(
+      <SWRConfig value={{ provider: () => new Map() }}>
+        <InstructorWorkspace orgSlug="demo" view="in-live" />
+      </SWRConfig>,
+    );
+    await screen.findByRole("form", { name: "Nueva sesión" });
+    expect(screen.queryByRole("form", { name: "Acceso de instructor" })).not.toBeInTheDocument();
+  });
+
   it("usa páginas independientes y mantiene el acceso a Mi aprendizaje", async () => {
     render(
       <SWRConfig value={{ provider: () => new Map() }}>

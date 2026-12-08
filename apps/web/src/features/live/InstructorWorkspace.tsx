@@ -5,6 +5,7 @@ import { ArrowRight, BookOpen, CalendarPlus, ClipboardCheck, MessageSquare, Radi
 import { SessionCard } from "./LiveCatalog";
 import { useInstructorWorkspace } from "./useInstructorWorkspace";
 import { InstructorScheduleForm } from "./InstructorForms";
+import { InstructorAccessForm } from "./InstructorAccessForm";
 import { Pagination } from "./Pagination";
 import type { LiveCatalog } from "./types";
 import live from "./Live.module.css";
@@ -125,6 +126,7 @@ export function InstructorWorkspace({ orgSlug, view = "dashboard" }: { orgSlug: 
               </div>
             </div>
           )}
+          {sessionView && data.isAdmin && <InstructorAccessForm key={orgSlug} orgSlug={orgSlug} />}
           {!sessionView && view !== "dashboard" && (
             <section className={live.panel} aria-labelledby="instructor-courses">
               <h2 id="instructor-courses" className={live.sectionTitle}>Cursos vinculados</h2>

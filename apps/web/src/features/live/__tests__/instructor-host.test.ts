@@ -42,6 +42,15 @@ const input = {
 };
 
 describe("vinculación autorizada a anfitriones de la cuenta maestra", () => {
+  it("habilita al miembro sin sobrescribir un anfitrión existente cuando no se selecciona Zoom", async () => {
+    await expect(updateInstructor(context(), { email: input.email })).resolves.toEqual({ success: true });
+    expect(upsert).toHaveBeenCalledWith(
+      { organization_id: "company", user_id: "teacher" },
+      { onConflict: "organization_id,user_id", ignoreDuplicates: true },
+    );
+    expect(zoomRequest).not.toHaveBeenCalled();
+  });
+
   it("permite correos distintos y guarda el ID canónico para el miembro de esta organización", async () => {
     vi.mocked(zoomRequest).mockResolvedValue({
       id: "zoom-host-id",
