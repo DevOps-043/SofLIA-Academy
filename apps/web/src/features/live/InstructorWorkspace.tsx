@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslation } from "react-i18next";
 import { ArrowRight, BookOpen, CalendarPlus, ClipboardCheck, MessageSquare, Radio, TrendingUp, Users } from "lucide-react";
 import { SessionCard } from "./LiveCatalog";
 import { useInstructorWorkspace } from "./useInstructorWorkspace";
@@ -49,6 +50,7 @@ export function InstructorMetrics({ stats, courseTotal }: { stats: LiveCatalog["
 }
 
 export function InstructorWorkspace({ orgSlug, view = "dashboard" }: { orgSlug: string; view?: InstructorView }) {
+  const { t } = useTranslation("instructor");
   const base = `/${orgSlug}/instructor`;
   const [title, description] = copy[view];
   const sessionView = view === "in-live";
@@ -93,6 +95,10 @@ export function InstructorWorkspace({ orgSlug, view = "dashboard" }: { orgSlug: 
             <div className={styles.workspace}>
               <section className={styles.sections} aria-labelledby="instructor-sessions">
                 <div className={styles.sectionHeader}>
+                  {data.isAdmin && <label className={live.muted}>
+                    <input type="checkbox" checked={state.organizationSessions} onChange={event => { state.setPage(0); state.setOrganizationSessions(event.target.checked); }} />
+                    {t('sessionAdmin.organizationSessions')}
+                  </label>}
                   <h2 id="instructor-sessions" className={styles.heading}>Sesiones en vivo</h2>
                   <div className={live.actions} aria-label="Filtrar sesiones" role="group">
                     {(["upcoming", "past"] as const).map((period) => (

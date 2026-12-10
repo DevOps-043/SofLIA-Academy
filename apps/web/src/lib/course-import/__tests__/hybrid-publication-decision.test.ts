@@ -24,6 +24,7 @@ const migrations = [
   '20261128125000_activate_hybrid_publication.sql',
   '20261128130000_verify_hybrid_publication_readiness.sql',
   '20261128150000_hybrid_publication_large_videos.sql',
+  '20261210140000_hybrid_scheduling_guidance.sql',
 ];
 
 beforeAll(async () => {
@@ -76,7 +77,8 @@ beforeAll(async () => {
     create table live_sessions (
       id uuid primary key default gen_random_uuid(), course_id uuid references courses,
       organization_id uuid references organizations, instructor_id uuid,
-      title text, description text, starts_at timestamptz, duration_minutes integer, session_type text
+      title text, description text, starts_at timestamptz, duration_minutes integer, session_type text,
+      status text not null default 'scheduled'
     );
     create table live_scheduling_requests (
       id uuid primary key, organization_id uuid, user_id uuid, state text default 'pending', session_id uuid
@@ -98,6 +100,7 @@ beforeAll(async () => {
   for (const migration of migrations.filter(name => name.startsWith('20261128'))) {
     await db.exec(readFileSync(`../../supabase/migrations/${migration}`, 'utf8'));
   }
+  await db.exec(readFileSync('../../supabase/migrations/20261210140000_hybrid_scheduling_guidance.sql', 'utf8'));
   await db.query("insert into organizations values ($1, $2, true), ($3, 'otro-tenant', true)", [
     academy, fixture.source.organization_slug, otherAcademy,
   ]);
@@ -117,7 +120,8 @@ beforeEach(async () => {
       hybrid_publication_assets, courses, course_modules, course_lessons, lesson_activities,
       lesson_materials, user_lesson_progress, user_course_enrollments, retained_activity_answers, live_sessions,
       live_video_credentials, live_zoom_credentials, live_scheduling_requests, live_studio_assets,
-      live_studio_state, live_studio_revisions, hybrid_publication_live_sessions, organization_course_assignments;
+      live_studio_state, live_studio_revisions, hybrid_publication_live_sessions, organization_course_assignments,
+      hybrid_template_scheduling_requests;
   `);
 });
 
@@ -378,4 +382,132 @@ it('programa una plantilla una vez y revierte el aula y sus credenciales si falt
   expect((await db.query('select session_id,revision from live_studio_state')).rows).toEqual([{ session_id: request, revision: 1 }]);
   expect((await db.query('select session_id,status from live_studio_assets')).rows).toEqual([{ session_id: request, status: 'attached' }]);
   await expect(schedule(otherRequest)).rejects.toThrow('HYBRID_TEMPLATE_ALREADY_SCHEDULED');
+});
+
+const templateRequest = '20000000-0000-4000-8000-000000000071';
+const competingRequest = '20000000-0000-4000-8000-000000000072';
+const futureStart = '2099-01-15T16:30:00.000Z';
+async function readyWorkshop() {
+  await receive(); const result=await decide();
+  await db.query('select activate_hybrid_publication($1,$2,$3)',[actor,academy,fixture.source.publication_id]);
+  return result.course_id!;
+}
+async function guide(courseId: string, user=instructor, org=academy) {
+  return (await db.query<{guide: Record<string,unknown>}>(
+    'select live_course_scheduling_guide($1,$2,$3) as guide',[org,user,courseId])).rows[0].guide;
+}
+const reserveTemplate=(request=templateRequest, starts=futureStart, publication=fixture.source.publication_id, user=instructor, org=academy) =>
+  db.query<{claim: {kind:string;requestId?:string;sessionId?:string}}>('select reserve_hybrid_template_schedule($1,$2,$3,$4,$5,$6) as claim',
+    [org,user,publication,fixture.session_preparations[0].session_id,request,starts]);
+
+it('diagnostica curso normal, aprobación y activación sin programar ni devolver preparación privada', async () => {
+  await db.query('insert into courses(id,instructor_id,title,slug) values($1,$2,$3,$4)',[templateRequest,instructor,'Curso normal','normal-sintetico']);
+  expect(await guide(templateRequest)).toEqual({kind:'standard',courseId:templateRequest});
+  await db.query('insert into courses(id,instructor_id,title,slug,hybrid_organization_id,is_active) values($1,$2,$3,$4,$5,false)',
+    [competingRequest,instructor,'Taller pendiente','pendiente-sintetico',academy]);
+  expect(await guide(competingRequest)).toMatchObject({kind:'hybrid',publicationId:null,canSchedule:false,templates:[],sessions:[]});
+  await receive(); const result=await decide();
+  expect(await guide(result.course_id!)).toMatchObject({canSchedule:false,publicationId:fixture.source.publication_id});
+  await db.query('select activate_hybrid_publication($1,$2,$3)',[actor,academy,fixture.source.publication_id]);
+  const details=await guide(result.course_id!);
+  expect(details).toMatchObject({canSchedule:true,templates:[expect.objectContaining({id:fixture.session_preparations[0].session_id,sessionId:null,reservation:null})]});
+  expect(JSON.stringify(details)).not.toMatch(/participant_sections|facilitator_sections|asset_path|password|rescueContent/);
+  expect((await db.query('select id from live_sessions')).rows).toEqual([]);
+  expect((await db.query('select request_id from hybrid_template_scheduling_requests')).rows).toEqual([]);
+});
+
+it('reserva antes del proveedor y conserva solicitud, actor, revisión y horario en un reintento', async () => {
+  const courseId=await readyWorkshop();
+  expect((await reserveTemplate()).rows[0].claim).toEqual({kind:'reserved',requestId:templateRequest});
+  expect((await reserveTemplate()).rows[0].claim).toEqual({kind:'reserved',requestId:templateRequest});
+  for(const attempt of [()=>reserveTemplate(competingRequest),()=>reserveTemplate(templateRequest,'2099-01-16T16:30:00.000Z')]) {
+    await expect(attempt()).rejects.toThrow('HYBRID_SCHEDULING_RESERVED');
+  }
+  const templates=(await guide(courseId)).templates as {reservation:{requestId:string;startsAt:string;canResume:boolean}}[];
+  expect(templates).toEqual([expect.objectContaining({reservation:{requestId:templateRequest,startsAt:expect.any(String),canResume:true}})]);
+  expect(new Date(templates[0].reservation.startsAt).toISOString()).toBe(futureStart);
+  expect((await db.query('select request_id from hybrid_template_scheduling_requests')).rows).toEqual([{request_id:templateRequest}]);
+  expect((await db.query('select id from live_sessions')).rows).toEqual([]);
+});
+
+it('dos solicitudes distintas compiten por una sola reserva de plantilla', async () => {
+  await readyWorkshop();
+  const attempts=await Promise.allSettled([reserveTemplate(),reserveTemplate(competingRequest)]);
+  expect(attempts.filter(result=>result.status==='fulfilled')).toHaveLength(1);
+  expect(attempts.filter(result=>result.status==='rejected')).toHaveLength(1);
+  expect((await db.query('select request_id from hybrid_template_scheduling_requests')).rows).toHaveLength(1);
+  expect((await db.query('select id from live_sessions')).rows).toEqual([]);
+});
+
+it('una respuesta perdida consulta el vínculo histórico y preserva sesión, estado, credenciales y preparación', async () => {
+  const courseId=await readyWorkshop(); await reserveTemplate();
+  await db.query('insert into live_scheduling_requests(id,organization_id,user_id) values($1,$2,$3)',[templateRequest,academy,instructor]);
+  const templateId=fixture.session_preparations[0].session_id;
+  const state={revision:1,engine_revision:`hybrid:${fixture.source.publication_id}:${templateId}`,preparation:{private:'contenido sintético conservado'}};
+  await db.query('select finalize_hybrid_video_session($1,$2,$3,$4,$5,$6,$7,$8,$9)',[
+    templateRequest,{course_id:courseId,instructor_id:instructor,organization_id:academy,title:'Sesión histórica',starts_at:futureStart,duration_minutes:fixture.delivery.sessions[0].minutes},
+    'remoto-sintetico','prueba','cuenta-sintetica',fixture.source.publication_id,templateId,state,[],
+  ]);
+  await db.query("update live_sessions set status='ended', starts_at='2000-01-01T10:00:00Z'");
+  const snapshot=async()=>({sessions:(await db.query('select * from live_sessions')).rows,credentials:(await db.query('select * from live_video_credentials')).rows,studio:(await db.query('select * from live_studio_state')).rows});
+  const before=await snapshot();
+  expect((await reserveTemplate(competingRequest)).rows[0].claim).toEqual({kind:'linked',sessionId:templateRequest});
+  expect(await snapshot()).toEqual(before);
+  expect(await guide(courseId)).toMatchObject({sessions:[{id:templateRequest,status:'ended',assignedToYou:true,canManage:true}]});
+  await db.query('update live_sessions set instructor_id=$1',[actor]);
+  expect(await guide(courseId)).toMatchObject({sessions:[{id:templateRequest,assignedToYou:false,canManage:false}]});
+});
+
+it('una reserva incierta conserva identidad y no admite otra solicitud ni adopción por otro instructor', async () => {
+  const courseId=await readyWorkshop(); await reserveTemplate();
+  await db.query("insert into live_scheduling_requests(id,organization_id,user_id,state) values($1,$2,$3,'uncertain')",[templateRequest,academy,instructor]);
+  await expect(reserveTemplate(competingRequest)).rejects.toThrow('HYBRID_SCHEDULING_RESERVED');
+  await db.query('update courses set instructor_id=$1 where id=$2',[actor,courseId]);
+  expect(await guide(courseId,actor)).toMatchObject({templates:[{reservation:{requestId:templateRequest,canResume:false}}]});
+  await expect(reserveTemplate(templateRequest,futureStart,fixture.source.publication_id,actor)).rejects.toThrow('HYBRID_SCHEDULING_RESERVED');
+  expect((await db.query('select state from live_scheduling_requests')).rows).toEqual([{state:'uncertain'}]);
+});
+
+it('revalida aprobación vigente y no reemplaza una reserva al cambiar la revisión', async () => {
+  await readyWorkshop(); await reserveTemplate();
+  await receive(nextRevision()); await decide(movePublication);
+  await expect(reserveTemplate()).rejects.toThrow('HYBRID_SCHEDULING_UNAVAILABLE');
+  await expect(reserveTemplate(competingRequest,futureStart,movePublication)).rejects.toThrow('HYBRID_SCHEDULING_RESERVED');
+  expect((await db.query('select request_id,publication_id from hybrid_template_scheduling_requests')).rows)
+    .toEqual([{request_id:templateRequest,publication_id:fixture.source.publication_id}]);
+});
+
+it('deniega tenant, actor, membresía y habilitación ajenos antes de reservar', async () => {
+  const courseId=await readyWorkshop();
+  for(const [user,org] of [[outsider,academy],[outsider,otherAcademy],[instructor,otherAcademy]]) {
+    await expect(guide(courseId,user,org)).rejects.toThrow('HYBRID_SCHEDULING_FORBIDDEN');
+    await expect(reserveTemplate(templateRequest,futureStart,fixture.source.publication_id,user,org)).rejects.toThrow('HYBRID_SCHEDULING_FORBIDDEN');
+  }
+  await db.exec('begin');
+  try {
+    await db.query("update organization_users set status='suspended' where user_id=$1 and organization_id=$2",[instructor,academy]);
+    await expect(reserveTemplate()).rejects.toThrow('HYBRID_SCHEDULING_FORBIDDEN');
+  } finally { await db.exec('rollback'); }
+  await db.exec('begin');
+  try {
+    await db.query('delete from organization_instructors where user_id=$1 and organization_id=$2',[instructor,academy]);
+    await expect(guide(courseId)).rejects.toThrow('HYBRID_SCHEDULING_FORBIDDEN');
+  } finally { await db.exec('rollback'); }
+  await expect(reserveTemplate(templateRequest,'2000-01-01T10:00:00Z')).rejects.toThrow('HYBRID_SCHEDULING_INVALID');
+  expect((await db.query('select request_id from hybrid_template_scheduling_requests')).rows).toEqual([]);
+});
+
+it('clientes públicos no pueden leer ni reservar y el servicio no puede escribir la tabla directamente', async () => {
+  const courseId=await readyWorkshop();
+  for(const role of ['anon','authenticated']) {
+    await db.exec(`set role ${role}`);
+    try {
+      await expect(guide(courseId)).rejects.toThrow('permission denied');
+      await expect(reserveTemplate()).rejects.toThrow('permission denied');
+      await expect(db.query('select * from hybrid_template_scheduling_requests')).rejects.toThrow('permission denied');
+    } finally { await db.exec('reset role'); }
+  }
+  await db.exec('set role service_role');
+  try { await expect(db.query('delete from hybrid_template_scheduling_requests')).rejects.toThrow('permission denied'); }
+  finally { await db.exec('reset role'); }
 });

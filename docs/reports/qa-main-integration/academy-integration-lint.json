@@ -1,0 +1,302 @@
+[
+  {
+    "file": "apps/web/src/app/api/[orgSlug]/instructor/courses/[courseId]/scheduling/route.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/app/api/[orgSlug]/instructor/sessions/[sessionId]/delivery/route.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/app/api/[orgSlug]/live/[sessionId]/administration/route.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/app/api/[orgSlug]/live/[sessionId]/assignment/route.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/app/api/[orgSlug]/live/[sessionId]/route.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/app/api/auth/live/catalog/route.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/app/api/auth/live/studio/__tests__/route.test.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/app/api/auth/live/studio/route.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/app/api/internal/jobs/zoom-video/route.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/instructor/session-delivery.server.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/CourseSchedulingGuidance.tsx",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/HybridPublicationWorkspace.tsx",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/InstructorForms.tsx",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/InstructorWorkspace.tsx",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/LiveCatalog.tsx",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/LiveSessionDetails.tsx",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/Pagination.tsx",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/SessionAdministrationPanel.tsx",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/__tests__/always-available.test.tsx",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/__tests__/hybrid-publication-scheduling.test.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/__tests__/hybrid-publication-workspace.test.tsx",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/__tests__/hybrid-scheduling-retry.test.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/__tests__/hybrid-scheduling-service.test.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/__tests__/scheduling-guidance.test.tsx",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/__tests__/scheduling-guide-route.test.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/__tests__/session-administration-integration.test.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/__tests__/session-administration-migration.test.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/__tests__/session-administration-ui.test.tsx",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/__tests__/session-administration.fixture.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/__tests__/studio-participation-route.test.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/__tests__/video-lifecycle-close.test.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/__tests__/video-lifecycle-ui.test.tsx",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/__tests__/video-lifecycle.test.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/columns.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/database.types.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/hybrid-publications.server.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/live-studio.contract.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/scheduling-guide.contract.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/server.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/services/lifecycle.service.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/services/scheduling-guide.service.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/services/session-administration.service.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/session-administration.contract.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/studio-response.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/studio.service.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/types.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/useInstructorWorkspace.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/features/live/video-lifecycle.server.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/lib/course-import/__tests__/hybrid-publication-decision.test.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  },
+  {
+    "file": "apps/web/src/proxy/__tests__/api-route-auth.test.ts",
+    "before": 0,
+    "after": 0,
+    "added": []
+  }
+]

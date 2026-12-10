@@ -29,7 +29,7 @@ export async function changeSessionStatus(
     await zoomRequest(`/${resource}/${resourceId}/status`, "PUT", {
       action: "end",
     });
-  const updated = checked(
+  let updated = checked(
     await context.db
       .from("live_sessions")
       .update({ status })
@@ -38,7 +38,13 @@ export async function changeSessionStatus(
       .select(LIVE_SESSION_COLUMNS)
       .maybeSingle(),
   );
-  if (!updated) throw new LiveError(409, "La sesión ya cambió de estado");
+  if (!updated) {
+    // El webhook puede confirmar el cierre mientras termina la llamada al proveedor.
+    const latest = checked(await context.db.from('live_sessions').select(LIVE_SESSION_COLUMNS)
+      .eq('id', session.id).eq('organization_id', context.orgId).maybeSingle());
+    if (!latest || latest.status !== status) throw new LiveError(409, "La sesión ya cambió de estado");
+    updated = latest;
+  }
   if(status==='ended')await queueEndedRecordings(context.db,session.id,new Date().toISOString());
   return { session: updated };
 }

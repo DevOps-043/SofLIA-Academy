@@ -137,3 +137,8 @@ describe('getApiRouteAuthRequirement', () => {
     })
   })
 })
+
+
+it('delega Video SDK al HMAC del handler sin exigir cookies web',()=>{
+  expect(getApiRouteAuthRequirement('/api/internal/jobs/zoom-video','POST')).toMatchObject({kind:'internal'});
+});

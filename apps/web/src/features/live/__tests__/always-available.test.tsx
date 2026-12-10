@@ -29,7 +29,8 @@ const catalog = {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.fetch.mockImplementation(async (url: string) => url.endsWith("/calendar") ? { connected: [] } : catalog);
+  mocks.fetch.mockImplementation(async (url: string) => url.endsWith("/calendar") ? { connected: [] }
+    : url.endsWith('/scheduling') ? { kind: 'standard', courseId } : catalog);
 });
 afterEach(() => {
   cleanup();
@@ -109,7 +110,9 @@ describe("Sesiones e instructores disponibles permanentemente", () => {
       </SWRConfig>,
     );
     expect(screen.getByRole("heading", { name: "Tus sesiones en Soflia Hub" })).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Programar sesión en SofLIA Hub" })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Programar sesión en SofLIA Hub" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Curso'), { target: { value: courseId } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Programar sesión en SofLIA Hub' })).toBeEnabled());
     await waitFor(() => expect(mocks.fetch).toHaveBeenCalledWith("/api/demo/live?period=upcoming"));
     expect(mocks.fetch).toHaveBeenCalledWith("/api/demo/live?view=instructor&scope=mine&page=0&coursePage=0&period=upcoming");
   });
@@ -122,6 +125,7 @@ describe("Sesiones e instructores disponibles permanentemente", () => {
     );
     const form = await screen.findByRole("form", { name: "Nueva sesión" });
     fireEvent.change(within(form).getByLabelText("Curso"), { target: { value: courseId } });
+    await waitFor(() => expect(within(form).getByRole('button', { name: 'Programar sesión en SofLIA Hub' })).toBeEnabled());
     fireEvent.change(within(form).getByLabelText("Título"), { target: { value: "Clase de prueba" } });
     fireEvent.change(within(form).getByLabelText("Fecha y hora local", { exact: true }), { target: { value: "2035-01-02T10:00" } });
     fireEvent.click(within(form).getByRole("button", { name: "Añadir fecha" }));
@@ -135,6 +139,7 @@ describe("Sesiones e instructores disponibles permanentemente", () => {
     let fail = true;
     mocks.fetch.mockImplementation(async (url: string, body?: { starts_at: string }) => {
       if (url.endsWith("/calendar")) return { connected: [] };
+      if (url.endsWith('/scheduling')) return { kind: 'standard', courseId };
       if (!body) return catalog;
       if (body.starts_at.includes("01-03") && fail) {
         fail = false;
@@ -149,6 +154,7 @@ describe("Sesiones e instructores disponibles permanentemente", () => {
     );
     const form = await screen.findByRole("form", { name: "Nueva sesión" });
     fireEvent.change(within(form).getByLabelText("Curso"), { target: { value: courseId } });
+    await waitFor(() => expect(within(form).getByRole('button', { name: 'Programar sesión en SofLIA Hub' })).toBeEnabled());
     fireEvent.change(within(form).getByLabelText("Título"), { target: { value: "Clase de prueba" } });
     fireEvent.change(within(form).getByLabelText("Fecha y hora local", { exact: true }), { target: { value: "2035-01-02T12:00" } });
     fireEvent.click(within(form).getByRole("button", { name: "Añadir fecha" }));

@@ -1,3 +1,4 @@
+import { sessionAssignmentNames } from '@/features/live/services/session-administration.service';
 import { NextRequest } from "next/server";
 import {
   handleLive,
@@ -15,11 +16,11 @@ export async function GET(request: NextRequest, { params }: Context) {
     const { orgSlug, sessionId } = await params;
     const context = await liveContext(orgSlug);
     const { session, canManage } = await liveSession(context, sessionId);
-    if (request.nextUrl.searchParams.get("scope") === "mine" && session.instructor_id !== context.userId) {
+    if (request.nextUrl.searchParams.get("scope") === "mine" && session.instructor_id !== context.userId && !context.isAdmin) {
       throw new LiveError(404, "Sesión no encontrada");
     }
     return json({
-      session, canManage, isInstructor: session.instructor_id === context.userId,
+      session: { ...session, ...await sessionAssignmentNames(context, session) }, canManage, isAdmin: context.isAdmin, isInstructor: session.instructor_id === context.userId,
       hub_url: buildHubSessionLink(orgSlug, session.id),
     });
   });

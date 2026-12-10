@@ -111,7 +111,7 @@ export async function executeStudio(
   const response = studioResponseSchema.parse({
     snapshot: {
       session_id: sessionId, user_id: actor.id, can_manage: actor.canManage, title: session.title,
-      server_time: now, state: visible, asset_urls, tutor_replies, published_documents,
+      session_status: finalAccess.session.status, server_time: now, state: visible, asset_urls, tutor_replies, published_documents,
     },
   });
   return projectStudioResponse(response, capabilities);

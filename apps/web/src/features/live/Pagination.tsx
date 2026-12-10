@@ -15,7 +15,7 @@ export function Pagination({
   if (total <= pageSize) return null;
   return (
     <nav className={styles.toolbar} aria-label={label}>
-      <button
+      <button type="button"
         className={styles.secondary}
         disabled={page === 0}
         onClick={() => onChange(page - 1)}
@@ -25,7 +25,7 @@ export function Pagination({
       <span className={styles.muted}>
         {page + 1} / {Math.ceil(total / pageSize)}
       </span>
-      <button
+      <button type="button"
         className={styles.secondary}
         disabled={(page + 1) * pageSize >= total}
         onClick={() => onChange(page + 1)}

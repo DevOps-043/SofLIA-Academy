@@ -12,6 +12,7 @@ const scheduleInputSchema = scheduleSchema.omit({ request_id: true });
 export function useInstructorWorkspace(orgSlug: string, sessionView: boolean) {
   const requests = useRef(new Map<string, string>());
   const scheduled = useRef(new Set<string>());
+  const [organizationSessions, setOrganizationSessions] = useState(false);
   const [page, setPage] = useState(0);
   const [coursePage, setCoursePage] = useState(0);
   const [period, setPeriod] = useState<"upcoming" | "past">("upcoming");
@@ -19,7 +20,7 @@ export function useInstructorWorkspace(orgSlug: string, sessionView: boolean) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const { data, error: loadError, mutate } = useSWR<LiveCatalog>(
-    `/api/${orgSlug}/live?view=instructor&scope=mine&page=${page}&coursePage=${coursePage}&period=${sessionView ? period : "all"}`,
+    `/api/${orgSlug}/live?view=instructor&${organizationSessions ? "" : "scope=mine&"}page=${page}&coursePage=${coursePage}&period=${sessionView ? period : "all"}`,
     liveFetch,
     { keepPreviousData: true },
   );
@@ -84,6 +85,6 @@ export function useInstructorWorkspace(orgSlug: string, sessionView: boolean) {
 
   return {
     data, loadError, scheduleError, busy, notice, page, setPage, coursePage, setCoursePage,
-    period, setPeriod, reload: mutate, schedule,
+    period, setPeriod, organizationSessions, setOrganizationSessions, reload: mutate, schedule,
   };
 }

@@ -1,22 +1,29 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { SWRConfig } from 'swr';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { SchedulingReservation } from '../scheduling-guide.contract';
 import { HybridPublicationWorkspace } from '../HybridPublicationWorkspace';
 import fixture from '@/lib/course-import/contracts/fixtures/hybrid-package-v2.json';
 
 const base = '/api/pulsehub/business/hybrid-publications';
 const endpoint = `${base}/${fixture.source.publication_id}`;
+const courseId='20000000-0000-4000-8000-000000000091';
+vi.mock('next/navigation',()=>({useSearchParams:()=>new URLSearchParams()}));
 
-function renderReview(role: 'reviewer' | 'instructor', publication = fixture) {
+function renderReview(role: 'reviewer' | 'instructor', publication = fixture, reservation: SchedulingReservation | null = null) {
   const status = role === 'reviewer' ? 'RECEIVED' : 'APPROVED';
   const fetcher = vi.fn(async (url: string, options: RequestInit = {}) => {
     if (options.method === 'POST') return Response.json({ success: true });
+    if(url.endsWith('/scheduling')) return Response.json({kind:'hybrid',courseId,publicationId:fixture.source.publication_id,
+      revision:fixture.source.revision,enabled:true,isAdmin:false,canSchedule:true,hasMoreSessions:false,sessions:[],
+      templates:publication.delivery.sessions.map(session=>({id:session.session_id,title:session.title,minutes:session.minutes,sessionId:null,reservation}))});
     if (url === base) return Response.json({
       publications: [{ publication_id: fixture.source.publication_id, title: fixture.course.title, revision: fixture.source.revision, status }],
     });
     return Response.json({
       publication, status, sessions: [], canReview: role === 'reviewer',
       canSchedule: role === 'instructor', canActivate: false,
+      courseId,
     });
   });
   vi.stubGlobal('fetch', fetcher);
@@ -97,4 +104,23 @@ describe('revisión y programación híbrida en Academy', () => {
     await waitFor(() => expect(requests()).toHaveLength(2));
     expect(requests()[1]).toEqual(requests()[0]);
   });
+});
+
+it('permite recuperar el título elegido para una reserva histórica sin cambiar su identidad ni instante', async () => {
+  const publication = structuredClone(fixture);
+  publication.delivery.sessions[0].title = 'A'.repeat(161);
+  const reservation = {requestId: '10000000-0000-4000-8000-000000000030', startsAt: '2099-01-15T16:30:22.123Z', canResume: true};
+  const {fetcher, view} = renderReview('instructor', publication, reservation);
+  fireEvent.click(await screen.findByRole('button', {name: /Aprobado/}));
+  const title = await screen.findByRole<HTMLInputElement>('textbox', {name: /Título del aula en Hub/});
+  expect(title).toBeEnabled();
+  const date = view.container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+  expect(date).toBeDisabled();
+  fireEvent.change(title, {target: {value: 'Gestión del tiempo'}});
+  fireEvent.submit(date.form!);
+  await waitFor(() => expect(fetcher).toHaveBeenCalledWith(`${endpoint}/schedule`, expect.objectContaining({
+    method: 'POST', body: JSON.stringify({templateId: publication.session_preparations[0].session_id,
+      requestId: reservation.requestId, startsAt: reservation.startsAt, title: 'Gestión del tiempo'}),
+  })));
+  expect(title).toBeDisabled();
 });

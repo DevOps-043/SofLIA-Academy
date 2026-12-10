@@ -1,3 +1,4 @@
+import { administrationFailure } from '@/features/live/services/session-administration.service';
 import "server-only";
 import { z } from "zod";
 import { getBaseUrl } from "@/lib/env";
@@ -24,8 +25,11 @@ export async function inviteToSession(context: LiveContext, session: LiveSession
       p_org: context.orgId, p_user: context.userId, p_session: session.id,
     }).then(requiredData),
   ]);
-  checked(await context.db.from("instructor_calendar_events")
-    .upsert({ session_id: session.id, provider }, { ignoreDuplicates: true }));
+  const reserved = await context.db.rpc('live_reserve_session_invitation', {
+    p_org: context.orgId, p_user: context.userId, p_session: session.id,
+    p_starts: session.starts_at, p_provider: provider,
+  });
+  if (reserved.error) administrationFailure(reserved.error.message);
   const reservation = requiredData(await context.db.from("instructor_calendar_events")
     .select("provider,remote_id").eq("session_id", session.id).maybeSingle());
   if (reservation.provider !== provider) throw new LiveError(409, "La sesión ya tiene un calendario seleccionado.");

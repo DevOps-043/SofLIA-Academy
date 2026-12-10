@@ -4,7 +4,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { Plus, X } from "lucide-react";
 import useSWR from "swr";
+import { useTranslation } from 'react-i18next';
 import { liveFetch } from "./client";
+import { courseSchedulingGuideSchema, type CourseSchedulingGuide } from './scheduling-guide.contract';
+import { CourseSchedulingGuidance } from './CourseSchedulingGuidance';
 import type { LiveCourse } from "./types";
 import styles from "./Live.module.css";
 import panel from "./InstructorPanel.module.css";
@@ -17,6 +20,13 @@ export function InstructorScheduleForm({ orgSlug, courses, busy, error, notice, 
   notice: string;
   schedule: (event: FormEvent<HTMLFormElement>) => Promise<void>;
 }) {
+  const { t } = useTranslation('instructor');
+  const [courseId, setCourseId] = useState('');
+  const guide = useSWR<CourseSchedulingGuide>(courseId
+    ? `/api/${encodeURIComponent(orgSlug)}/instructor/courses/${courseId}/scheduling` : null,
+    async (url: string) => courseSchedulingGuideSchema.parse(await liveFetch(url)));
+  const currentGuide = guide.data?.courseId === courseId ? guide.data : undefined;
+  const standard = currentGuide?.kind === 'standard' && !guide.error;
   const [dates, setDates] = useState([0]);
   const nextDate = useRef(1);
   const calendarUrl = `/api/${orgSlug}/instructor/calendar`;
@@ -50,8 +60,8 @@ export function InstructorScheduleForm({ orgSlug, courses, busy, error, notice, 
       tabIndex={-1}
       aria-labelledby="instructor-schedule"
       className={`${styles.panel} ${styles.form} ${panel.anchor}`}
-      onSubmit={schedule}
-      onReset={() => { setDates([0]); setCalendar(undefined); }}
+      onSubmit={event => { if (!standard || busy) { event.preventDefault(); return; } return schedule(event); }}
+      onReset={() => { setDates([0]); setCalendar(undefined); setCourseId(''); }}
     >
       <h2 id="instructor-schedule" className={styles.sectionTitle}>Nueva sesión</h2>
       {calendarStatus === "connected" && <p role="status" className={styles.notice}>Calendario conectado.</p>}
@@ -61,11 +71,19 @@ export function InstructorScheduleForm({ orgSlug, courses, busy, error, notice, 
       {!courses.length && <p className={styles.muted}>Todavía no tienes cursos disponibles para programar una sesión.</p>}
       <label>
         Curso
-        <select name="course" className={styles.input} required defaultValue="">
+        <select name="course" className={styles.input} required value={courseId} disabled={busy}
+          onChange={event => setCourseId(event.target.value)}>
           <option value="" disabled>Selecciona tu curso</option>
           {courses.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}
         </select>
       </label>
+      {courseId && !currentGuide && !guide.error && <p role="status">{t('hybridScheduling.loading', 'Comprobando cómo programar este curso…')}</p>}
+      {guide.error && <div role="alert" className={styles.error}>
+        <p>{t('hybridScheduling.loadError', 'No se pudo comprobar la programación. Actualiza el estado antes de continuar.')}</p>
+        <button type="button" className={styles.secondary} onClick={() => void guide.mutate()}>{t('hybridScheduling.refresh', 'Actualizar estado')}</button>
+      </div>}
+      {!guide.error && currentGuide?.kind === 'hybrid' && <CourseSchedulingGuidance orgSlug={orgSlug} guide={currentGuide} />}
+      {(!courseId || standard) && <>
       <label>
         Tipo de sesión
         <select name="session_type" className={styles.input} defaultValue="meeting">
@@ -128,9 +146,10 @@ export function InstructorScheduleForm({ orgSlug, courses, busy, error, notice, 
         })}
       </div>
       {calendarError && <p role="alert" className={styles.error}>{calendarError}</p>}
-      <button className={styles.button} disabled={busy || !courses.length}>
+      <button className={styles.button} disabled={busy || !courses.length || !standard}>
         <Plus size={16} aria-hidden="true" /> {busy ? "Programando…" : "Programar sesión en SofLIA Hub"}
       </button>
+      </>}
     </form>
   );
 }

@@ -10,7 +10,7 @@ vi.mock('@/features/live/server',async()=>({...await vi.importActual<typeof impo
 vi.mock('@/features/live/studio.service',()=>({executeStudio:mocks.execute}));
 import { POST } from '../route';
 const session='00000000-0000-4000-8000-000000000031';
-const legacy = { participation: false, preparation: false, documents: false, rooms: false, tutor: false };
+const legacy = { participation: false, preparation: false, documents: false, rooms: false, tutor: false, lifecycle: false };
 const input={organization_slug:'acme',session_id:session,operation:{type:'snapshot'}};
 const testBearer = [
   Buffer.from(JSON.stringify({ alg: 'HS256' })).toString('base64url'),
@@ -81,5 +81,15 @@ it('combina salas, tutor y documentos sin activar participación ni preparación
   expect((await POST(req)).status).toBe(200);
   expect(mocks.execute).toHaveBeenCalledWith(expect.objectContaining({ userId: 'teacher' }), session, { type: 'snapshot' }, {
     ...legacy, documents: true, rooms: true, tutor: true,
+  });
+});
+
+describe('estado académico negociado por HTTP', () => {
+  it.each([[undefined, false], ['1', true], ['99', false]] as const)('interpreta lifecycle %s sin aceptar estado en el cuerpo', async (version, expected) => {
+    const req = request();
+    if (version) req.headers.set('X-Soflia-Studio-Lifecycle', version);
+    expect((await POST(req)).status).toBe(200);
+    expect(mocks.execute).toHaveBeenCalledWith(expect.objectContaining({userId: 'teacher'}), session, {type: 'snapshot'}, {...legacy, lifecycle: expected});
+    expect((await POST(request(undefined, {...input, status: 'live'}))).status).toBe(400);
   });
 });

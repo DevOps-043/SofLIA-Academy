@@ -10,7 +10,9 @@ vi.mock('@/lib/course-import/admin-client', () => ({ createAdminSupabase: vi.fn(
 vi.mock('../services/schedule.service', () => ({ scheduleSession: vi.fn() }));
 vi.mock('../hybrid-publication-config', () => ({ hybridWorkspaceEnabled: () => true }));
 
+const reserve = vi.fn();
 const context = {
+  db: { rpc: reserve },
   orgId: fixture.source.organization_id, userId: fixture.course.instructor_id, canTeach: true, isAdmin: false,
 } as LiveContext;
 const request = {
@@ -46,7 +48,10 @@ function mockPublication(originalTitle: string, instructorId = context.userId) {
   return publication;
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  reserve.mockResolvedValue({ data: { kind: 'reserved', requestId: request.requestId }, error: null });
+});
 
 describe('título de aula de una publicación híbrida', () => {
   it('programa una plantilla histórica con el título elegido y conserva su preparación aprobada', async () => {
@@ -65,6 +70,10 @@ describe('título de aula de una publicación híbrida', () => {
       }),
     }));
     expect(publication.delivery.sessions[0].title).toBe(original);
+    expect(reserve).toHaveBeenCalledWith('reserve_hybrid_template_schedule', expect.objectContaining({
+      p_org: context.orgId, p_actor: context.userId, p_template: request.templateId, p_request: request.requestId,
+    }));
+    expect(reserve.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(scheduleSession).mock.invocationCallOrder[0]);
   });
 
   it('exige un título válido antes de reservar el aula y conserva la autorización del instructor', async () => {
@@ -75,6 +84,7 @@ describe('título de aula de una publicación híbrida', () => {
     mockPublication('A'.repeat(161), '10000000-0000-4000-8000-000000000032');
     await expect(scheduleHybridTemplate(context, { ...request, title: 'Gestión del tiempo' })).rejects.toMatchObject({ status: 404 });
     expect(scheduleSession).not.toHaveBeenCalled();
+    expect(reserve).not.toHaveBeenCalled();
   });
 
   it('programa una plantilla válida con su título original sin exigir un campo nuevo', async () => {

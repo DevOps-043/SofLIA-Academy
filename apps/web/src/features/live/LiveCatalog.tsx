@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import useSWR from "swr";
 import {
@@ -26,6 +27,7 @@ export function SessionCard({
   orgSlug: string;
   detailsHref?: string;
 }) {
+  const { t } = useTranslation("instructor");
   return (
     <article className={`${styles.panel} ${styles.card}`}>
       <span
@@ -35,6 +37,8 @@ export function SessionCard({
         {sessionStatusLabel(session)}
       </span>
       <h3>{session.title}</h3>
+      {session.session_instructor_name && <p className={styles.muted}>{t('sessionAdmin.sessionInstructor')}: {session.session_instructor_name}</p>}
+      {session.course_instructor_name && <p className={styles.muted}>{t('sessionAdmin.courseInstructor')}: {session.course_instructor_name}</p>}
       <p className={styles.muted}>{session.description}</p>
       <div className={styles.muted}>
         <CalendarDays size={14} style={{ display: "inline", marginRight: 8 }} />
