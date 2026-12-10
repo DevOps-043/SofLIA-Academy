@@ -57,6 +57,14 @@ debe registrar en la app Video SDK la URL
 session.ended, y guardar el secreto correspondiente en Functions sin exponerlo.
 No se sustituyó por una clave de Meetings ni se generó un secreto inventado.
 
-Pendiente: confirmar el despliegue en Netlify y el piloto autenticado del aula,
-webhook auténtico, preparación y privacidad. Publicar el código y aplicar SQL no
+Netlify confirmó el deploy `6b1b0ae16819eacaf4f4e5b6` como ready y publicado con
+el commit `efe778b69e1806aca4118217c8215f0172ed4471` a las 20:30:26 UTC
+(14:30:26 CDMX). Los cambios posteriores de este informe son documentales.
+`getSite` confirmó el mismo deploy como publicado en soflia.ai. El acceso anónimo
+a `/api/auth/live/studio` devuelve 401 y el webhook sin configurar devuelve 503.
+La portada y `/auth` devolvieron HTTP 200. La primera comprobación usó `/login`,
+que devuelve 404 porque la entrada real del repositorio es `/auth`.
+
+Pendiente: el piloto autenticado del aula, webhook auténtico, preparación y
+privacidad. Publicar el código y aplicar SQL no
 acredita esos casos. La matriz compartida conserva los pendientes de QA real.
