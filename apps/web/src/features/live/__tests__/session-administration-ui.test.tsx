@@ -1,0 +1,82 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { SWRConfig } from 'swr';
+import es from '../../../../public/locales/es/instructor.json';
+import { LiveSessionDetails } from '../LiveSessionDetails';
+import { SessionAdministrationPanel } from '../SessionAdministrationPanel';
+import { sessionAdministrationSchema, sessionLocalInstant, type SessionAdministration } from '../session-administration.contract';
+
+vi.mock('../recordings/RecordingPanel',()=>({RecordingPanel:()=>null}));
+vi.mock('react-i18next',()=>({useTranslation:()=>({t:(key:string)=>key.split('.').reduce<unknown>((node,part)=>(node as Record<string,unknown>)?.[part],es) || key})}));
+const endpoint='/api/qa/live/51000000-0000-4000-8000-000000000009';
+const next='51000000-0000-4000-8000-000000000005';
+const original='51000000-0000-4000-8000-000000000004';
+let data: SessionAdministration;
+let conflict=false;
+const saved=vi.fn().mockResolvedValue(undefined);
+const fetcher=vi.fn(async (_url: unknown,init?:RequestInit)=>({ok:!conflict || init?.method!=='PATCH',json:async()=>init?.method==='PATCH' ? conflict ? {error:'La sesión cambió. Recarga los datos.'} : {session:{id:'misma'}} : data}));
+beforeEach(()=>{
+  data={revision:3,instructor_id:original,starts_at:'2026-12-08T14:20:00Z',duration_minutes:90,course_instructor_name:'Alex sintético',session_instructor_name:'Anterior QA',blocked_reason:null,
+    instructors:[{user_id:next,name:'Alex sintético'},{user_id:original,name:'Anterior QA'}],instructor_total:2,history:[]};
+  conflict=false;vi.clearAllMocks();vi.stubGlobal('fetch',fetcher);
+});
+afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+function panel(){return render(<SWRConfig value={{provider:()=>new Map(),dedupingInterval:0,errorRetryCount:0}}><SessionAdministrationPanel endpoint={endpoint} onSaved={saved}/></SWRConfig>);}
+it('exige confirmación humana y envía únicamente instructor y versión observados',async()=>{
+  panel();await screen.findByLabelText('Instructor activo y habilitado');
+  fireEvent.change(screen.getByLabelText('Instructor activo y habilitado'),{target:{value:next}});
+  fireEvent.click(screen.getByRole('button',{name:'Cambiar instructor de la sesión'}));
+  expect(fetcher.mock.calls.filter(([,options])=>options?.method==='PATCH')).toHaveLength(0);
+  expect(screen.getByText('Cambiar instructor de la sesión: Anterior QA → Alex sintético')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Confirmar cambio'}));
+  await screen.findByText(/Cambio guardado y auditado/);
+  const writes=fetcher.mock.calls.filter(([,options])=>options?.method==='PATCH');
+  expect(writes).toHaveLength(1);
+  expect(JSON.parse(String(writes[0][1]?.body))).toEqual({action:'reassign',expected_revision:3,instructor_id:next});
+  expect(saved).toHaveBeenCalledOnce();
+});
+it('muestra zona y convierte CDMX a un instante UTC sin alterar duración',async()=>{
+  panel();await screen.findByLabelText('Nueva fecha y hora');
+  fireEvent.change(screen.getByLabelText('Nueva fecha y hora'),{target:{value:'2099-12-10T08:43'}});
+  fireEvent.click(screen.getByRole('button',{name:'Reprogramar sesión'}));
+  expect(screen.getByRole('group',{name:'Confirmar cambio de sesión'})).toHaveTextContent('America/Mexico_City');
+  fireEvent.click(screen.getByRole('button',{name:'Confirmar cambio'}));
+  await waitFor(()=>expect(saved).toHaveBeenCalledOnce());
+  const write=fetcher.mock.calls.find(([,options])=>options?.method==='PATCH');
+  expect(JSON.parse(String(write?.[1]?.body))).toEqual({action:'reschedule',expected_revision:3,starts_at:'2099-12-10T14:43:00.000Z',time_zone:'America/Mexico_City'});
+});
+it('conserva el conflicto visible, permite recargar y no muestra éxito falso',async()=>{
+  conflict=true;panel();await screen.findByLabelText('Instructor activo y habilitado');
+  fireEvent.change(screen.getByLabelText('Instructor activo y habilitado'),{target:{value:next}});
+  fireEvent.click(screen.getByRole('button',{name:'Cambiar instructor de la sesión'}));
+  fireEvent.click(screen.getByRole('button',{name:'Confirmar cambio'}));
+  expect(await screen.findByRole('alert')).toHaveTextContent('La sesión cambió');
+  expect(saved).not.toHaveBeenCalled();expect(screen.queryByText(/Cambio guardado/)).not.toBeInTheDocument();
+  data={...data,revision:4};fireEvent.click(screen.getByRole('button',{name:'Recargar datos'}));
+  await waitFor(()=>expect(screen.queryByRole('group',{name:'Confirmar cambio de sesión'})).not.toBeInTheDocument());
+});
+it.each(['state','activity','provider','calendar'] as const)('explica bloqueo %s y no ofrece editar',async reason=>{
+  data.blocked_reason=reason;panel();
+  expect(await screen.findByText(es.sessionAdmin.blocked[reason])).toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:'Reprogramar sesión'})).not.toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:'Cambiar instructor de la sesión'})).not.toBeInTheDocument();
+});
+it('rechaza horas inexistentes, ambiguas, fechas inválidas y payloads con permisos manipulados',()=>{
+  expect(sessionLocalInstant('2099-12-10T08:43','America/Mexico_City')).toBe('2099-12-10T14:43:00.000Z');
+  expect(()=>sessionLocalInstant('2026-03-08T02:30','America/New_York')).toThrow('invalid');
+  expect(()=>sessionLocalInstant('2026-11-01T01:30','America/New_York')).toThrow('ambiguous');
+  expect(()=>sessionLocalInstant('2026-02-30T08:30','UTC')).toThrow('invalid');
+  expect(sessionAdministrationSchema.safeParse({action:'reassign',expected_revision:0,instructor_id:next,role:'admin'}).success).toBe(false);
+  expect(sessionAdministrationSchema.safeParse({action:'reschedule',expected_revision:0,starts_at:'2020-01-01T00:00:00Z',time_zone:'UTC'}).success).toBe(false);
+});
+
+it('ofrece cancelar invitaciones al instructor sin cancelar la sesión programada',async()=>{
+  const session={id:'51000000-0000-4000-8000-000000000009',organization_id:'org',course_id:'curso',instructor_id:original,title:'Caso QA',description:'',starts_at:'2099-12-10T14:43:00Z',duration_minutes:90,status:'scheduled',created_at:'2026-12-10T00:00:00Z',zoom_meeting_id:null};
+  const api=vi.fn(async(url:unknown,options?:RequestInit)=>({ok:true,json:async()=>String(url).includes('/calendar')?{connected:[]}:options?.method==='POST'?{success:true}:{session,canManage:true,isAdmin:false,isInstructor:true,hub_url:'soflia://learning-session'}}));
+  vi.stubGlobal('fetch',api);
+  render(<SWRConfig value={{provider:()=>new Map(),dedupingInterval:0}}><LiveSessionDetails orgSlug="qa" sessionId={session.id} instructor/></SWRConfig>);
+  fireEvent.click(await screen.findByRole('button',{name:'Cancelar invitación de calendario'}));
+  await waitFor(()=>expect(api.mock.calls.some(([,options])=>options?.body===JSON.stringify({type:'cancel-invitation'}))).toBe(true));
+  expect(api.mock.calls.some(([,options])=>options?.body===JSON.stringify({status:'cancelled'}))).toBe(false);
+  expect(screen.queryByRole('heading',{name:'Administrar esta sesión'})).not.toBeInTheDocument();
+});

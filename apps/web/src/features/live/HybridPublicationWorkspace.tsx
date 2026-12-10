@@ -1,11 +1,14 @@
 "use client";
 
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'next/navigation';
 import useSWR from 'swr';
 import type { HybridPublicationPackage } from '@/lib/course-import/contracts/hybrid-publication-package';
 import { liveFetch } from './client';
 import styles from './Live.module.css';
+import { courseSchedulingGuideSchema, type CourseSchedulingGuide, type SchedulingReservation } from './scheduling-guide.contract';
+import { useTranslation } from 'react-i18next';
 
 const labels = { RECEIVED: 'Recibido', APPROVED: 'Aprobado', REJECTED: 'Rechazado' } as const;
 type Status = keyof typeof labels;
@@ -16,20 +19,28 @@ type Review = {
   canSchedule: boolean;
   canActivate: boolean;
   sessions: { template_id: string; session_id: string }[];
+  courseId: string | null;
 };
 type Item = { publication_id: string; revision: number; title: string; status: Status };
 
-function ScheduleTemplate({ endpoint, templateId, minutes, completed }: {
+function ScheduleTemplate({ endpoint, templateId, minutes, completed, reservation }: {
   endpoint: string; templateId: string; minutes: number; completed: () => Promise<unknown>;
+  reservation?: SchedulingReservation | null;
 }) {
-  const [startsAt, setStartsAt] = useState('');
-  const [requestId, setRequestId] = useState<string>();
+  const { t } = useTranslation('instructor');
+  const [startsAt, setStartsAt] = useState(() => {
+    if (!reservation) return '';
+    const date = new Date(reservation.startsAt);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0,16);
+  });
+  const [requestId, setRequestId] = useState<string | undefined>(reservation?.requestId);
+  const submittingRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   async function schedule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting) return;
-    const time = new Date(startsAt);
+    if (submittingRef.current || reservation?.canResume === false) return;
+    const time = new Date(reservation?.startsAt ?? startsAt);
     if (!Number.isFinite(time.getTime()) || time.getTime() <= Date.now()) {
       setError('Selecciona una fecha y hora futura.');
       return;
@@ -37,14 +48,17 @@ function ScheduleTemplate({ endpoint, templateId, minutes, completed }: {
     const id = requestId ?? crypto.randomUUID();
     setRequestId(id);
     setSubmitting(true);
+    submittingRef.current = true;
     setError('');
     try {
       await liveFetch(endpoint, { templateId, requestId: id, startsAt: time.toISOString() });
       await completed();
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'No se pudo programar la sesión');
-    } finally { setSubmitting(false); }
+    } finally { setSubmitting(false); submittingRef.current = false; }
   }
+  if (reservation?.canResume === false) return <p role="status">{t('hybridScheduling.cannotResume', 'La reserva pertenece a otro instructor o revisión. Un administrador debe conciliarla antes de continuar; no se creará otra reunión.')}</p>;
+  if (reservation && Date.parse(reservation.startsAt) <= Date.now()) return <p role="status">{t('hybridScheduling.reservationExpired', 'La fecha reservada ya pasó. Solicita a un administrador que concilie esta programación antes de continuar; no crees otra reunión.')}</p>;
   return <form onSubmit={schedule} className={styles.toolbar}>
     <label>
       Fecha y hora local · {minutes} min
@@ -59,9 +73,12 @@ function ScheduleTemplate({ endpoint, templateId, minutes, completed }: {
 }
 
 export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
+  const { t } = useTranslation('instructor');
   const base = `/api/${encodeURIComponent(orgSlug)}/business/hybrid-publications`;
   const list = useSWR<{ publications: Item[] }>(base, liveFetch);
-  const [selected, setSelected] = useState<string>();
+  const initial = useSearchParams()?.get('publication');
+  const [selected, setSelected] = useState<string | undefined>(() =>
+    initial && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(initial) ? initial : undefined);
   const [decision, setDecision] = useState<'APPROVED' | 'REJECTED'>();
   const [confirmActivation, setConfirmActivation] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -69,6 +86,12 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
   const endpoint = selected ? `${base}/${selected}` : null;
   const detail = useSWR<Review>(endpoint, liveFetch);
   const review = detail.data;
+  const guide = useSWR<CourseSchedulingGuide>(review?.courseId ? `/api/${encodeURIComponent(orgSlug)}/instructor/courses/${review.courseId}/scheduling` : null,
+    async (url: string) => courseSchedulingGuideSchema.parse(await liveFetch(url)));
+  const currentGuide = guide.data?.kind === 'hybrid' && guide.data.courseId === review?.courseId ? guide.data : undefined;
+  useEffect(() => {
+    if (review) document.getElementById(window.location.hash.slice(1))?.scrollIntoView?.();
+  }, [review]);
   const lessonTitles = new Map(review?.publication.delivery.curriculum.flatMap(module =>
     module.lessons.map(lesson => [lesson.lesson_id, lesson.title] as const)));
 
@@ -79,7 +102,7 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
     try {
       await liveFetch(`${endpoint}/decision`, { decision });
       setDecision(undefined);
-      await Promise.all([detail.mutate(), list.mutate()]);
+      await Promise.all([detail.mutate(), list.mutate(), guide.mutate()]);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'No se pudo registrar la decisión');
     } finally { setSubmitting(false); }
@@ -92,7 +115,7 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
     try {
       await liveFetch(`${endpoint}/activate`, { confirm: true });
       setConfirmActivation(false);
-      await Promise.all([detail.mutate(), list.mutate()]);
+      await Promise.all([detail.mutate(), list.mutate(), guide.mutate()]);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'No se pudo activar el taller');
     } finally { setSubmitting(false); }
@@ -142,10 +165,18 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
         </ul>}
       </details>)}
       <h3>Preparación de las sesiones</h3>
+      {review.canSchedule && !currentGuide && !guide.error && <p role="status">{t('hybridScheduling.loading', 'Comprobando cómo programar este curso…')}</p>}
+      {guide.error && <div role="alert" className={styles.error}>
+        <p>{t('hybridScheduling.loadError', 'No se pudo comprobar la programación. Actualiza el estado antes de continuar.')}</p>
+        <button className={styles.secondary} type="button" onClick={() => void Promise.all([detail.mutate(),guide.mutate()])}>{t('hybridScheduling.refresh', 'Actualizar estado')}</button>
+      </div>}
       {review.publication.session_preparations.map(({ session_id, template }) => {
         const session = review.publication.delivery.sessions.find(item => item.session_id === session_id);
         const scheduled = review.sessions.find(item => item.template_id === session_id);
-        return <section key={session_id} className={styles.panel}>
+        const reserved = currentGuide?.templates.find(item => item.id === session_id)?.reservation;
+        const linkedId = scheduled?.session_id ?? currentGuide?.templates.find(item => item.id === session_id)?.sessionId;
+        const linkedSession = currentGuide?.sessions.find(item => item.id === linkedId);
+        return <section id={`template-${session_id}`} key={session_id} className={styles.panel}>
           <h4>{session?.title}</h4>
           <details><summary>Ver preparación y documentos</summary>
             <ol>{template.preparation.blocks.map(block => <li key={block.id}>{block.purpose} · {block.minutes} min</li>)}</ol>
@@ -158,9 +189,15 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
               </div>)}
             </details>)}
           </details>
-          {scheduled ? <Link href={`/${orgSlug}/instructor/in-live/${scheduled.session_id}`}>Ver sesión programada</Link>
-            : review.canSchedule && <ScheduleTemplate key={`${selected}:${session_id}`} endpoint={`${endpoint}/schedule`}
-                templateId={session_id} minutes={template.preparation.minutes} completed={detail.mutate} />}
+          {linkedId ? <>
+            {linkedSession?.canManage && <Link href={`/${orgSlug}/instructor/in-live/${linkedId}`}>Ver sesión programada</Link>}
+            {linkedSession && !linkedSession.canManage && <p>{t('hybridScheduling.otherInstructor', 'La sesión está asignada a otro instructor. Un administrador debe revisar su asignación; no programes una reunión nueva para sustituirla.')}</p>}
+            {!linkedSession && <p>{t('hybridScheduling.linkedAccessPending', 'La plantilla ya tiene una sesión vinculada. Actualiza el estado o consulta el historial para verificar tu acceso.')} <Link href={`/${orgSlug}/instructor/in-live`}>{t('hybridScheduling.moreSessions', 'Consultar el historial de sesiones')}</Link></p>}
+          </>
+            : !guide.error && review.canSchedule && currentGuide?.enabled && currentGuide.canSchedule && <ScheduleTemplate
+                key={`${selected}:${session_id}:${reserved?.requestId ?? 'new'}`} endpoint={`${endpoint}/schedule`}
+                reservation={reserved} templateId={session_id} minutes={template.preparation.minutes}
+                completed={() => Promise.all([detail.mutate(),guide.mutate()])} />}
         </section>;
       })}
       {review.canReview && review.status === 'RECEIVED' && (

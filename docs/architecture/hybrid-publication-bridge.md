@@ -162,3 +162,10 @@ Para pausar el rollout, deshabilitar primero el emisor. Al apagar
 reservas, decisiones y programaciones. La reconciliación de estado y los
 lectores de cursos activados siguen disponibles. Conservar las migraciones
 y la auditoría.
+
+La guía previa desde In Live y la reserva por plantilla anterior al proveedor
+se describen en [Programar un taller híbrido desde In Live](in-live.md#programar-un-taller-híbrido-desde-in-live).
+La migración aditiva `20261210140000` conserva vínculos históricos y permite
+recuperar la solicitud original tras recargar. No aprueba ni activa entregas
+automáticamente y no sustituye una sesión al cambiar de revisión u horario.
+Preparada y probada solo localmente; despliegue y piloto real siguen pendientes.

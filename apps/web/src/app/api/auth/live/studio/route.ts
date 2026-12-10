@@ -20,7 +20,8 @@ export async function POST(request: NextRequest) {
       : input.operation;
     const preparationVersion = request.headers.get('X-Soflia-Studio-Preparation') === '1' ? 1 : 0;
     const documentsVersion = request.headers.get('X-Soflia-Studio-Documents') === '1' ? 1 : 0;
-    const response = json(await executeStudio(context, input.session_id, operation, participationVersion, preparationVersion, documentsVersion));
+    const lifecycleVersion = request.headers.get('X-Soflia-Studio-Lifecycle') === '1' ? 1 : 0;
+    const response = json(await executeStudio(context, input.session_id, operation, participationVersion, preparationVersion, documentsVersion, lifecycleVersion));
     response.headers.set('Referrer-Policy', 'no-referrer');
     return response;
   });

@@ -105,7 +105,9 @@ export async function liveSession(
         .limit(1),
     );
     if (!assigned?.length)
-      throw new LiveError(403, "No tienes asignado este curso");
+      throw new LiveError(403, ctx.canTeach
+        ? "Esta sesión está asignada a otro instructor. La asignación del curso no cambia sus sesiones existentes. Solicita a un administrador que revise la asignación de esta sesión."
+        : "No tienes acceso a esta sesión. Consulta tu asignación del curso con un administrador.");
   }
   return { session, canManage };
 }

@@ -18,7 +18,7 @@ async function revalidateStudioAccess(context: LiveContext, sessionId: string) {
   return liveSession(fresh, sessionId);
 }
 
-export async function executeStudio(context: LiveContext, sessionId: string, operation: z.infer<typeof studioOperationSchema>, participationVersion:0|1=0, preparationVersion:0|1=0, documentsVersion:0|1=0) {
+export async function executeStudio(context: LiveContext, sessionId: string, operation: z.infer<typeof studioOperationSchema>, participationVersion:0|1=0, preparationVersion:0|1=0, documentsVersion:0|1=0, lifecycleVersion:0|1=0) {
   if(participationVersion!==1&&operation.type==='command'&&['reaction','chat_interval'].includes(operation.command.type))throw new LiveError(409,'Actualiza Hub para usar los controles de participación.');
   if(operation.type==='recordings')return recordingOperation(context,sessionId,operation.operation);
   const { session, canManage } = await liveSession(context, sessionId);
@@ -93,5 +93,5 @@ export async function executeStudio(context: LiveContext, sessionId: string, ope
   const finalAccess = await revalidateStudioAccess(context, sessionId);
   if (finalAccess.canManage !== canManage) throw new LiveError(403, 'Los permisos de la sesión cambiaron');
   const published_documents = projectPublishedDocuments(next);
-  return projectStudioResponse(studioResponseSchema.parse({ snapshot: { session_id: sessionId, user_id: actor.id, can_manage: actor.canManage, title: session.title, server_time: now, state: visible, asset_urls, published_documents } }), participationVersion === 1, preparationVersion === 1, documentsVersion === 1);
+  return projectStudioResponse(studioResponseSchema.parse({ snapshot: { session_id: sessionId, user_id: actor.id, can_manage: actor.canManage, title: session.title, session_status: finalAccess.session.status, server_time: now, state: visible, asset_urls, published_documents } }), participationVersion === 1, preparationVersion === 1, documentsVersion === 1, lifecycleVersion === 1);
 }

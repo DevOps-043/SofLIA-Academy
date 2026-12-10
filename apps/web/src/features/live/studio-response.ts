@@ -7,10 +7,11 @@ export function projectStudioResponse(
   participation: boolean,
   preparation = false,
   documents = false,
+  lifecycle = false,
 ) {
   if (!response.snapshot) return response;
   const { engine_preparation, engine_payload_hash, ...publicState } = response.snapshot.state;
-  const { published_documents, ...snapshotFields } = response.snapshot;
+  const { published_documents, session_status, ...snapshotFields } = response.snapshot;
   void engine_payload_hash;
   let visiblePreparation = engine_preparation;
   if (engine_preparation && !documents) {
@@ -20,6 +21,7 @@ export function projectStudioResponse(
   }
   const visible = {
     ...snapshotFields,
+    ...(lifecycle && session_status ? { session_status } : {}),
     ...(documents ? { published_documents: published_documents || [] } : {}),
     state: {
       ...publicState,

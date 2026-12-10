@@ -18,7 +18,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
     const context = await liveContext(orgSlug);
     const { session } = await liveSession(context, sessionId, true);
     if (session.instructor_id !== context.userId) throw new LiveError(403, "La sesión pertenece a otro instructor.");
-    if (input.type === "cancel-invitation" && session.status === "cancelled") {
+    if (input.type === "cancel-invitation" && ["scheduled", "cancelled"].includes(session.status)) {
       await cancelSessionInvitations(context, session);
       return json({ success: true });
     }

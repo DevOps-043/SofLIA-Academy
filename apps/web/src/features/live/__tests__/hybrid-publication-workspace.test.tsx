@@ -6,17 +6,23 @@ import fixture from '@/lib/course-import/contracts/fixtures/hybrid-package-v2.js
 
 const base = '/api/pulsehub/business/hybrid-publications';
 const endpoint = `${base}/${fixture.source.publication_id}`;
+const courseId='20000000-0000-4000-8000-000000000091';
+vi.mock('next/navigation',()=>({useSearchParams:()=>new URLSearchParams()}));
 
 function renderReview(role: 'reviewer' | 'instructor') {
   const status = role === 'reviewer' ? 'RECEIVED' : 'APPROVED';
   const fetcher = vi.fn(async (url: string, options: RequestInit = {}) => {
     if (options.method === 'POST') return Response.json({ success: true });
+    if(url.endsWith('/scheduling')) return Response.json({kind:'hybrid',courseId,publicationId:fixture.source.publication_id,
+      revision:fixture.source.revision,enabled:true,isAdmin:false,canSchedule:true,hasMoreSessions:false,sessions:[],
+      templates:fixture.delivery.sessions.map(session=>({id:session.session_id,title:session.title,minutes:session.minutes,sessionId:null,reservation:null}))});
     if (url === base) return Response.json({
       publications: [{ publication_id: fixture.source.publication_id, title: fixture.course.title, revision: fixture.source.revision, status }],
     });
     return Response.json({
       publication: fixture, status, sessions: [], canReview: role === 'reviewer',
       canSchedule: role === 'instructor', canActivate: false,
+      courseId,
     });
   });
   vi.stubGlobal('fetch', fetcher);

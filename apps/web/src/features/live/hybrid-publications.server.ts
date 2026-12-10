@@ -10,6 +10,9 @@ import type { LiveContext } from './server';
 import { scheduleSession } from './services/schedule.service';
 import { STUDIO_ASSET_BUCKET, studioAssetMime } from './studio-assets.server';
 import { hybridWorkspaceEnabled } from './hybrid-publication-config';
+import { z } from 'zod';
+import { schedulingFailure } from './services/scheduling-guide.service';
+import { scheduleSchema } from './schemas';
 
 const privateBucket = 'hybrid-publication-assets';
 function requireWorkspace(context: LiveContext) {
@@ -119,7 +122,7 @@ export async function scheduleHybridTemplate(context: LiveContext, params: {
 }) {
   const review = await readHybridPublication(context, params.publicationId);
   const pending = review.sessions.find(row => row.template_id === params.templateId);
-  if (pending && pending.session_id !== params.requestId) throw new LiveError(409, 'La plantilla ya está programada');
+  if (pending) return { linkedSessionId: pending.session_id };
   if (!review.canSchedule || !review.courseId) throw new LiveError(409, 'Se requiere un curso híbrido activo de tu autoría');
   const { publication } = review;
   const selected = publication.session_preparations.find(entry => entry.session_id === params.templateId);
@@ -127,6 +130,21 @@ export async function scheduleHybridTemplate(context: LiveContext, params: {
   if (!selected || !session) throw new LiveError(404, 'Plantilla aprobada no encontrada');
   const title = session.title;
   if (title.length > 160) throw new LiveError(409, 'El título de la plantilla supera el límite del aula');
+  const input = scheduleSchema.parse({
+    request_id: params.requestId, course_id: review.courseId, title, starts_at: params.startsAt,
+    duration_minutes: session.minutes, session_type: 'meeting',
+  });
+  const reservation = await context.db.rpc('reserve_hybrid_template_schedule', {
+    p_org: context.orgId, p_actor: context.userId, p_publication: params.publicationId,
+    p_template: params.templateId, p_request: params.requestId, p_starts: params.startsAt,
+  });
+  if (reservation.error) throw schedulingFailure(reservation.error);
+  const claim = z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('linked'), sessionId: z.string().uuid() }),
+    z.object({ kind: z.literal('reserved'), requestId: z.literal(params.requestId) }),
+  ]).safeParse(reservation.data);
+  if (!claim.success) throw new LiveError(503, 'No se pudo confirmar la reserva de la plantilla.');
+  if (claim.data.kind === 'linked') return { linkedSessionId: claim.data.sessionId };
   const { template } = selected;
   const assetIds = new Set([
     ...template.materials.map(item => item.asset_id),
@@ -146,10 +164,7 @@ export async function scheduleHybridTemplate(context: LiveContext, params: {
   const state = applyStudioCommand(emptyStudioState(), { type: 'import_engine', manifest }, {
     id: context.userId, name: 'Instructor', canManage: true, courseId: review.courseId, status: 'scheduled',
   }, params.requestId, new Date().toISOString(), () => params.requestId);
-  return scheduleSession(context, {
-    request_id: params.requestId, course_id: review.courseId, title, starts_at: params.startsAt,
-    duration_minutes: session.minutes, session_type: 'meeting',
-  }, {
+  return scheduleSession(context, input, {
     publicationId: params.publicationId, templateId: params.templateId, state,
     async stageAssets() {
       const paths = [];

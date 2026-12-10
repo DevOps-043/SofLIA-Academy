@@ -7,3 +7,161 @@ La arquitectura y el contrato vigente se documentan en [Sesiones de Learning en 
 La ruta /{orgSlug}/live/{sessionId} es ahora una ficha administrativa. Las tarjetas del dashboard y agenda ofrecen Abrir Soflia Hub. Los endpoints de interacción del aula anterior responden 410 para clientes antiguos autorizados.
 
 Se conserva la migración histórica y sus datos. La migración 20261010173000_live_hub_desktop.sql añade webinars y retira la publicación de mensajes/actividades antiguas. No se hacen borrados remotos como parte de este refactor.
+
+## Administración de una sesión existente (QA fase 1)
+
+En In Live, el administrador puede activar «Ver todas las sesiones de esta
+organización», consultar Próximas o Historial y abrir la ficha. El instructor
+del curso y el de cada sesión se muestran por separado. Reasignar un curso no
+transfiere sus sesiones existentes. La ficha instructora denegada ofrece un
+diagnóstico de asignación al autor del curso sin habilitar el aula ajena.
+
+«Administrar esta sesión» permite al propietario/administrador con cuenta,
+organización y membresía activas cambiar el instructor o reprogramar. Esta fase
+admite únicamente sesiones `scheduled` de Video SDK sin actividad registrada ni
+invitaciones/reservas de calendario, incluidas las de horario vencido. No admite
+`live`, `ended`, `cancelled` ni recursos Zoom Meeting legados. El destino debe
+tener membresía activa, cuenta no bloqueada y habilitación explícita en In Live.
+
+La confirmación presenta antes/después. La reprogramación usa una zona IANA
+explícita, rechaza horas locales ambiguas/inexistentes y guarda el instante UTC.
+Se conserva ID, curso, duración, plantilla, preparación y credenciales de video.
+La agenda de Hub consulta ese mismo instante al actualizarse; no hay otra copia
+del horario ni una mutación en el escritorio.
+
+Las invitaciones se cancelan con la cuenta instructora que las creó mediante
+«Cancelar invitación de calendario», también mientras la sesión está programada.
+La sesión conserva su estado. Una reserva pendiente sin ID remoto bloquea la
+edición hasta resolver el envío; no debe borrarse manualmente para omitir el
+control. Si la cuenta anterior ya no está disponible, hace falta recuperación
+operativa autorizada; esta fase no transfiere credenciales de calendarios.
+
+Contratos web (identidad derivada de la sesión autenticada):
+
+- `GET /api/{orgSlug}/live/{sessionId}/assignment`: solo nombres de ambas
+  asignaciones para quien tiene acceso o autoría del curso en esa organización.
+- `GET /api/{orgSlug}/live/{sessionId}/administration?page=0`: administrador;
+  versión, elegibilidad, instructores activos (50 por página) y últimos 20 cambios.
+- `PATCH` en la misma ruta: `action=reassign`, `expected_revision`, `instructor_id`;
+  o `action=reschedule`, `expected_revision`, `starts_at` ISO con offset y `time_zone`.
+  Se rechazan campos adicionales. El RPC revalida permisos bajo bloqueo y escribe
+  sesión/auditoría atómicamente. Una versión obsoleta devuelve 409 y exige recarga.
+
+La auditoría conserva actor, organización, instante, revisión y valores
+anteriores/posteriores sin credenciales. Si se elimina legítimamente una cuenta,
+el actor se anonimiza por FK; el historial no desaparece.
+
+Antes de desplegar el código deben aplicarse, con autorización operativa aparte,
+[administración de sesiones](../../supabase/migrations/20261210120000_live_session_administration.sql)
+y [nombres de asignación](../../supabase/migrations/20261210120100_live_catalog_assignment_names.sql),
+en ese orden. Ambas son aditivas y reentrantes. El rollback de aplicación conserva
+revisiones y auditoría; una edición errónea se corrige con otra operación elegible
+y auditada, sin restaurar snapshots del aula.
+
+Regresiones locales: `session-administration-*.test.*` bajo features/live y
+contrato de agenda de Hub. La conexión audiovisual real no se acredita por emitir
+un token sintético: «Sesión conectada» frente a «Horario en curso · sin iniciar»
+sigue siendo el siguiente P0 y requiere una fase propia.
+
+## Confirmación de inicio y cierre de Video SDK (QA fase 2)
+
+Academy recibe `POST /api/internal/jobs/zoom-video`. El endpoint verifica el HMAC
+del cuerpo exacto con `ZOOM_VIDEO_WEBHOOK_SECRET_TOKEN`, la ventana de cinco
+minutos y la cuenta `ZOOM_VIDEO_ACCOUNT_ID`. Este secreto es exclusivo de la app
+Video SDK; el webhook de Meeting/Webinar y su secreto siguen independientes.
+
+Los eventos `session.started` y `session.ended` se vinculan por `session_key`
+(ID del aula), `session_name` y cuenta contra `live_video_credentials`. El
+`session_id` del proveedor identifica cada instancia y no reemplaza al ID del
+aula. Emitir un token, pulsar conectar, declarar presencia o recibir un evento
+local del iframe no marca `live`.
+
+[La migración de ciclo de vida](../../supabase/migrations/20261210130000_live_video_lifecycle.sql)
+registra las instancias de forma privada e idempotente, con la sesión bloqueada
+mientras decide el estado. Un inicio auténtico permite `scheduled → live`; el fin
+de la instancia vigente produce `ended`. Un fin de instancia anterior no cierra
+una posterior activa. Un fin recibido antes de su inicio se conserva como marca
+terminal; `ended` y `cancelled` nunca se reabren por un inicio tardío. No se toca
+horario, plantilla, preparación ni configuración de video.
+
+Video SDK emite fin al cerrar el anfitrión o salir todos los usuarios. Por ello,
+la reconexión al mismo ID solo es posible mientras no exista un cierre confirmado;
+no se cambia a scheduled ni se reabre automáticamente un aula finalizada. Una
+desconexión local aislada no escribe un cierre en Academy.
+
+Hub negocia `snapshot.session_status` con `X-Soflia-Studio-Lifecycle: 1` en la API
+existente. Sin esa cabecera se conserva el contrato anterior. Main valida el estado
+y las invalidaciones de `live_sessions` vuelven a leer la API autorizada; el
+heartbeat ya existente mantiene la recuperación si Realtime no está disponible.
+No se publica el registro privado de instancias ni se crea un canal IPC nuevo.
+
+Hub muestra «Video conectado» y confirmación pendiente mientras Academy no
+registra live. Tras recibirlo muestra «Sesión en vivo»; grabación y chat conservan
+sus propios indicadores. Al recibir ended/cancelled libera la llamada y descarta
+una autorización que llegue tarde. Los snapshots tardíos no revierten el estado
+confirmado del mismo actor/aula. La ficha de Academy muestra «En vivo» y permite
+«Finalizar sesión». Si un webhook confirma el cierre durante esa acción, la API
+reconcilia el resultado idéntico sin un conflicto falso.
+
+Preparación operativa futura, con autorización de despliegue aparte:
+
+1. Aplicar las migraciones de las fases 1 y 2 antes del código de esta rama.
+2. Configurar el secreto dedicado solo en el servidor y suscribir ambos eventos
+   en la app Video SDK con la URL HTTPS del endpoint. Validar su reto firmado.
+3. Verificar una nueva conexión y su cierre con cuentas QA y datos sintéticos.
+   Una sesión abierta antes de suscribir el webhook necesita la entrega auténtica
+   del evento o una nueva conexión autorizada; no se inventa su inicio con SQL.
+4. Confirmar grabación, chat, aislamiento y estados desde ambas aplicaciones.
+
+[Contrato oficial de eventos de Video SDK](https://developers.zoom.us/docs/api/video-sdk/events/).
+La implementación y la migración solo se ejecutaron localmente con eventos
+firmados sintéticos; no se modificaron secretos ni suscripciones reales.
+
+## Programar un taller híbrido desde In Live
+
+Al elegir el curso en «Programar sesión», Academy consulta
+`GET /api/{orgSlug}/instructor/courses/{courseId}/scheduling`. La respuesta
+autoriza actor, membresía activa, organización y curso en el servidor antes de
+devolver modalidad y opciones. Un curso normal conserva el formulario estándar.
+Un híbrido muestra sus plantillas de la revisión aprobada vigente y las sesiones
+ya vinculadas. No devuelve preparación privada ni credenciales.
+
+«Programar desde esta plantilla» abre `/{orgSlug}/instructor/hybrid` con el
+parámetro `publication` y el ancla de plantilla. Una sesión ya vinculada ofrece
+acceso al mismo ID a su instructor o administrador. Si pertenece a otra cuenta,
+explica que se requiere revisión administrativa de la asignación. Un cambio de
+horario usa la reprogramación de esa sesión y no crea otra reunión. También se
+conservan vínculos de revisiones anteriores y sesiones vencidas o terminales.
+
+La consulta identifica falta de aprobación/activación, módulo deshabilitado y
+errores recuperables. Mientras no se confirme el diagnóstico, el formulario no
+envía una programación general. El backend mantiene el rechazo de cursos híbridos
+en esa ruta aunque el cliente esté desactualizado o sea manipulado.
+
+La [migración de guía y reserva](../../supabase/migrations/20261210140000_hybrid_scheduling_guidance.sql)
+añade `live_course_scheduling_guide`, `reserve_hybrid_template_schedule` y una
+tabla privada `hybrid_template_scheduling_requests`. La reserva única por
+autoría/plantilla precede a copia de assets y Video SDK. Guarda requestId, actor,
+publicación y horario; no se sustituye al cambiar fecha, instructor o revisión.
+El programador general conserva sus guardas por requestId/huella y concilia
+respuestas perdidas antes de compensar. El vínculo existente se devuelve antes
+de reservar y no se vuelve a importar preparación ni crear configuración remota.
+
+Tras recargar, la guía devuelve la reserva para consultar/reintentar con los
+mismos datos y sin perder precisión del instante. Una reserva de otro actor o
+revisión, con fecha vencida o resultado incierto necesita conciliación; no se
+borra para obtener otra reunión. La lectura limita el historial a 50 sesiones
+con orden estable y ofrece continuar al historial si hay más.
+
+Ambos RPC son exclusivos de `service_role`, con `search_path` vacío y autoridad
+verificada en SQL. RLS no permite lectura/escritura pública de reservas; el
+servicio solo tiene lectura directa de la tabla. No se modifican sesiones,
+credenciales, preparación o vínculos históricos durante la migración.
+
+Operación futura con autorización separada: pausar la programación y drenar
+solicitudes antiguas antes de aplicar la migración y publicar el código nuevo;
+no mantener programadores antiguos que desconozcan las reservas. Activar después
+de verificar una plantilla y su único ID con cuentas QA. Para volver a una
+versión anterior del servidor, mantener la programación deshabilitada hasta
+conciliar reservas pendientes/inciertas; conservar tabla, vínculos y auditoría.
+No se ejecutó ninguna de estas operaciones en producción en esta fase.

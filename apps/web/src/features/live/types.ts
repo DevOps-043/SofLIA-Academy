@@ -1,5 +1,8 @@
 export type LiveStatus = "scheduled" | "live" | "ended" | "cancelled";
 export interface LiveSession {
+  admin_revision?: number;
+  course_instructor_name?: string;
+  session_instructor_name?: string;
   id: string;
   organization_id: string;
   course_id: string;
@@ -35,6 +38,7 @@ export interface LiveActivity {
   created_at: string;
 }
 export interface LiveCourse {
+  instructor_name?: string;
   id: string;
   title: string;
   instructor_id: string | null;

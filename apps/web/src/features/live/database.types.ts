@@ -73,6 +73,11 @@ type LiveTables = {
   }>;
 };
 type LiveFunctions = {
+  live_apply_video_lifecycle: { Args: { p_session: string; p_account: string; p_name: string; p_instance: string; p_start: string; p_end?: string }; Returns: string };
+  live_session_administration: { Args: { p_org: string; p_user: string; p_session: string; p_offset?: number }; Returns: Json };
+  live_edit_session: { Args: { p_org: string; p_user: string; p_session: string; p_expected: number; p_action: string; p_instructor?: string; p_starts?: string; p_zone?: string }; Returns: LiveSession };
+  live_reserve_session_invitation: { Args: { p_org: string; p_user: string; p_session: string; p_starts: string; p_provider: string }; Returns: undefined };
+
   instructor_course_learner_metrics: {
     Args: { p_org: string; p_user: string; p_course: string; p_learners: string[] };
     Returns: {
@@ -123,6 +128,12 @@ type LiveFunctions = {
       p_period?: string;
     };
     Returns: Json;
+  };
+  live_course_scheduling_guide: {
+    Args: { p_org: string; p_actor: string; p_course: string }; Returns: Json;
+  };
+  reserve_hybrid_template_schedule: {
+    Args: { p_org: string; p_actor: string; p_publication: string; p_template: string; p_request: string; p_starts: string }; Returns: Json;
   };
   live_finalize_session: {
     Args: {
