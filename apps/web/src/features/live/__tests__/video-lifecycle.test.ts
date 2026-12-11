@@ -23,6 +23,17 @@ const start=new Date(Date.now()-600000).toISOString();
 const later=new Date(Date.now()-300000).toISOString();
 const end=new Date(Date.now()-60000).toISOString();
 const input=(event='session.started',instance='instancia_qa',started=start)=>({event,event_ts:Date.now(),payload:{account_id:'cuenta_sintetica',object:{id:instance,session_id:instance,session_name:'qa_aula',session_key:qa.session,start_time:started,...(event==='session.ended'?{end_time:end}:{})}}});
+function deliveryWithoutSessionKey(event = 'session.started', legacyId = false) {
+  const delivery = input(event);
+  const { id, session_id, session_name, start_time, end_time } = delivery.payload.object;
+  return {
+    ...delivery,
+    payload: {
+      ...delivery.payload,
+      object: { id, ...(!legacyId ? { session_id } : {}), session_name, start_time, end_time },
+    },
+  };
+}
 function signed(body:unknown,timestamp=String(Math.floor(Date.now()/1000)),key=secret) {
   const raw=JSON.stringify(body);
   const signature='v0='+createHmac('sha256',key).update(`v0:${timestamp}:${raw}`).digest('hex');
@@ -63,6 +74,41 @@ it('emitir el acceso del SDK conserva scheduled hasta la confirmación del prove
   for(const [key,value] of Object.entries({ZOOM_VIDEO_SDK_KEY:'sdk_sintetica',ZOOM_VIDEO_SDK_SECRET:'sdk_secreto',ZOOM_VIDEO_API_KEY:'api_sintetica',ZOOM_VIDEO_RECORDING_PRIVACY_APPROVED:'true'}))vi.stubEnv(key,value);
   const request=new NextRequest('https://academy.test/api/auth/live/studio',{method:'POST',headers:{Authorization:`Bearer ${qa.teacher}.qa.signature`,'X-Soflia-Studio-Recording-Notice':'1'},body:JSON.stringify({organization_slug:'qa-escuela',session_id:qa.session,operation:{type:'zoom'}})});
   expect((await studio(request)).status).toBe(200);expect((await state()).status).toBe('scheduled');
+});
+it('vincula el inicio y el fin sin clave personalizada por el nombre registrado de la cuenta', async () => {
+  expect((await POST(signed(deliveryWithoutSessionKey()))).status).toBe(200);
+  expect((await state()).status).toBe('live');
+
+  expect((await POST(signed(deliveryWithoutSessionKey('session.ended', true)))).status).toBe(200);
+  expect((await state()).status).toBe('ended');
+  const { rows } = await db.query(
+    'select provider_instance_id, ended_at is not null as ended from live_video_lifecycle where session_id=$1',
+    [qa.session],
+  );
+  expect(rows).toEqual([{ provider_instance_id: 'instancia_qa', ended: true }]);
+});
+it('rechaza cuenta y nombre ajenos antes de aplicar un evento sin clave personalizada', async () => {
+  const delivery = deliveryWithoutSessionKey();
+  const foreignAccount = {
+    ...delivery,
+    payload: { ...delivery.payload, account_id: 'cuenta_ajena' },
+  };
+  expect((await POST(signed(foreignAccount))).status).toBe(403);
+  delivery.payload.object.session_name = 'aula_ajena';
+  expect((await POST(signed(delivery))).status).toBe(404);
+  expect(rpc).not.toHaveBeenCalled();
+  expect((await state()).status).toBe('scheduled');
+});
+it('distingue una clave vacía de una clave proporcionada inválida', async () => {
+  const delivery = input();
+  delivery.payload.object.session_key = 'identificador_inválido';
+  expect((await POST(signed(delivery))).status).toBe(400);
+  expect(rpc).not.toHaveBeenCalled();
+  expect((await state()).status).toBe('scheduled');
+
+  delivery.payload.object.session_key = '';
+  expect((await POST(signed(delivery))).status).toBe(200);
+  expect((await state()).status).toBe('live');
 });
 it.each(['missing','tampered','expired','meeting-secret'])('rechaza firma %s antes de escribir',async kind=>{
   const body=input();let request=signed(body);
