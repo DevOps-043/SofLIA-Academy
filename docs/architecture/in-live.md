@@ -238,3 +238,9 @@ Los reintentos conservan el requestId existente y su reserva.
 El usuario confirmó que aplicó 20261211120000_hybrid_preparation_receipt.sql en
 SofLIA Learning el 11 dic 2026. Es confirmación del operador, sin verificación remota
 independiente del agente. La entrega de código y el piloto siguen separados.
+
+Entrega preparada para producción tras autorización expresa de commits/push/main
+y despliegue de Academy. Integración local ab1812750 conserva main 5e4a42c2f
+y su receptor Video SDK. Regresión ampliada: 396 pruebas/58 archivos antes del
+merge; posterior: 45 pruebas/4 archivos de lifecycle, privacidad y preparación.
+El piloto de cuentas QA y Hub instalado sigue pendiente.
