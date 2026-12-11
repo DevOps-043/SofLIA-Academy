@@ -8,6 +8,7 @@ import {
   liveSession,
 } from "@/features/live/server";
 import { buildHubSessionLink } from "@/features/live/hub-link";
+import { readPreparationDelivery } from '@/features/live/preparation-delivery.server';
 import { changeSessionStatus, sessionStatusBodySchema } from "@/features/live/services/lifecycle.service";
 import { cancelSessionInvitations } from "@/features/instructor/session-delivery.server";
 type Context = { params: Promise<{ orgSlug: string; sessionId: string }> };
@@ -19,10 +20,18 @@ export async function GET(request: NextRequest, { params }: Context) {
     if (request.nextUrl.searchParams.get("scope") === "mine" && session.instructor_id !== context.userId && !context.isAdmin) {
       throw new LiveError(404, "Sesión no encontrada");
     }
-    return json({
+    const payload = {
       session: { ...session, ...await sessionAssignmentNames(context, session) }, canManage, isAdmin: context.isAdmin, isInstructor: session.instructor_id === context.userId,
       hub_url: buildHubSessionLink(orgSlug, session.id),
-    });
+      ...(canManage ? { preparation_delivery: await readPreparationDelivery(context, session, canManage) } : {}),
+    };
+    // El acuse puede esperar a persistencia; no entregar permisos de una lectura anterior.
+    const fresh = await liveContext(orgSlug);
+    const finalAccess = await liveSession(fresh, sessionId);
+    if (fresh.userId !== context.userId || finalAccess.canManage !== canManage) {
+      throw new LiveError(403, 'Los permisos de la sesión cambiaron');
+    }
+    return json(payload);
   });
 }
 export async function PATCH(request: NextRequest, { params }: Context) {

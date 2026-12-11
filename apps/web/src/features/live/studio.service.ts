@@ -2,7 +2,7 @@ import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Json } from '@/lib/supabase/types';
 import { checked, liveSession, liveActorContext, LiveError, type LiveContext } from './server';
-import { applyStudioCommand, emptyStudioState, projectStudioState, projectPublishedDocuments, StudioDomainError, type StudioActor } from './live-studio-domain';
+import { applyStudioCommand, emptyStudioState, projectStudioState as projectDomainState, projectPublishedDocuments, StudioDomainError, type StudioActor } from './live-studio-domain';
 import { studioResponseSchema, studioStateSchema, type studioOperationSchema } from './live-studio.contract';
 import type { z } from 'zod';
 import { createZoomStudioJoin } from './studio-zoom.server';
@@ -10,8 +10,16 @@ import { verifyStudioAssets, studioAssetMime, STUDIO_ASSET_BUCKET } from './stud
 import { recordingOperation } from './recordings/service.server';
 import { projectStudioResponse, type StudioCapabilities } from './studio-response';
 import { readStudioTutorReplies, runStudioTutor } from './studio-tutor.server';
+import { readPreparationDelivery } from './preparation-delivery.server';
 
 const bucket = STUDIO_ASSET_BUCKET;
+function projectStudioState(...args: Parameters<typeof projectDomainState>) {
+  try { return projectDomainState(...args); }
+  catch (error) {
+    if (error instanceof StudioDomainError) throw new LiveError(403, error.message);
+    throw error;
+  }
+}
 async function revalidateStudioAccess(context: LiveContext, sessionId: string) {
   const fresh = await liveActorContext(context.userId, context.orgId);
   const organization = checked(await fresh.db.from('organizations').select('is_active').eq('id', context.orgId).maybeSingle());
@@ -51,6 +59,8 @@ export async function executeStudio(
     const upload = checked(await context.db.storage.from(bucket).createSignedUploadUrl(path, { upsert: false }));
     if (!upload) throw new LiveError(503, 'No se pudo preparar la subida');
     checked(await context.db.from('live_studio_assets').insert({ path, session_id: sessionId, status: 'staged' }));
+    const finalAccess = await revalidateStudioAccess(context, sessionId);
+    if (!finalAccess.canManage || ['ended', 'cancelled'].includes(finalAccess.session.status)) throw new LiveError(403, 'Los permisos de la sesión cambiaron');
     return { upload: { path, token: upload.token, url: upload.signedUrl } };
   }
   if (operation.type === 'soflia_public' || operation.type === 'soflia_private') {
@@ -105,12 +115,20 @@ export async function executeStudio(
   }
   const tutor_replies = tutor ? await readStudioTutorReplies(context, sessionId, visible.messages) : undefined;
   // Revalidar membresía tras llamadas al proveedor antes de entregar contenido.
+  const preparation_delivery = capabilities.preparationReceipt && canManage
+    ? await readPreparationDelivery(context, session, canManage, next) : undefined;
   const finalAccess = await revalidateStudioAccess(context, sessionId);
   if (finalAccess.canManage !== canManage) throw new LiveError(403, 'Los permisos de la sesión cambiaron');
+  // Una publicación o un bloqueo puede cambiar durante la firma de URLs.
+  const finalRow = checked(await context.db.from('live_studio_state').select('state').eq('session_id', sessionId).maybeSingle());
+  const finalState = finalRow ? studioStateSchema.parse(finalRow.state) : emptyStudioState();
+  projectStudioState(finalState, actor, now, rooms);
+  if (finalState.revision !== next.revision) throw new LiveError(409, 'El estado cambió. Actualiza antes de repetir la acción');
   const published_documents = documents ? projectPublishedDocuments(next) : undefined;
   const response = studioResponseSchema.parse({
     snapshot: {
       session_id: sessionId, user_id: actor.id, can_manage: actor.canManage, title: session.title,
+      ...(preparation_delivery ? { preparation_delivery } : {}),
       session_status: finalAccess.session.status, server_time: now, state: visible, asset_urls, tutor_replies, published_documents,
     },
   });

@@ -125,5 +125,30 @@
     "reservationExpired": "A data reservada já passou. Peça a um administrador para conciliar este agendamento antes de continuar; não crie outra reunião.",
     "terminalSession": "A sessão finalizada ou cancelada é preservada. Outra reunião exige outro modelo aprovado.",
     "linkedAccessPending": "Este modelo já tem uma sessão vinculada. Atualize o estado ou consulte o histórico para verificar seu acesso."
+  },
+  "hubLaunch": {
+    "open": "Abrir Soflia Hub",
+    "help": "O Hub não abriu ou pediu para entrar?",
+    "account": "Permita que o navegador abra o Soflia Hub. Se o aplicativo solicitar acesso, entre com a mesma conta da SofLIA Academy; a sessão será retomada depois.",
+    "agenda": "Você também pode abrir o Hub, entrar em Sessões e procurar «{{title}}» na organização «{{organization}}». Selecione Preparar sala ou Entrar conforme sua função.",
+    "access": "Se a sessão não aparecer ou o acesso for negado, verifique sua conta e peça a um administrador que revise a atribuição. Abrir o link não altera suas permissões."
+  },
+  "preparationDelivery": {
+    "label": "Entrega automática da preparação",
+    "ready": "A preparação automática está disponível nesta sessão.",
+    "missing": "A preparação desta sessão não foi encontrada. Atualize antes de continuar e solicite uma revisão se o problema persistir. Não agende outra reunião.",
+    "modified": "A preparação da sala foi modificada. O conteúdo atual é preservado e não será importado novamente de forma automática.",
+    "unavailable": "Não foi possível verificar a preparação automática. Atualize os detalhes para tentar novamente.",
+    "revisions": "Publicação {{source}} · preparação {{preparation}}",
+    "received": "Entrega confirmada: {{date}}",
+    "noDate": "Não há registro da data de entrega; uma data histórica não é presumida.",
+    "refresh": "Atualizar preparação"
+  },
+  "hybridReview": {
+    "retryList": "Tentar carregar a lista novamente",
+    "retryDetail": "Tentar carregar a revisão novamente",
+    "templateTitle": "O título da sala no Academy e no Hub vem deste modelo aprovado.",
+    "customTitle": "Este modelo excede o limite do título da sala. Escolha um título curto para o Academy e o Hub; a preparação aprovada será preservada.",
+    "titleSource": "Título do modelo aprovado no Architect"
   }
 }

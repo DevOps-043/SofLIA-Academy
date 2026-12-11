@@ -68,3 +68,16 @@ describe('protección del trabajo de participantes', () => {
     expect(state.submissions).toHaveLength(1);
   });
 });
+
+describe('publicación de quizzes por audiencia',()=>{
+  it('excluye quizzes sin publicar y conserva las claves solo para el instructor',()=>{
+    const {state}=fixture();
+    state.quizzes=[{id:id(30),question:'QUIZ_NO_PUBLICADO',options:['A','B'],correct:1},{id:id(31),question:'QUIZ_PUBLICADO',options:['A','B'],correct:0}];
+    expect(projectStudioState(state,{...actor,canManage:false},now).quizzes).toEqual([]);
+    state.active_quiz_id=id(31);
+    expect(projectStudioState(state,{...actor,canManage:false},now).quizzes).toEqual([{id:id(31),question:'QUIZ_PUBLICADO',options:['A','B']}]);
+    expect(projectStudioState(state,actor,now).quizzes).toEqual(state.quizzes);
+    state.active_quiz_id=null;
+    expect(projectStudioState(state,{...actor,canManage:false},now).quizzes).toEqual([]);
+  });
+});

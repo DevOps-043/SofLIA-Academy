@@ -3,8 +3,7 @@ import { createHash } from 'node:crypto';
 import { createAdminSupabase } from '@/lib/course-import/admin-client';
 import { hybridPublicationPackageSchema } from '@/lib/course-import/contracts/hybrid-publication-package';
 import type { HybridPublicationAsset } from '@/lib/course-import/contracts/hybrid-publication-preparation';
-import { engineSessionManifestSchema } from './engine-preparation.contract';
-import { applyStudioCommand, emptyStudioState } from './live-studio-domain';
+import { buildHybridTemplateState } from './hybrid-template-state';
 import { checked, LiveError } from './errors';
 import type { LiveContext } from './server';
 import { scheduleSession } from './services/schedule.service';
@@ -149,25 +148,7 @@ export async function scheduleHybridTemplate(context: LiveContext, params: {
   ]).safeParse(reservation.data);
   if (!claim.success) throw new LiveError(503, 'No se pudo confirmar la reserva de la plantilla.');
   if (claim.data.kind === 'linked') return { linkedSessionId: claim.data.sessionId };
-  const { template } = selected;
-  const assetIds = new Set([
-    ...template.materials.map(item => item.asset_id),
-    ...template.scenes.flatMap(item => item.asset_id ? [item.asset_id] : []),
-  ]);
-  const assets = new Map(publication.assets.filter(asset => assetIds.has(asset.id)).map(asset => [asset.id, asset]));
-  const path = (id: string) => `${context.orgId}/${params.requestId}/${id}`;
-  const manifest = engineSessionManifestSchema.parse({
-    ...template,
-    version: 1, course_id: review.courseId,
-    revision: `hybrid:${params.publicationId}:${params.templateId}`,
-    materials: template.materials.map(({ asset_id, ...material }) => ({
-      ...material, asset_path: path(asset_id), mime: assets.get(asset_id)?.mime, bytes: assets.get(asset_id)?.bytes,
-    })),
-    scenes: template.scenes.map(({ asset_id, ...scene }) => ({ ...scene, ...(asset_id ? { asset_path: path(asset_id) } : {}) })),
-  });
-  const state = applyStudioCommand(emptyStudioState(), { type: 'import_engine', manifest }, {
-    id: context.userId, name: 'Instructor', canManage: true, courseId: review.courseId, status: 'scheduled',
-  }, params.requestId, new Date().toISOString(), () => params.requestId);
+  const { state, assets } = buildHybridTemplateState(publication, params.templateId, review.courseId, context.orgId, params.requestId, context.userId);
   return scheduleSession(context, input, {
     publicationId: params.publicationId, templateId: params.templateId, state,
     async stageAssets() {

@@ -94,3 +94,10 @@ describe('título de aula de una publicación híbrida', () => {
     expect(scheduleSession).toHaveBeenCalledWith(context, expect.objectContaining({ title }), expect.any(Object));
   });
 });
+
+it('conserva el título aprobado aunque el cliente envíe una etiqueta de QA diferente',async()=>{
+ const title='Diseño de una actividad de aula con IA';const publication=mockPublication(title);
+ await scheduleHybridTemplate(context,{...request,title:'QA interno · IA en la educación'});
+ expect(scheduleSession).toHaveBeenCalledWith(context,expect.objectContaining({title,request_id:request.requestId}),expect.objectContaining({state:expect.objectContaining({engine_preparation:publication.session_preparations[0].template.preparation})}));
+ expect(publication.delivery.sessions[0].title).toBe(title);
+});

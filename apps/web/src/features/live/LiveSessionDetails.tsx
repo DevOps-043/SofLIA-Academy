@@ -4,15 +4,18 @@ import { useTranslation } from "react-i18next";
 import { SessionAdministrationPanel } from "./SessionAdministrationPanel";
 import { useState } from "react";
 import useSWR,{mutate as revalidate} from "swr";
-import { ArrowLeft, ArrowUpRight, CalendarDays } from "lucide-react";
+import { ArrowLeft, CalendarDays } from "lucide-react";
+import { HubSessionLaunch } from './HubSessionLaunch';
 import { liveDate, liveFetch } from "./client";
 import { sessionStatusLabel } from "./session-presentation";
 import { LiveTheme } from "./LiveTheme";
 import type { LiveSession } from "./types";
 import styles from "./Live.module.css";
 import { RecordingPanel } from './recordings/RecordingPanel';
+import { PreparationDeliveryNotice } from './PreparationDeliveryNotice';
+import type { PreparationDelivery } from './preparation-delivery.contract';
 
-interface SessionDetails { session: LiveSession; canManage: boolean; isAdmin?: boolean; isInstructor: boolean; hub_url: string }
+interface SessionDetails { session: LiveSession; canManage: boolean; isAdmin?: boolean; isInstructor: boolean; hub_url: string; preparation_delivery?: PreparationDelivery }
 
 /** Ficha administrativa y acceso al escritorio. El aula se ejecuta en Hub. */
 export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: { orgSlug: string; sessionId: string; instructor?: boolean }) {
@@ -79,13 +82,13 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
       <span className={styles.badge}>{session.session_type === "webinar" ? "Webinar" : "Reunión"} · {sessionStatusLabel(session)}</span>
       <p>{t('sessionAdmin.courseInstructor')}: {session.course_instructor_name}</p>
       <p>{t('sessionAdmin.sessionInstructor')}: {session.session_instructor_name}</p>
+      {data.canManage && !error && <PreparationDeliveryNotice delivery={data.preparation_delivery} refresh={() => void mutate()} />}
       <p className={styles.muted}>{t('sessionAdmin.independent')}</p>
       <p style={{ marginTop: 18 }}>{session.description}</p>
       <p className={styles.muted}><CalendarDays size={14} /> {liveDate(session.starts_at)} · {session.duration_minutes} min</p>
       {!closed ? <>
         <p>La reunión, el audio, el video y el chat se abren en Soflia Hub de escritorio.</p>
-        <a href={data.hub_url} className={styles.button}>Abrir Soflia Hub <ArrowUpRight size={16} /></a>
-        <p className={styles.muted} style={{ marginTop: 14 }}>Permite al navegador abrir la aplicación. Si Hub solicita inicio de sesión, usa tu cuenta de SofLIA Academy. Puedes volver a pulsar el botón si la aplicación aún no estaba instalada.</p>
+        <HubSessionLaunch orgSlug={orgSlug} sessionId={session.id} title={session.title} />
       </> : <p>Esta sesión está {session.status === "ended" ? "finalizada" : "cancelada"}.</p>}
       {data.canManage && !closed && <div className={styles.actions} style={{ marginTop: 22 }}>
         {session.status === "scheduled" && <button disabled={busy} className={styles.secondary} onClick={() => changeStatus("cancelled")}>Cancelar sesión</button>}

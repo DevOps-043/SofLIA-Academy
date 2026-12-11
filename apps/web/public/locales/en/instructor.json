@@ -125,5 +125,30 @@
     "reservationExpired": "The reserved date has passed. Ask an administrator to reconcile this scheduling request before continuing; do not create another meeting.",
     "terminalSession": "An ended or cancelled session is preserved. Another meeting requires another approved template.",
     "linkedAccessPending": "This template already has a linked session. Refresh its status or check the history to verify your access."
+  },
+  "hubLaunch": {
+    "open": "Open Soflia Hub",
+    "help": "Did Hub not open or ask you to sign in?",
+    "account": "Allow your browser to open Soflia Hub. If the app asks you to sign in, use your same SofLIA Academy account; your session will resume afterward.",
+    "agenda": "You can also open Hub, go to Sessions, and find “{{title}}” in the “{{organization}}” organization. Select Prepare classroom or Join according to your role.",
+    "access": "If the session is missing or access is denied, check your account and ask an administrator to review the assignment. Opening the link does not change your permissions."
+  },
+  "preparationDelivery": {
+    "label": "Automatic preparation delivery",
+    "ready": "Automatic preparation is available in this session.",
+    "missing": "Session preparation was not found. Refresh before continuing and request a review if this persists. Do not schedule another meeting.",
+    "modified": "Classroom preparation was modified. The current content is preserved and will not be imported again automatically.",
+    "unavailable": "Automatic preparation could not be verified. Refresh the details to try again.",
+    "revisions": "Publication {{source}} · preparation {{preparation}}",
+    "received": "Delivery confirmed: {{date}}",
+    "noDate": "No delivery timestamp was recorded; a historical date is not inferred.",
+    "refresh": "Refresh preparation"
+  },
+  "hybridReview": {
+    "retryList": "Retry loading the list",
+    "retryDetail": "Retry loading the revision",
+    "templateTitle": "The classroom title in Academy and Hub comes from this approved template.",
+    "customTitle": "This template exceeds the classroom title limit. Choose a short title for Academy and Hub; the approved preparation is preserved.",
+    "titleSource": "Title from the template approved in Architect"
   }
 }

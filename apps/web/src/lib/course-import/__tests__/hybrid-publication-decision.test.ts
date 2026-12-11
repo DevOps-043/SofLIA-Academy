@@ -1,9 +1,15 @@
 // @vitest-environment node
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
-import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import fixture from '../contracts/fixtures/hybrid-package-v2.json';
 import { hybridPublicationPackageSchema, type HybridPublicationPackage } from '../contracts/hybrid-publication-package';
+import { buildHybridTemplateState } from '@/features/live/hybrid-template-state';
+import { readPreparationDelivery } from '@/features/live/preparation-delivery.server';
+import { createAdminSupabase } from '../admin-client';
+import { projectStudioResponse } from '@/features/live/studio-response';
+import { projectStudioState } from '@/features/live/live-studio-domain';
+vi.mock('../admin-client', () => ({ createAdminSupabase: vi.fn() }));
 
 const db = new PGlite();
 const academy = '20000000-0000-4000-8000-000000000001';
@@ -25,6 +31,7 @@ const migrations = [
   '20261128130000_verify_hybrid_publication_readiness.sql',
   '20261128150000_hybrid_publication_large_videos.sql',
   '20261210140000_hybrid_scheduling_guidance.sql',
+  '20261211120000_hybrid_preparation_receipt.sql',
 ];
 
 beforeAll(async () => {
@@ -101,6 +108,7 @@ beforeAll(async () => {
     await db.exec(readFileSync(`../../supabase/migrations/${migration}`, 'utf8'));
   }
   await db.exec(readFileSync('../../supabase/migrations/20261210140000_hybrid_scheduling_guidance.sql', 'utf8'));
+  await db.exec(readFileSync('../../supabase/migrations/20261211120000_hybrid_preparation_receipt.sql', 'utf8'));
   await db.query("insert into organizations values ($1, $2, true), ($3, 'otro-tenant', true)", [
     academy, fixture.source.organization_slug, otherAcademy,
   ]);
@@ -126,6 +134,100 @@ beforeEach(async () => {
 });
 
 afterAll(async () => { await db.close(); });
+
+it('rechaza la creación sin preparación y no deja sesión ni credenciales ni acuse', async () => {
+  const courseId = await readyWorkshop();
+  await reserveTemplate();
+  await db.query('insert into live_scheduling_requests(id,organization_id,user_id) values($1,$2,$3)', [templateRequest,academy,instructor]);
+  const templateId = fixture.session_preparations[0].session_id;
+  const publication = hybridPublicationPackageSchema.parse(fixture);
+  const { state } = buildHybridTemplateState(publication, templateId, courseId, academy, templateRequest, instructor);
+  delete state.engine_preparation;
+  const assetPath = `${academy}/${templateRequest}/${fixture.assets[0].id}`;
+  await db.query("insert into live_studio_assets(path,status) values($1,'staged')", [assetPath]);
+  const session = {course_id:courseId,instructor_id:instructor,organization_id:academy,title:'QA automático',starts_at:futureStart,duration_minutes:fixture.delivery.sessions[0].minutes};
+  await expect(db.query('select finalize_hybrid_video_session($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+    [templateRequest,session,'remoto-sintetico','clave','cuenta',fixture.source.publication_id,templateId,state,[assetPath]]))
+    .rejects.toThrow('HYBRID_PREPARATION_INVALID');
+  expect((await db.query('select id from live_sessions')).rows).toEqual([]);
+  expect((await db.query('select session_id from live_video_credentials')).rows).toEqual([]);
+  expect((await db.query('select session_id from hybrid_publication_live_sessions')).rows).toEqual([]);
+});
+
+it('carga automáticamente la plantilla y lee el mismo acuse privado sin reimportar al reintentar', async () => {
+  const courseId = await readyWorkshop(); await reserveTemplate();
+  await db.query('insert into live_scheduling_requests(id,organization_id,user_id) values($1,$2,$3)', [templateRequest,academy,instructor]);
+  const templateId = fixture.session_preparations[0].session_id;
+  const { state } = buildHybridTemplateState(hybridPublicationPackageSchema.parse(fixture),templateId,courseId,academy,templateRequest,instructor);
+  const assetPath = `${academy}/${templateRequest}/${fixture.assets[0].id}`;
+  await db.query("insert into live_studio_assets(path,status) values($1,'staged')", [assetPath]);
+  await db.query('select finalize_hybrid_video_session($1,$2,$3,$4,$5,$6,$7,$8,$9)', [templateRequest,
+    {course_id:courseId,instructor_id:instructor,organization_id:academy,title:'Nueva sesión sintética',starts_at:futureStart,duration_minutes:fixture.delivery.sessions[0].minutes},
+    'remoto-sintetico','clave','cuenta',fixture.source.publication_id,templateId,state,[assetPath]]);
+  const stored = (await db.query<{state: typeof state}>('select state from live_studio_state where session_id=$1',[templateRequest])).rows[0].state;
+  expect(stored.engine_preparation).toEqual(fixture.session_preparations[0].template.preparation);
+  expect(stored).toEqual(state);
+  const receipt = (await db.query<{prepared_at:Date;source_revision:number;preparation_revision:number;publication_id:string;template_id:string}>('select * from hybrid_publication_live_sessions')).rows[0];
+  expect(receipt.prepared_at).toBeInstanceOf(Date);
+  expect(receipt.source_revision).toBe(fixture.source.revision);
+  expect(receipt.preparation_revision).toBe(fixture.session_preparations[0].revision);
+  const filters: [string,unknown][] = [];
+  const client = {from: (table:string) => {
+    const query = {select:()=>query,eq:(key:string,value:unknown)=>{filters.push([key,value]);return query;},maybeSingle:async()=>({data:table==='live_studio_state'?{state:stored}:{...receipt,prepared_at:receipt.prepared_at.toISOString()},error:null})};return query;
+  }};
+  vi.mocked(createAdminSupabase).mockReturnValue(client as never);
+  const context = {orgId:academy,userId:instructor,db:client} as never;
+  const session = {id:templateRequest,organization_id:academy};
+  const delivery = await readPreparationDelivery(context,session,true);
+  expect(delivery).toEqual({status:'ready',prepared_at:receipt.prepared_at.toISOString(),source_revision:fixture.source.revision,preparation_revision:fixture.session_preparations[0].revision});
+  expect(filters).toContainEqual(['live_sessions.organization_id',academy]);
+  const now = new Date().toISOString();
+  const teacher = {id:instructor,name:'QA',courseId,canManage:true,status:'scheduled'};
+  const snapshot = {session_id:templateRequest,user_id:instructor,title:'QA',server_time:now,can_manage:true,state:projectStudioState(stored,teacher,now),asset_urls:{},preparation_delivery:delivery};
+  expect(projectStudioResponse({snapshot},{preparation:true,preparationReceipt:true,documents:true,participation:true}).snapshot?.preparation_delivery).toEqual(delivery);
+  expect(projectStudioResponse({snapshot},{preparation:true}).snapshot).not.toHaveProperty('preparation_delivery');
+  const learner = {...snapshot,can_manage:false,state:projectStudioState(stored,{...teacher,canManage:false},now)};
+  const publicResponse = projectStudioResponse({snapshot:learner},{preparation:true,preparationReceipt:true});
+  expect(publicResponse.snapshot).not.toHaveProperty('preparation_delivery');
+  expect(publicResponse.snapshot?.state).not.toHaveProperty('engine_preparation');
+  expect(JSON.stringify(publicResponse)).not.toContain('speaker_notes');
+  expect(await readPreparationDelivery(context,session,false)).toBeUndefined();
+  await expect(readPreparationDelivery(context,{...session,organization_id:otherAcademy},true)).rejects.toMatchObject({status:403});
+  await db.query("update live_studio_state set state=jsonb_set(state,'{engine_revision}','\"engine:correccion:manual:2\"') where session_id=$1",[templateRequest]);
+  const before = (await db.query('select * from hybrid_publication_live_sessions')).rows;
+  expect((await reserveTemplate(competingRequest)).rows[0].claim).toEqual({kind:'linked',sessionId:templateRequest});
+  expect((await db.query('select * from hybrid_publication_live_sessions')).rows).toEqual(before);
+  const edited = {...stored,engine_revision:'engine:correccion:manual:2'};
+  expect(await readPreparationDelivery(context,session,true,edited)).toMatchObject({status:'modified',prepared_at:delivery?.prepared_at});
+  expect((await db.query<{state:typeof edited}>('select state from live_studio_state')).rows[0].state).toEqual(edited);
+  // Representa un vínculo histórico: reejecutar DDL no fabrica fecha ni reimporta.
+  await db.exec('update hybrid_publication_live_sessions set prepared_at=null,source_revision=null,preparation_revision=null');
+  await db.exec(readFileSync('../../supabase/migrations/20261211120000_hybrid_preparation_receipt.sql','utf8'));
+  expect((await db.query('select prepared_at,source_revision,preparation_revision from hybrid_publication_live_sessions')).rows)
+    .toEqual([{prepared_at:null,source_revision:null,preparation_revision:null}]);
+  expect((await db.query<{state:typeof edited}>('select state from live_studio_state')).rows[0].state).toEqual(edited);
+});
+
+it.each(['materials','scenes','quizzes','practices'] as const)('no confirma una plantilla con %s alterados', async field => {
+  const courseId=await readyWorkshop(); await reserveTemplate();
+  await db.query('insert into live_scheduling_requests(id,organization_id,user_id) values($1,$2,$3)',[templateRequest,academy,instructor]);
+  const templateId=fixture.session_preparations[0].session_id;
+  const {state}=buildHybridTemplateState(hybridPublicationPackageSchema.parse(fixture),templateId,courseId,academy,templateRequest,instructor);
+  state[field]=[];
+  await expect(db.query('select finalize_hybrid_video_session($1,$2,$3,$4,$5,$6,$7,$8,$9)',[templateRequest,
+    {course_id:courseId,instructor_id:instructor,organization_id:academy,title:'QA',starts_at:futureStart,duration_minutes:fixture.delivery.sessions[0].minutes},
+    'remoto','clave','cuenta',fixture.source.publication_id,templateId,state,[]])).rejects.toThrow('HYBRID_PREPARATION_INVALID');
+  expect((await db.query('select id from live_sessions')).rows).toEqual([]);
+});
+
+it('el acuse y su trigger no conceden lectura o ejecución a clientes públicos',async()=>{
+  for(const role of ['anon','authenticated','service_role']) {
+    expect((await db.query<{allowed:boolean}>("select has_function_privilege($1,'public.confirm_initial_hybrid_preparation()','execute') as allowed",[role])).rows[0].allowed).toBe(false);
+  }
+  await db.exec('set role authenticated');
+  try { await expect(db.query('select prepared_at from hybrid_publication_live_sessions')).rejects.toThrow('permission denied'); }
+  finally { await db.exec('reset role'); }
+});
 
 async function receive(input: unknown = fixture) {
   const payload = hybridPublicationPackageSchema.parse(input);
@@ -364,7 +466,7 @@ it('programa una plantilla una vez y revierte el aula y sus credenciales si falt
   for (const requestId of [request, otherRequest]) {
     await db.query('insert into live_scheduling_requests(id,organization_id,user_id) values ($1,$2,$3)', [requestId, academy, instructor]);
   }
-  const state = { revision: 1, engine_revision: `hybrid:${publicationId}:${templateId}` };
+  const { state } = buildHybridTemplateState(hybridPublicationPackageSchema.parse(fixture), templateId, courseId!, academy, request, instructor);
   const session = {
     course_id: courseId, instructor_id: instructor, organization_id: academy, title: 'Taller',
     starts_at: new Date(Date.now() + 600_000).toISOString(), duration_minutes: fixture.delivery.sessions[0].minutes,
@@ -443,10 +545,12 @@ it('una respuesta perdida consulta el vínculo histórico y preserva sesión, es
   const courseId=await readyWorkshop(); await reserveTemplate();
   await db.query('insert into live_scheduling_requests(id,organization_id,user_id) values($1,$2,$3)',[templateRequest,academy,instructor]);
   const templateId=fixture.session_preparations[0].session_id;
-  const state={revision:1,engine_revision:`hybrid:${fixture.source.publication_id}:${templateId}`,preparation:{private:'contenido sintético conservado'}};
+  const {state}=buildHybridTemplateState(hybridPublicationPackageSchema.parse(fixture),templateId,courseId,academy,templateRequest,instructor);
+  const assetPath=`${academy}/${templateRequest}/${fixture.assets[0].id}`;
+  await db.query("insert into live_studio_assets(path,status) values($1,'staged')",[assetPath]);
   await db.query('select finalize_hybrid_video_session($1,$2,$3,$4,$5,$6,$7,$8,$9)',[
     templateRequest,{course_id:courseId,instructor_id:instructor,organization_id:academy,title:'Sesión histórica',starts_at:futureStart,duration_minutes:fixture.delivery.sessions[0].minutes},
-    'remoto-sintetico','prueba','cuenta-sintetica',fixture.source.publication_id,templateId,state,[],
+    'remoto-sintetico','prueba','cuenta-sintetica',fixture.source.publication_id,templateId,state,[assetPath],
   ]);
   await db.query("update live_sessions set status='ended', starts_at='2000-01-01T10:00:00Z'");
   const snapshot=async()=>({sessions:(await db.query('select * from live_sessions')).rows,credentials:(await db.query('select * from live_video_credentials')).rows,studio:(await db.query('select * from live_studio_state')).rows});

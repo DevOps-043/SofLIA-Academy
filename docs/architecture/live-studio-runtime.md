@@ -112,3 +112,29 @@ Para activar las respuestas públicas debe existir la migración
 Es aditiva y aplica después del aula y sus tablas de política y revisiones.
 El chat sigue disponible si la tabla todavía no existe. Para revertir, dejar
 de ofrecer el tutor y conservar los turnos guardados.
+
+## QA local de privacidad · 11 dic 2026
+
+La proyección de participante limita quizzes al activo sin clave y conserva solo
+respuestas/entregas propias. Notas, guía, preparación, hash y acuse son privados.
+Los documentos publicados contienen solo participant_sections; el contrato
+rechaza sus tipos exclusivos del instructor. Añadir archivos al material del
+grupo los publica; los archivos staged no se incluyen.
+
+Tras firmar assets se revalidan membresía, organización, rol y bloqueo; una
+revisión de publicación cambiada produce 409. La ficha revalida tras consultar
+el acuse. Rutas reales con Auth/Storage simulados y PostgreSQL PGlite cubren dos
+tenants, publicación/retiro y revocación. Sin migración nueva ni despliegue.
+Las URLs ya autorizadas duran hasta 15 minutos; no se revocan descargas previas.
+El QA con perfiles y cuentas reales sigue pendiente.
+
+## Alcance del P2 de reproducción · 11 dic 2026
+
+El reproductor de lecciones de Academy es independiente del SDK audiovisual del
+estudio. Su estado se reinicia al cambiar proveedor o identificador, y la
+activación de un embebido pertenece a la fuente exacta. La prueba de navegador
+reproduce un MP4 sintético de dos segundos con el componente nativo real y
+simula las respuestas de YouTube/Vimeo. La ruta privada de medios tiene cobertura
+de Auth/Storage simulados: actor desde sesión, denegación antes de firma,
+redirección sin caché y URL de 300 segundos. No demuestra acceso a Storage real ni
+reproducción de los cuatro videos del taller. No interviene en el webhook Zoom.

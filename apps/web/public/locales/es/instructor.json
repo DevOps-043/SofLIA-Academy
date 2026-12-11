@@ -125,5 +125,30 @@
     "reservationExpired": "La fecha reservada ya pasó. Solicita a un administrador que concilie esta programación antes de continuar; no crees otra reunión.",
     "terminalSession": "La sesión finalizada o cancelada se conserva. Para otra reunión, se necesita otra plantilla aprobada.",
     "linkedAccessPending": "La plantilla ya tiene una sesión vinculada. Actualiza el estado o consulta el historial para verificar tu acceso."
+  },
+  "hubLaunch": {
+    "open": "Abrir Soflia Hub",
+    "help": "¿Hub no se abrió o solicita iniciar sesión?",
+    "account": "Permite que el navegador abra Soflia Hub. Si la aplicación solicita acceso, inicia sesión con tu misma cuenta de SofLIA Academy; la sesión se retomará después.",
+    "agenda": "También puedes abrir Hub, entrar en Sesiones y buscar «{{title}}» en la organización «{{organization}}». Selecciona Preparar aula o Entrar según tu rol.",
+    "access": "Si la sesión no aparece o se deniega el acceso, comprueba tu cuenta y solicita a un administrador que revise la asignación. Abrir el enlace no cambia tus permisos."
+  },
+  "preparationDelivery": {
+    "label": "Carga automática de preparación",
+    "ready": "Preparación automática disponible en esta sesión.",
+    "missing": "No se encontró la preparación de esta sesión. Actualiza antes de continuar y solicita revisión si persiste. No programes otra reunión.",
+    "modified": "La preparación del aula fue modificada. Se conserva el contenido actual; no se vuelve a importar automáticamente.",
+    "unavailable": "No se pudo comprobar la preparación automática. Actualiza la ficha para reintentar.",
+    "revisions": "Publicación {{source}} · preparación {{preparation}}",
+    "received": "Carga confirmada: {{date}}",
+    "noDate": "Sin acuse temporal registrado; no se infiere una fecha histórica.",
+    "refresh": "Actualizar preparación"
+  },
+  "hybridReview": {
+    "retryList": "Reintentar carga de la lista",
+    "retryDetail": "Reintentar carga de la revisión",
+    "templateTitle": "El título del aula en Academy y Hub se toma de esta plantilla aprobada.",
+    "customTitle": "Esta plantilla supera el límite del aula. Elige un título breve para Academy y Hub; se conserva la preparación aprobada.",
+    "titleSource": "Título de la plantilla aprobada en Architect"
   }
 }

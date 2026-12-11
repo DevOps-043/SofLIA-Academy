@@ -18,6 +18,7 @@ export async function POST(request: NextRequest) {
       ? { ...input.operation, recording_notice_version: recordingNoticeVersion }
       : input.operation;
     const capabilities = {
+      ...(request.headers.get('X-Soflia-Studio-Preparation-Receipt') === '1' ? { preparationReceipt: true } : {}),
       lifecycle: request.headers.get('X-Soflia-Studio-Lifecycle') === '1',
       participation: request.headers.get('X-Soflia-Studio-Participation') === '1' || input.participation_version === 1,
       preparation: request.headers.get('X-Soflia-Studio-Preparation') === '1',

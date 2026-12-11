@@ -109,9 +109,13 @@ export async function scheduleSession(context: LiveContext, body: unknown, hybri
         p_request: requestId, p_remote: prepared.remoteId, p_password: prepared.password, p_account: prepared.account,
         p_session: { ...input, organization_id: context.orgId, instructor_id: context.userId },
       };
-      const session = hybrid ? checked(await createAdminSupabase().rpc("finalize_hybrid_video_session", {
+      const finalized = hybrid ? await createAdminSupabase().rpc("finalize_hybrid_video_session", {
         ...request, p_publication: hybrid.publicationId, p_template: hybrid.templateId, p_state: hybrid.state, p_assets: paths,
-      })) : checked(await context.db.rpc("live_finalize_video_session", request));
+      }) : await context.db.rpc("live_finalize_video_session", request);
+      if (hybrid && finalized.error?.message === 'HYBRID_PREPARATION_INVALID') {
+        throw new LiveError(409, 'No se confirmó la preparación de la plantilla. Se conserva la solicitud; actualiza su estado antes de reintentar.');
+      }
+      const session = checked(finalized);
       return { session };
     }
     host = await claimPlatformHost(

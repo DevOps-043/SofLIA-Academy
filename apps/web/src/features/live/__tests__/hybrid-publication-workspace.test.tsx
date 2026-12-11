@@ -10,9 +10,11 @@ const endpoint = `${base}/${fixture.source.publication_id}`;
 const courseId='20000000-0000-4000-8000-000000000091';
 vi.mock('next/navigation',()=>({useSearchParams:()=>new URLSearchParams()}));
 
-function renderReview(role: 'reviewer' | 'instructor', publication = fixture, reservation: SchedulingReservation | null = null) {
+function renderReview(role: 'reviewer' | 'instructor', publication = fixture, reservation: SchedulingReservation | null = null, initialFailure?: 'list') {
   const status = role === 'reviewer' ? 'RECEIVED' : 'APPROVED';
+  let failList = initialFailure === 'list';
   const fetcher = vi.fn(async (url: string, options: RequestInit = {}) => {
+    if (url === base && failList) { failList = false; throw new TypeError('Failed to fetch'); }
     if (options.method === 'POST') return Response.json({ success: true });
     if(url.endsWith('/scheduling')) return Response.json({kind:'hybrid',courseId,publicationId:fixture.source.publication_id,
       revision:fixture.source.revision,enabled:true,isAdmin:false,canSchedule:true,hasMoreSessions:false,sessions:[],
@@ -123,4 +125,31 @@ it('permite recuperar el título elegido para una reserva histórica sin cambiar
       requestId: reservation.requestId, startsAt: reservation.startsAt, title: 'Gestión del tiempo'}),
   })));
   expect(title).toBeDisabled();
+});
+
+it('explica el título aprobado antes de programar sin cambiar el título solicitado por el contrato',async()=>{
+ renderReview('instructor');fireEvent.click(await screen.findByRole('button',{name:/Aprobado/}));
+ expect(await screen.findAllByText('El título del aula en Academy y Hub se toma de esta plantilla aprobada.')).not.toHaveLength(0);
+});
+
+it('recupera el detalle tras un fallo de red sin emitir mutaciones',async()=>{
+ const {fetcher}=renderReview('instructor');await screen.findByRole('button',{name:/Aprobado/});
+ const original=fetcher.getMockImplementation()!;
+ fetcher.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+ fireEvent.click(screen.getByRole('button',{name:/Aprobado/}));
+ await screen.findByRole('alert');expect(screen.queryByText('Failed to fetch')).not.toBeInTheDocument();
+ fetcher.mockImplementation(original);
+ fireEvent.click(screen.getByRole('button',{name:'Reintentar carga de la revisión'}));
+ await screen.findByRole('heading',{name:fixture.course.title});
+ expect(fetcher.mock.calls.every(([,options])=>!options?.method)).toBe(true);
+});
+
+it('recupera la lista tras un fallo inicial solo mediante lecturas',async()=>{
+ const {fetcher}=renderReview('instructor',fixture,null,'list');
+ await screen.findByRole('alert');expect(screen.queryByText('Failed to fetch')).not.toBeInTheDocument();
+ expect(fetcher.mock.calls.filter(([url])=>url===base)).toHaveLength(1);
+ fireEvent.click(screen.getByRole('button',{name:'Reintentar carga de la lista'}));
+ await screen.findByRole('button',{name:/Aprobado/});
+ expect(fetcher.mock.calls.filter(([url])=>url===base)).toHaveLength(2);
+ expect(fetcher.mock.calls.every(([,options])=>!options?.method)).toBe(true);
 });

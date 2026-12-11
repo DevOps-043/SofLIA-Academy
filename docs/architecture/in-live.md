@@ -6,6 +6,24 @@ La arquitectura y el contrato vigente se documentan en [Sesiones de Learning en 
 
 La ruta /{orgSlug}/live/{sessionId} es ahora una ficha administrativa. Las tarjetas del dashboard y agenda ofrecen Abrir Soflia Hub. Los endpoints de interacción del aula anterior responden 410 para clientes antiguos autorizados.
 
+## Apertura y autenticación (QA fase 5 · local, 2026-12-11)
+
+Las tarjetas y la ficha usan `HubSessionLaunch`: un enlace nativo explícito con
+organización e ID validados, sin credenciales ni apertura automática. La ayuda
+desplegable, disponible en español, inglés y portugués, explica permitir la
+apertura, usar la misma cuenta y recuperar el aula desde Sesiones de Hub según
+el rol. No afirma que la aplicación haya abierto mediante temporizadores o
+eventos de foco. Si falta acceso, guía a revisar cuenta y asignación.
+
+El escritorio corregido deriva el enlace del origen Academy configurado desde
+su navegador integrado; no requiere habilitar protocolos arbitrarios. Hub
+mantiene la referencia durante el login y vuelve a consultar la autorización
+académica. Academy no transfiere sus cookies a la aplicación. Se conserva
+`hub_url` en la respuesta API para compatibilidad, aunque la UI construye el
+enlace desde la sesión autorizada. Este cambio está verificado localmente;
+requiere integrar/publicar Academy y distribuir una compilación actualizada
+de Hub para comprobar el recorrido real. No hubo despliegue en esta fase.
+
 En **In Live → Acceso de instructor**, propietarios y administradores pueden
 habilitar a un miembro activo por el correo de su cuenta. Academy verifica la
 membresía en la organización antes de guardar el permiso. Los cursos y las
@@ -171,3 +189,52 @@ de verificar una plantilla y su único ID con cuentas QA. Para volver a una
 versión anterior del servidor, mantener la programación deshabilitada hasta
 conciliar reservas pendientes/inciertas; conservar tabla, vínculos y auditoría.
 No se ejecutó ninguna de estas operaciones en producción en esta fase.
+
+## Preparación automática y acuse (QA fase 6 · local)
+
+El programador híbrido utiliza `buildHybridTemplateState` y conserva la creación
+transaccional existente. La [migración de acuse](../../supabase/migrations/20261211120000_hybrid_preparation_receipt.sql)
+comprueba al insertar el estudio que preparación, escenas, archivos, quizzes y
+prácticas coinciden con el paquete aprobado y que los assets están adjuntos a ese
+ID. Un fallo revierte sesión, credenciales y vínculo. La reserva se conserva y
+su reintento sigue el protocolo existente; una respuesta perdida consulta el
+vínculo y no reimporta ni crea otro recurso audiovisual.
+
+El vínculo privado añade `prepared_at`, `source_revision` y `preparation_revision`
+en la misma transacción. No hay backfill: los históricos conservan fecha desconocida.
+La ficha autorizada y el snapshot para Hub pueden mostrar el acuse; no exponen
+notas, documentos ni URLs privadas en la ficha ni a participantes. Hub negocia el
+campo con `X-Soflia-Studio-Preparation-Receipt: 1`; clientes anteriores mantienen
+su respuesta estricta. Una corrección en el aula con otra revisión se señala y
+se conserva. Los errores de consulta no afirman una entrega ni provocan escritura.
+
+Operación futura, solo bajo autorización: aplicar primero la migración aditiva
+en SOFIA Learning y publicar después Academy/Hub. El trigger bloquea solo la
+inserción inicial de un estudio híbrido; sin escaneo ni actualización de estados
+históricos. DDL requiere un lock breve de tablas: ejecutar sin programación en
+curso. Si se revierte la aplicación, conservar las columnas y el acuse; no borrar
+sesiones ni importar otra vez. Para retirar la guarda tras diagnosticar una
+incompatibilidad, pausar programación y retirar el trigger mediante migración
+aprobada. La reversión conserva datos, pero retira la validación de integridad.
+La migración se reejecutó en PGlite sintético, también con datos existentes, sin SQL remoto.
+
+## Recuperación de lecturas y origen del título · QA local, 11 dic 2026
+
+Talleres híbridos permite reintentar por separado la lista y la revisión después
+de un fallo de carga. El botón solo revalida su lectura; no repite programación,
+aprobación ni activación. No hay reintento automático nuevo de mutaciones. Las
+lecturas de lista/detalle no reintentan automáticamente tras error; se conserva
+la selección para una recuperación explícita. liveFetch transforma fallo de red
+y respuesta JSON ilegible en mensajes comprensibles y mantiene errores de dominio.
+
+La plantilla indica que su título procede de la revisión aprobada en Architect.
+Al programar, Academy mantiene ese título para el aula de Academy/Hub. Solo una
+plantilla histórica cuyo título excede 160 caracteres exige un título breve del
+instructor. No se modifica el título histórico ni se infiere qué recibió al crearse.
+Los reintentos conservan el requestId existente y su reserva.
+
+## Continuación de entrega de fases QA 5–8
+
+El usuario confirmó que aplicó 20261211120000_hybrid_preparation_receipt.sql en
+SofLIA Learning el 11 dic 2026. Es confirmación del operador, sin verificación remota
+independiente del agente. La entrega de código y el piloto siguen separados.

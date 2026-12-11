@@ -16,7 +16,7 @@ import type { LiveCatalog as Catalog, LiveSession } from "./types";
 import { LiveTheme } from "./LiveTheme";
 import styles from "./Live.module.css";
 import { Pagination } from "./Pagination";
-import { buildHubSessionLink } from "./hub-link";
+import { HubSessionLaunch } from './HubSessionLaunch';
 
 export function SessionCard({
   session,
@@ -47,13 +47,7 @@ export function SessionCard({
       <div className={styles.cardFooter}>
         <span className={styles.muted}>{session.session_type === "webinar" ? "Webinar" : "Reunión"} · Soflia Hub</span>
         {["scheduled", "live"].includes(session.status) && (
-          <a
-            className={styles.secondary}
-            href={buildHubSessionLink(orgSlug, session.id)}
-          >
-            Abrir Soflia Hub
-            <ArrowUpRight size={14} />
-          </a>
+          <HubSessionLaunch orgSlug={orgSlug} sessionId={session.id} title={session.title} compact />
         )}
       </div>
       <Link className={styles.muted} href={detailsHref ?? `/${orgSlug}/live/${session.id}`}>Ver detalles</Link>

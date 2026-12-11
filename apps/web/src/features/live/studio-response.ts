@@ -1,18 +1,18 @@
 import type { z } from 'zod';
 import type { studioResponseSchema } from './live-studio.contract';
 
-export type StudioCapabilities = Partial<Record<'participation' | 'preparation' | 'documents' | 'rooms' | 'tutor' | 'lifecycle', boolean>>;
+export type StudioCapabilities = Partial<Record<'participation' | 'preparation' | 'preparationReceipt' | 'documents' | 'rooms' | 'tutor' | 'lifecycle', boolean>>;
 
 /** Proyecta solo las ampliaciones negociadas y reserva la preparación para el instructor. */
 export function projectStudioResponse(
   response: z.infer<typeof studioResponseSchema>,
-  { participation, preparation, documents, rooms, tutor, lifecycle }: StudioCapabilities = {},
+  { participation, preparation, preparationReceipt, documents, rooms, tutor, lifecycle }: StudioCapabilities = {},
 ) {
   if (!response.snapshot) return response;
   const { snapshot } = response;
-  const { engine_preparation, engine_payload_hash, room_activity, ...publicState } = snapshot.state;
-  const { published_documents, rooms_version, tutor_replies, session_status, ...snapshotFields } = snapshot;
-  void engine_payload_hash; void rooms_version;
+  const { engine_preparation, room_activity, ...publicState } = snapshot.state;
+  const { preparation_delivery, published_documents, rooms_version, tutor_replies, session_status, ...snapshotFields } = snapshot;
+  void rooms_version;
 
   let visiblePreparation = engine_preparation;
   if (engine_preparation && !documents) {
@@ -23,6 +23,7 @@ export function projectStudioResponse(
 
   const visible = {
     ...snapshotFields,
+    ...(preparationReceipt && snapshot.can_manage && preparation_delivery ? { preparation_delivery } : {}),
     ...(lifecycle && session_status ? { session_status } : {}),
     ...(documents ? { published_documents: published_documents || [] } : {}),
     ...(rooms ? { rooms_version: 1 as const } : {}),

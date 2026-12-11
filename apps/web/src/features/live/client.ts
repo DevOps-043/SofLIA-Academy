@@ -4,9 +4,7 @@ export async function liveFetch<T>(
   body?: unknown,
   method = "POST",
 ): Promise<T> {
-  const response = await fetch(
-    url,
-    body === undefined
+  const options: RequestInit = body === undefined
       ? { cache: "no-store" }
       : {
           method,
@@ -17,11 +15,18 @@ export async function liveFetch<T>(
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(body),
               }),
-        },
-  );
-  const data = await response.json();
-  if (!response.ok)
-    throw new Error(data.error || "No se pudo completar la solicitud");
+        };
+  let response: Response;
+  try { response = await fetch(url, options); }
+  catch { throw new Error('No se pudo conectar con Academy. Revisa tu conexión y vuelve a intentarlo.'); }
+  let data: unknown;
+  try { data = await response.json(); }
+  catch { throw new Error('Academy no pudo devolver una respuesta válida. Vuelve a intentarlo.'); }
+  if (!response.ok) {
+    const message = data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'
+      ? data.error : 'No se pudo completar la solicitud';
+    throw new Error(message);
+  }
   return data as T;
 }
 export const liveDate = (value: string) =>

@@ -72,6 +72,9 @@ function ScheduleTemplate({ endpoint, templateId, templateTitle, minutes, comple
   if (reservation?.canResume === false) return <p role="status">{t('hybridScheduling.cannotResume', 'La reserva pertenece a otro instructor o revisión. Un administrador debe conciliarla antes de continuar; no se creará otra reunión.')}</p>;
   if (reservation && Date.parse(reservation.startsAt) <= Date.now()) return <p role="status">{t('hybridScheduling.reservationExpired', 'La fecha reservada ya pasó. Solicita a un administrador que concilie esta programación antes de continuar; no crees otra reunión.')}</p>;
   return <form onSubmit={schedule} className={styles.toolbar}>
+    <p className={styles.muted}>{needsTitle
+      ? t('hybridReview.customTitle', 'Esta plantilla supera el límite del aula. Elige un título breve para Academy y Hub; se conserva la preparación aprobada.')
+      : t('hybridReview.templateTitle', 'El título del aula en Academy y Hub se toma de esta plantilla aprobada.')}</p>
     {needsTitle && <label>
       Título del aula en Hub · máximo {LIVE_SESSION_TITLE_MAX_LENGTH} caracteres
       <input className={styles.input} required maxLength={LIVE_SESSION_TITLE_MAX_LENGTH} value={title}
@@ -92,7 +95,7 @@ function ScheduleTemplate({ endpoint, templateId, templateTitle, minutes, comple
 export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
   const { t } = useTranslation('instructor');
   const base = `/api/${encodeURIComponent(orgSlug)}/business/hybrid-publications`;
-  const list = useSWR<{ publications: Item[] }>(base, liveFetch);
+  const list = useSWR<{ publications: Item[] }>(base, liveFetch, { shouldRetryOnError: false });
   const initial = useSearchParams()?.get('publication');
   const [selected, setSelected] = useState<string | undefined>(() =>
     initial && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(initial) ? initial : undefined);
@@ -101,7 +104,7 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const endpoint = selected ? `${base}/${selected}` : null;
-  const detail = useSWR<Review>(endpoint, liveFetch);
+  const detail = useSWR<Review>(endpoint, liveFetch, { shouldRetryOnError: false });
   const review = detail.data;
   const guide = useSWR<CourseSchedulingGuide>(review?.courseId ? `/api/${encodeURIComponent(orgSlug)}/instructor/courses/${review.courseId}/scheduling` : null,
     async (url: string) => courseSchedulingGuideSchema.parse(await liveFetch(url)));
@@ -140,9 +143,17 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
 
   return <section aria-label="Talleres híbridos">
     <h1 className={styles.title}>Talleres híbridos</h1>
-    {(list.error || detail.error || error) && <p role="alert" className={styles.error}>
-      {error || detail.error?.message || list.error?.message}
-    </p>}
+    {error && <p role="alert" className={styles.error}>{error}</p>}
+    {list.error && <div role="alert" className={styles.error}>
+      <p>{list.error.message}</p>
+      <button type="button" className={styles.secondary} disabled={list.isValidating}
+        onClick={() => void list.mutate().catch(() => undefined)}>{t('hybridReview.retryList', 'Reintentar carga de la lista')}</button>
+    </div>}
+    {detail.error && <div role="alert" className={styles.error}>
+      <p>{detail.error.message}</p>
+      <button type="button" className={styles.secondary} disabled={detail.isValidating}
+        onClick={() => void detail.mutate().catch(() => undefined)}>{t('hybridReview.retryDetail', 'Reintentar carga de la revisión')}</button>
+    </div>}
     {!list.data && !list.error && <p role="status">Cargando publicaciones…</p>}
     {list.data?.publications.length === 0 && <p>No hay publicaciones para revisar.</p>}
     <ul className={styles.grid}>
@@ -194,6 +205,7 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
         const linkedId = scheduled?.session_id ?? currentGuide?.templates.find(item => item.id === session_id)?.sessionId;
         const linkedSession = currentGuide?.sessions.find(item => item.id === linkedId);
         return <section id={`template-${session_id}`} key={session_id} className={styles.panel}>
+          <p className={styles.muted}>{t('hybridReview.titleSource', 'Título de la plantilla aprobada en Architect')}</p>
           <h4>{session?.title}</h4>
           <details><summary>Ver preparación y documentos</summary>
             <ol>{template.preparation.blocks.map(block => <li key={block.id}>{block.purpose} · {block.minutes} min</li>)}</ol>

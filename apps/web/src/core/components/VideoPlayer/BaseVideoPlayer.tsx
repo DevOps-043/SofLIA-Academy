@@ -26,7 +26,10 @@ export const VideoPlayer = forwardRef<CustomVideoPlayerRef, VideoPlayerProps>(
     const { videoProvider, videoProviderId, playbackContext = 'lesson' } = props;
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [hasActivatedEmbed, setHasActivatedEmbed] = useState(false);
+    const source = videoProvider + ':' + videoProviderId;
+    const [activatedSource, setActivatedSource] = useState<string | null>(null);
+    const hasActivatedEmbed = activatedSource === source;
+    const setHasActivatedEmbed = (active: boolean) => setActivatedSource(active ? source : null);
     const customVideoRef = useRef<CustomVideoPlayerRef>(null);
     const playbackPolicy = useMediaPlaybackPolicy(playbackContext);
 
@@ -57,8 +60,8 @@ export const VideoPlayer = forwardRef<CustomVideoPlayerRef, VideoPlayerProps>(
     useEffect(() => {
       setIsLoading(true);
       setError(null);
-      setHasActivatedEmbed(false);
-    }, [videoProviderId]);
+      setActivatedSource(null);
+    }, [videoProvider, videoProviderId]);
 
     return (
       <div className={`w-full ${props.className || ''}`}>
