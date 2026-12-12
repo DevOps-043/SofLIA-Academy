@@ -206,7 +206,7 @@ solicitud recupera la misma edición, y otra solicitud no puede crear un duplica
 de una sesión activa con la misma plantilla y hora. Una reserva pendiente se
 conserva para consulta o reintento antes de iniciar otra edición de la plantilla.
 
-Aplicar la [migración de ediciones](../../supabase/migrations/20261212003910_reuse_hybrid_workshop.sql)
+Aplicar la [migración de ediciones](../../supabase/migrations/20261212011025_reuse_hybrid_workshop.sql)
 después de la de recibo de preparación y antes de desplegar Academy. La
 migración admite reejecución y conserva vínculos, solicitudes y aulas.
 Para revertir el código, pausar la programación y conservar el esquema

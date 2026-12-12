@@ -32,7 +32,7 @@ const migrations = [
   '20261128150000_hybrid_publication_large_videos.sql',
   '20261210140000_hybrid_scheduling_guidance.sql',
   '20261211120000_hybrid_preparation_receipt.sql',
-  '20261212003910_reuse_hybrid_workshop.sql',
+  '20261212011025_reuse_hybrid_workshop.sql',
 ];
 
 beforeAll(async () => {
@@ -110,7 +110,7 @@ beforeAll(async () => {
   }
   await db.exec(readFileSync('../../supabase/migrations/20261210140000_hybrid_scheduling_guidance.sql', 'utf8'));
   await db.exec(readFileSync('../../supabase/migrations/20261211120000_hybrid_preparation_receipt.sql', 'utf8'));
-  await db.exec(readFileSync('../../supabase/migrations/20261212003910_reuse_hybrid_workshop.sql', 'utf8'));
+  await db.exec(readFileSync('../../supabase/migrations/20261212011025_reuse_hybrid_workshop.sql', 'utf8'));
   await db.query("insert into organizations values ($1, $2, true), ($3, 'otro-tenant', true)", [
     academy, fixture.source.organization_slug, otherAcademy,
   ]);
@@ -593,7 +593,7 @@ it('la misma plantilla programa dos ediciones y un reintento recupera solo su pr
     {id:templateRequest,status:'ended',assignedToYou:false,canManage:false},
   ]});
   const beforeMigration = await snapshot();
-  await db.exec(readFileSync('../../supabase/migrations/20261212003910_reuse_hybrid_workshop.sql','utf8'));
+  await db.exec(readFileSync('../../supabase/migrations/20261212011025_reuse_hybrid_workshop.sql','utf8'));
   expect(await snapshot()).toEqual(beforeMigration);
 
 });
