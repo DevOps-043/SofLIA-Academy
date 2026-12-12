@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { LiveContext } from "../server";
 import { checked, LiveError } from "../errors";
 import type { LiveCatalog } from "../types";
+import { attachCourseMedia } from "./course-media.service";
 const catalogQuerySchema = z.object({
   view: z.enum(["instructor", "student"]).default("student"),
   scope: z.literal("mine").optional(),
@@ -44,7 +45,7 @@ export async function listLiveCatalog(
     "userId" | "isAdmin" | "canTeach"
   >;
   return {
-    ...catalog,
+    ...await attachCourseMedia(context, catalog),
     ...(ownWorkspace ? { instructors: [], instructorTotal: 0 } : {}),
     userId: context.userId,
     isAdmin: context.isAdmin,

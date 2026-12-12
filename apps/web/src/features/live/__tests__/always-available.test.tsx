@@ -1,6 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SWRConfig } from "swr";
+import i18n from "i18next";
+import { initReactI18next } from "react-i18next";
+import es from "../../../../public/locales/es/instructor.json";
 import { LiveSessionsWidget } from "../LiveCatalog";
 import { InstructorWorkspace } from "../InstructorWorkspace";
 import { InstructorPanelLayout } from "../InstructorPanelLayout";
@@ -10,6 +13,7 @@ vi.mock("../client", () => ({ liveFetch: mocks.fetch, liveDate: (value: string) 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/demo/instructor/courses",
   useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ replace: vi.fn() }),
 }));
 vi.mock("@/core/components/OrgNavbar/OrgNavbar", () => ({
   OrgNavbar: ({ leadingAction }: { leadingAction?: React.ReactNode }) => leadingAction ?? null,
@@ -27,6 +31,14 @@ const catalog = {
   stats: { sessions: 0, learners: 5, completed: 2, averageProgress: 40 },
 };
 
+// Traducciones reales en español: cubre también la interpolación de etiquetas como "Fecha y hora local 2".
+beforeAll(async () => {
+  await i18n.use(initReactI18next).init({
+    lng: "es", fallbackLng: "es", ns: ["instructor"], defaultNS: "instructor",
+    resources: { es: { instructor: es } }, interpolation: { escapeValue: false },
+  });
+});
+
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.fetch.mockImplementation(async (url: string) => url.endsWith("/calendar") ? { connected: [] }
@@ -36,6 +48,12 @@ afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
 });
+
+/** El formulario vive en el panel lateral que abre el botón "Nueva sesión" de In Live. */
+async function openNewSession() {
+  fireEvent.click(await screen.findByRole("button", { name: "Nueva sesión" }));
+  return screen.findByRole("form", { name: "Nueva sesión" });
+}
 
 describe("Sesiones e instructores disponibles permanentemente", () => {
   it("habilita el acceso de instructor solo después de confirmar el correo", async () => {
@@ -69,7 +87,7 @@ describe("Sesiones e instructores disponibles permanentemente", () => {
         <InstructorWorkspace orgSlug="demo" view="in-live" />
       </SWRConfig>,
     );
-    await screen.findByRole("form", { name: "Nueva sesión" });
+    await openNewSession();
     expect(screen.queryByRole("form", { name: "Acceso de instructor" })).not.toBeInTheDocument();
   });
 
@@ -110,8 +128,9 @@ describe("Sesiones e instructores disponibles permanentemente", () => {
       </SWRConfig>,
     );
     expect(screen.getByRole("heading", { name: "Tus sesiones en Soflia Hub" })).toBeInTheDocument();
+    await openNewSession();
     expect(await screen.findByRole("button", { name: "Programar sesión en SofLIA Hub" })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Curso'), { target: { value: courseId } });
+    fireEvent.click(screen.getByRole("radio", { name: "Fundamentos de IA" }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Programar sesión en SofLIA Hub' })).toBeEnabled());
     await waitFor(() => expect(mocks.fetch).toHaveBeenCalledWith("/api/demo/live?period=upcoming"));
     expect(mocks.fetch).toHaveBeenCalledWith("/api/demo/live?view=instructor&scope=mine&page=0&coursePage=0&period=upcoming");
@@ -123,10 +142,10 @@ describe("Sesiones e instructores disponibles permanentemente", () => {
         <InstructorWorkspace orgSlug="demo" view="in-live" />
       </SWRConfig>,
     );
-    const form = await screen.findByRole("form", { name: "Nueva sesión" });
-    fireEvent.change(within(form).getByLabelText("Curso"), { target: { value: courseId } });
+    const form = await openNewSession();
+    fireEvent.click(within(form).getByRole("radio", { name: "Fundamentos de IA" }));
     await waitFor(() => expect(within(form).getByRole('button', { name: 'Programar sesión en SofLIA Hub' })).toBeEnabled());
-    fireEvent.change(within(form).getByLabelText("Título"), { target: { value: "Clase de prueba" } });
+    fireEvent.change(within(form).getByLabelText(/^Título/), { target: { value: "Clase de prueba" } });
     fireEvent.change(within(form).getByLabelText("Fecha y hora local", { exact: true }), { target: { value: "2035-01-02T10:00" } });
     fireEvent.click(within(form).getByRole("button", { name: "Añadir fecha" }));
     fireEvent.change(within(form).getByLabelText("Fecha y hora local 2"), { target: { value: "2020-01-01T10:00" } });
@@ -152,17 +171,19 @@ describe("Sesiones e instructores disponibles permanentemente", () => {
         <InstructorWorkspace orgSlug="demo" view="in-live" />
       </SWRConfig>,
     );
-    const form = await screen.findByRole("form", { name: "Nueva sesión" });
-    fireEvent.change(within(form).getByLabelText("Curso"), { target: { value: courseId } });
+    const form = await openNewSession();
+    fireEvent.click(within(form).getByRole("radio", { name: "Fundamentos de IA" }));
     await waitFor(() => expect(within(form).getByRole('button', { name: 'Programar sesión en SofLIA Hub' })).toBeEnabled());
-    fireEvent.change(within(form).getByLabelText("Título"), { target: { value: "Clase de prueba" } });
+    fireEvent.change(within(form).getByLabelText(/^Título/), { target: { value: "Clase de prueba" } });
     fireEvent.change(within(form).getByLabelText("Fecha y hora local", { exact: true }), { target: { value: "2035-01-02T12:00" } });
     fireEvent.click(within(form).getByRole("button", { name: "Añadir fecha" }));
     fireEvent.change(within(form).getByLabelText("Fecha y hora local 2"), { target: { value: "2035-01-03T12:00" } });
     fireEvent.submit(form);
     expect(await within(form).findByRole("alert")).toHaveTextContent("Una fecha ya quedó programada");
     fireEvent.submit(form);
-    expect(await within(form).findByRole("status")).toHaveTextContent("2 sesiones programadas");
+    // Al completar todas las fechas el panel se cierra y el resultado se anuncia en un toast.
+    expect(await screen.findByText("2 sesiones programadas.")).toBeInTheDocument();
+    expect(screen.queryByRole("form", { name: "Nueva sesión" })).not.toBeInTheDocument();
     const submissions = mocks.fetch.mock.calls.filter(([url]) => url.endsWith("/instructor/sessions"));
     expect(submissions).toHaveLength(3);
     expect(submissions[1][1].request_id).toBe(submissions[2][1].request_id);

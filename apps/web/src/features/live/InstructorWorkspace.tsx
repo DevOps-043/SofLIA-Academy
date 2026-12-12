@@ -1,13 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useTranslation } from "react-i18next";
 import { ArrowRight, BookOpen, CalendarPlus, ClipboardCheck, MessageSquare, Radio, TrendingUp, Users } from "lucide-react";
-import { SessionCard } from "./LiveCatalog";
 import { useInstructorWorkspace } from "./useInstructorWorkspace";
-import { InstructorScheduleForm } from "./InstructorForms";
-import { InstructorAccessForm } from "./InstructorAccessForm";
 import { Pagination } from "./Pagination";
+import { InstructorInLivePage } from "./in-live/InstructorInLivePage";
 import type { LiveCatalog } from "./types";
 import live from "./Live.module.css";
 import styles from "./InstructorPanel.module.css";
@@ -50,11 +47,14 @@ export function InstructorMetrics({ stats, courseTotal }: { stats: LiveCatalog["
 }
 
 export function InstructorWorkspace({ orgSlug, view = "dashboard" }: { orgSlug: string; view?: InstructorView }) {
-  const { t } = useTranslation("instructor");
+  if (view === "in-live") return <InstructorInLivePage orgSlug={orgSlug} />;
+  return <InstructorHomeWorkspace orgSlug={orgSlug} view={view} />;
+}
+
+function InstructorHomeWorkspace({ orgSlug, view }: { orgSlug: string; view: Exclude<InstructorView, "in-live"> }) {
   const base = `/${orgSlug}/instructor`;
   const [title, description] = copy[view];
-  const sessionView = view === "in-live";
-  const state = useInstructorWorkspace(orgSlug, sessionView);
+  const state = useInstructorWorkspace(orgSlug, false);
   const { data, loadError, coursePage, setCoursePage } = state;
   const coursePagination = data && (
     <Pagination
@@ -91,49 +91,7 @@ export function InstructorWorkspace({ orgSlug, view = "dashboard" }: { orgSlug: 
               <Link className={live.secondary} href={`${base}/reviews`}>Reseñas <ArrowRight size={16} aria-hidden="true" /></Link>
             </nav>
           )}
-          {sessionView && (
-            <div className={styles.workspace}>
-              <section className={styles.sections} aria-labelledby="instructor-sessions">
-                <div className={styles.sectionHeader}>
-                  {data.isAdmin && <label className={live.muted}>
-                    <input type="checkbox" checked={state.organizationSessions} onChange={event => { state.setPage(0); state.setOrganizationSessions(event.target.checked); }} />
-                    {t('sessionAdmin.organizationSessions')}
-                  </label>}
-                  <h2 id="instructor-sessions" className={styles.heading}>Sesiones en vivo</h2>
-                  <div className={live.actions} aria-label="Filtrar sesiones" role="group">
-                    {(["upcoming", "past"] as const).map((period) => (
-                      <button
-                        type="button" key={period} aria-pressed={state.period === period}
-                        className={`${live.secondary} ${state.period === period ? live.activeTab : ""}`}
-                        onClick={() => { state.setPage(0); state.setPeriod(period); }}
-                      >
-                        {period === "upcoming" ? "Próximas" : "Historial"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {data.sessions.length ? (
-                  <div className={live.grid}>
-                    {data.sessions.map((session) => (
-                      <SessionCard key={session.id} session={session} orgSlug={orgSlug} detailsHref={`${base}/in-live/${session.id}`} />
-                    ))}
-                  </div>
-                ) : (
-                  <p className={`${live.panel} ${live.empty}`}>Todavía no hay sesiones en esta vista.</p>
-                )}
-                <Pagination page={state.page} total={data.total} pageSize={20} onChange={state.setPage} label="Páginas de sesiones" />
-              </section>
-              <div>
-                <InstructorScheduleForm
-                  orgSlug={orgSlug} courses={data.courses} busy={state.busy}
-                  error={state.scheduleError} notice={state.notice} schedule={state.schedule}
-                />
-                {coursePagination}
-              </div>
-            </div>
-          )}
-          {sessionView && data.isAdmin && <InstructorAccessForm key={orgSlug} orgSlug={orgSlug} />}
-          {!sessionView && view !== "dashboard" && (
+          {view !== "dashboard" && (
             <section className={live.panel} aria-labelledby="instructor-courses">
               <h2 id="instructor-courses" className={live.sectionTitle}>Cursos vinculados</h2>
               {data.courses.length ? (

@@ -8,7 +8,7 @@ import { SessionAdministrationPanel } from '../SessionAdministrationPanel';
 import { sessionAdministrationSchema, sessionLocalInstant, type SessionAdministration } from '../session-administration.contract';
 
 vi.mock('../recordings/RecordingPanel',()=>({RecordingPanel:()=>null}));
-vi.mock('react-i18next',()=>({useTranslation:()=>({t:(key:string)=>key.split('.').reduce<unknown>((node,part)=>(node as Record<string,unknown>)?.[part],es) || key})}));
+vi.mock('react-i18next',()=>({useTranslation:()=>({t:(key:string)=>key.split('.').reduce<unknown>((node,part)=>(node as Record<string,unknown>)?.[part],es) || key,i18n:{language:'es'}})}));
 const endpoint='/api/qa/live/51000000-0000-4000-8000-000000000009';
 const next='51000000-0000-4000-8000-000000000005';
 const original='51000000-0000-4000-8000-000000000004';

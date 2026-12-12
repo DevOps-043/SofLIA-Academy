@@ -59,10 +59,6 @@
   line-height: 1.6;
 }
 
-.anchor {
-  scroll-margin-top: var(--instructor-nav-offset);
-}
-
 .sidebar {
   display: flex;
   min-width: 0;
@@ -238,15 +234,6 @@
   gap: clamp(1.15rem, 2vw, 1.8rem);
 }
 
-.sectionHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.55rem 1rem;
-  margin-bottom: 0.85rem;
-}
-
 .courseList li:first-child { padding-top: 0; }
 .courseList li:last-child { padding-bottom: 0; border-bottom: 0; }
 
@@ -262,17 +249,6 @@
 .courseTitle svg {
   flex-shrink: 0;
   color: var(--live-accent);
-}
-
-.dateRow {
-  display: flex;
-  align-items: end;
-  gap: 0.45rem;
-}
-
-.dateRow label {
-  min-width: 0;
-  flex: 1;
 }
 
 .editorDetails > summary {

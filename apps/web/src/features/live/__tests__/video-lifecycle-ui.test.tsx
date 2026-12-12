@@ -4,7 +4,10 @@ import { SWRConfig, useSWRConfig } from 'swr';
 import { LiveSessionDetails } from '../LiveSessionDetails';
 import type { LiveSession } from '../types';
 vi.mock('../recordings/RecordingPanel',()=>({RecordingPanel:()=>null}));
-vi.mock('react-i18next',()=>({useTranslation:()=>({t:(key:string)=>key})}));
+vi.mock('react-i18next',()=>({useTranslation:()=>({
+  t:(key:string,options?:string|{defaultValue?:string})=>typeof options==='string'?options:options?.defaultValue??key,
+  i18n:{language:'es'},
+})}));
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 it('Academy pasa de horario sin iniciar a En vivo y permite finalizar tras confirmar el proveedor',async()=>{
   const id='51000000-0000-4000-8000-000000000009';

@@ -28,7 +28,7 @@ function form() {
   const schedule=vi.fn(async(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();});
   const view=mount(<InstructorScheduleForm orgSlug="soflia" busy={false} error="" notice="" schedule={schedule}
     courses={[{id:courseId,title:'Taller IA',instructor_id:'instructor'},{id:otherCourse,title:'Curso normal',instructor_id:'instructor'}]} />);
-  fireEvent.change(screen.getByLabelText('Curso'),{target:{value:courseId}});
+  fireEvent.click(screen.getByRole('radio',{name:'Taller IA'}));
   return {schedule,...view};
 }
 beforeEach(()=>{navigation.search='';});
@@ -99,7 +99,7 @@ it('una respuesta tardía de otro curso no sustituye el diagnóstico ni habilita
     :url.includes(otherCourse)?Promise.resolve(Response.json({kind:'standard',courseId:otherCourse}))
     :new Promise<Response>(resolve=>{finish=resolve;})));
   form();await screen.findByRole('status');
-  fireEvent.change(screen.getByLabelText('Curso'),{target:{value:otherCourse}});
+  fireEvent.click(screen.getByRole('radio',{name:'Curso normal'}));
   await waitFor(()=>expect(screen.getByRole('button',{name:'Programar sesión en SofLIA Hub'})).toBeEnabled());
   finish(Response.json(guide()));
   await waitFor(()=>expect(screen.queryByRole('link',{name:'Programar desde esta plantilla'})).toBeNull());

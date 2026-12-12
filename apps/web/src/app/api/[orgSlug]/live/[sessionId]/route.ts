@@ -12,6 +12,7 @@ import { buildHubSessionLink } from "@/features/live/hub-link";
 import { readPreparationDelivery } from '@/features/live/preparation-delivery.server';
 import { changeSessionStatus, sessionStatusBodySchema } from "@/features/live/services/lifecycle.service";
 import { cancelSessionInvitations } from "@/features/instructor/session-delivery.server";
+import { attachSessionCourseMedia } from "@/features/live/services/course-media.service";
 type Context = { params: Promise<{ orgSlug: string; sessionId: string }> };
 export async function GET(request: NextRequest, { params }: Context) {
   return handleLive(async () => {
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest, { params }: Context) {
     }
     const canJoin = canManage || !administrativeView || await canAttendLiveSession(context, sessionId);
     const payload = {
-      session: { ...session, ...await sessionAssignmentNames(context, session) }, canManage, canJoin, isAdmin: context.isAdmin, isInstructor: canManage,
+      session: { ...await attachSessionCourseMedia(context, session), ...await sessionAssignmentNames(context, session) }, canManage, canJoin, isAdmin: context.isAdmin, isInstructor: canManage,
       hub_url: buildHubSessionLink(orgSlug, session.id),
       ...(canManage ? { preparation_delivery: await readPreparationDelivery(context, session, canManage) } : {}),
     };

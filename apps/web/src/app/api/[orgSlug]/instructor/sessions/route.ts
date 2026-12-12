@@ -4,8 +4,20 @@ import { ownCourse } from "@/features/instructor/course.service";
 import { handleLive, json, liveContext } from "@/features/live/server";
 import { scheduleSession } from "@/features/live/services/schedule.service";
 import { scheduleSchema } from "@/features/live/schemas";
+import { LiveError } from "@/features/live/errors";
+import { logger } from "@/lib/utils/logger";
 
 const bodySchema = scheduleSchema.extend({ calendar: calendarProvider.optional() });
+
+/** Solo los LiveError llevan mensajes seguros para el instructor; el resto se resume. */
+function describeDeliveryFailure(reason: unknown): { message: string; code?: string; errorType?: string } {
+  if (reason instanceof LiveError) return { message: reason.message, code: reason.code };
+  return {
+    message: "Inténtalo de nuevo desde el detalle de la sesión.",
+    code: "unexpected",
+    errorType: reason instanceof Error ? reason.name : "unknown",
+  };
+}
 
 export async function POST(request: Request, { params }: { params: Promise<{ orgSlug: string }> }) {
   return handleLive(async () => {
@@ -21,10 +33,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
     const deliveries = [sessionNotification(context, result.session, path)];
     if (calendar) deliveries.push(inviteToSession(context, result.session, calendar, path));
     const [notification, invitation] = await Promise.allSettled(deliveries);
+    const invitationFailure = invitation?.status === "rejected" ? describeDeliveryFailure(invitation.reason) : null;
+    if (notification?.status === "rejected") {
+      logger.warn("No se enviaron las notificaciones de la sesión", { sessionId: result.session.id, ...describeDeliveryFailure(notification.reason) });
+    }
+    if (invitationFailure) {
+      logger.warn("No se enviaron las invitaciones de calendario de la sesión", { sessionId: result.session.id, provider: calendar, ...invitationFailure });
+    }
     const issues = [
       notification?.status === "rejected" ? "No se enviaron las notificaciones de SofLIA." : "",
-      invitation?.status === "rejected" ? "No se enviaron las invitaciones del calendario." : "",
+      invitationFailure ? `No se enviaron las invitaciones del calendario: ${invitationFailure.message}` : "",
     ].filter(Boolean);
-    return json({ ...result, ...(issues.length ? { deliveryError: issues.join(" ") } : {}) }, 201);
+    return json({
+      ...result,
+      ...(issues.length ? { deliveryError: issues.join(" ") } : {}),
+      ...(invitationFailure?.code ? { deliveryCode: invitationFailure.code } : {}),
+    }, 201);
   });
 }
