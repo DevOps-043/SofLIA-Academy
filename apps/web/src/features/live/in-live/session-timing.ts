@@ -36,6 +36,23 @@ export function formatRelativeSpan(minutes: number): string {
   return `${Math.round(span / (60 * 24))} d`;
 }
 
+/**
+ * Avance de la barra de la tarjeta (0–100), equivalente al progreso de un curso:
+ * en vivo, minutos transcurridos sobre la duración; al iniciar, cercanía dentro de la ventana previa;
+ * cerrada, completa; próxima, vacía.
+ */
+export function sessionProgressPercent(session: SessionTiming, timing: SessionTimingState): number {
+  if (timing.phase === "live") {
+    const elapsed = -timing.minutesFromStart;
+    return Math.min(100, Math.max(2, Math.round((elapsed / Math.max(session.duration_minutes, 1)) * 100)));
+  }
+  if (timing.phase === "starting") {
+    const remaining = Math.max(timing.minutesFromStart, 0);
+    return Math.round(((STARTING_WINDOW_MINUTES - remaining) / STARTING_WINDOW_MINUTES) * 100);
+  }
+  return timing.phase === "upcoming" ? 0 : 100;
+}
+
 export function isJoinablePhase(phase: SessionPhase): boolean {
   return phase === "live" || phase === "starting" || phase === "upcoming";
 }
