@@ -2,6 +2,7 @@
 
 import { logger as techDebtLogger } from '@/lib/utils/logger'
 import { useEffect, useState } from 'react'
+import type { BusinessUser } from '../../services/businessUsers.service'
 import type { TFunction } from 'i18next'
 import { useBusinessUsers } from '../../hooks/useBusinessUsers'
 import type { BusinessLearningPathHierarchyNode } from '../../services/businessLearningPaths.service'
@@ -9,7 +10,6 @@ import {
   areAllUsersSelected,
   buildBusinessAssignCoursePayload,
   filterBusinessAssignableUsers,
-  getSelectedUsers,
   getSelectableUserIds,
   getCourseAssignmentErrorMessage,
   normalizeLiaSuggestedDate,
@@ -36,8 +36,14 @@ export function useBusinessAssignCourseModal({
   onClose,
   t,
 }: UseBusinessAssignCourseModalParams) {
-  const { users, isLoading: loadingUsers, syncOrgData: refetchUsers } =
-    useBusinessUsers(orgSlug)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [directorySearch, setDirectorySearch] = useState('')
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDirectorySearch(searchTerm.trim()), 250)
+    return () => window.clearTimeout(timer)
+  }, [searchTerm])
+  const { users, stats, isLoading: loadingUsers, syncOrgData: refetchUsers } =
+    useBusinessUsers(orgSlug, { searchTerm: directorySearch })
 
   const [assignmentMode, setAssignmentMode] = useState<AssignmentMode>('users')
   const [selectedUserIds, setSelectedUserIds] = useState<Set<string>>(new Set())
@@ -47,7 +53,7 @@ export function useBusinessAssignCourseModal({
   const [dueDate, setDueDate] = useState('')
   const [isAssigning, setIsAssigning] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [searchTerm, setSearchTerm] = useState('')
+  const [selectedProfiles, setSelectedProfiles] = useState<Map<string, BusinessUser>>(new Map())
   const [alreadyAssignedUserIds, setAlreadyAssignedUserIds] = useState<Set<string>>(new Set())
   const [assignedUserSources, setAssignedUserSources] = useState<Map<string, { source: string; team_name?: string; learning_path_title?: string }>>(new Map())
   const [pendingRemovalIds, setPendingRemovalIds] = useState<Set<string>>(new Set())
@@ -74,6 +80,7 @@ export function useBusinessAssignCourseModal({
     setAlreadyAssignedUserIds(new Set())
     setAssignedUserSources(new Map())
     setSelectedUserIds(new Set())
+    setSelectedProfiles(new Map())
     setPendingRemovalIds(new Set())
 
     async function fetchAssignedUsers() {
@@ -139,17 +146,18 @@ export function useBusinessAssignCourseModal({
     return () => { isCancelled = true }
   }, [isOpen, orgSlug])
 
-  const availableUsers = filterBusinessAssignableUsers(users, searchTerm)
+  const availableUsers = filterBusinessAssignableUsers(users, directorySearch)
   const selectableUserIds = getSelectableUserIds(availableUsers, alreadyAssignedUserIds)
   const availableUserCount = selectableUserIds.length
-  const activeUserCount = users.filter((u) => u.org_status === 'active').length
+  const activeUserCount = stats.active
   const allUsersSelected = areAllUsersSelected(selectableUserIds, selectedUserIds)
-  const selectedUserCount = selectableUserIds.filter((userId) => selectedUserIds.has(userId)).length
-  const selectedUsers = getSelectedUsers(users, selectedUserIds)
+  const selectedUserCount = selectedUserIds.size
+  const selectedUsers = [...selectedProfiles.values()].filter(user => selectedUserIds.has(user.id))
 
   function resetState() {
     setAssignmentMode('users')
     setSelectedUserIds(new Set())
+    setSelectedProfiles(new Map())
     setSelectedNodeIds(new Set())
     setIncludeDescendants(true)
     setPendingRemovalIds(new Set())
@@ -162,6 +170,8 @@ export function useBusinessAssignCourseModal({
 
   function handleToggleUser(userId: string) {
     if (!assignmentsReady || alreadyAssignedUserIds.has(userId)) return
+    const profile = availableUsers.find(user => user.id === userId)
+    if (profile) setSelectedProfiles(current => new Map(current).set(userId, profile))
     setSelectedUserIds((current) => toggleSelectedUserId(current, userId))
   }
 
@@ -189,7 +199,15 @@ export function useBusinessAssignCourseModal({
   function handleSelectAllUsers() {
     if (!assignmentsReady) return
     if (selectableUserIds.length === 0) return
-    setSelectedUserIds(allUsersSelected ? new Set() : new Set(selectableUserIds))
+    setSelectedProfiles(current => new Map([...current, ...availableUsers.map(user => [user.id, user] as const)]))
+    setSelectedUserIds(current => {
+      const next = new Set(current)
+      for (const userId of selectableUserIds) {
+        if (allUsersSelected) next.delete(userId)
+        else next.add(userId)
+      }
+      return next
+    })
   }
 
   async function handleAssign() {

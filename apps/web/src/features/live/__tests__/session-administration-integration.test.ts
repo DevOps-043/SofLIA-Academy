@@ -78,6 +78,29 @@ it('emite acceso Video SDK al nuevo instructor con el aula y rol conservados sin
   expect(claims).toMatchObject({session_key:qa.session,user_key:qa.next,role_type:1,tpc:'qa_aula'});
   expect((await studioRequest(qa.teacher,'zoom')).status).toBe(403);
 });
+it('concede ingreso audiovisual de participante a un administrador admitido por el instructor', async () => {
+  for (const [key, value] of Object.entries({
+    ZOOM_VIDEO_SDK_KEY: 'sdk_sintetica',
+    ZOOM_VIDEO_SDK_SECRET: 'secreto_sintetico',
+    ZOOM_VIDEO_ACCOUNT_ID: 'cuenta_sintetica',
+    ZOOM_VIDEO_API_KEY: 'api_sintetica',
+    ZOOM_VIDEO_RECORDING_PRIVACY_APPROVED: 'true',
+  })) vi.stubEnv(key, value);
+
+  expect((await studioRequest(qa.admin, 'zoom')).status).toBe(403);
+  await db.query(
+    "select public.live_save_session_audience($1,$2,$3,0,'organization','{}','{}')",
+    [qa.org, qa.teacher, qa.session],
+  );
+  const response = await studioRequest(qa.admin, 'zoom');
+  expect(response.status).toBe(200);
+  const { zoom } = await response.json();
+  expect(zoom).toMatchObject({ provider: 'zoom-video', sessionName: 'qa_aula' });
+  const claims = JSON.parse(Buffer.from(zoom.token.split('.')[1], 'base64url').toString());
+  expect(claims).toMatchObject({ session_key: qa.session, user_key: qa.admin, role_type: 0 });
+  expect((await studioRequest(qa.outsider, 'zoom')).status).toBe(403);
+});
+
 it('aplica denegación HTTP, validación estricta y 409 de versión sin publicar datos de auditoría',async()=>{
   vi.mocked(SessionService.getCurrentUser).mockResolvedValue({id:qa.teacher} as never);
   expect((await adminRead(request('/api/qa-escuela/live/'+qa.session+'/administration',qa.teacher),params)).status).toBe(403);

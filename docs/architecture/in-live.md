@@ -87,6 +87,37 @@ contrato de agenda de Hub. La conexión audiovisual real no se acredita por emit
 un token sintético: «Sesión conectada» frente a «Horario en curso · sin iniciar»
 sigue siendo el siguiente P0 y requiere una fase propia.
 
+## Participantes por sesión
+
+En **In Live → Ver detalles → Quién puede ingresar**, el instructor de la sesión
+puede elegir el acceso por asignación de curso, para todos los miembros activos
+de la organización o para una selección de personas y equipos. La búsqueda de
+personas acepta nombre, usuario o correo y el selector conserva las selecciones
+al cambiar de página. Un equipo se resuelve con la membresía vigente dentro de
+su organización. El acceso a la sesión no crea una inscripción al curso.
+
+La sesión de Academia determina al instructor que abre y conduce el aula. Los
+roles administrativos mantienen sus acciones en la ficha de Academy. Si otro
+administrador cumple la regla de audiencia, al abrir Hub entra con un token de
+participante. El mismo criterio se aplica a agenda, ingreso directo, operaciones
+del aula, grabaciones y destinatarios de nuevas invitaciones de esa sesión.
+
+`GET /api/{orgSlug}/live/{sessionId}/audience?q=&page=0` devuelve la configuración
+y un directorio paginado. `PUT` en la misma ruta guarda modo, identificadores
+y revisión observada. La escritura exige instructor asignado, revalida audiencia
+bajo bloqueo y rechaza sesiones cerradas o revisiones obsoletas. El listado de
+personas, equipos y accesos se mantiene privado.
+
+La [migración de audiencia](../../supabase/migrations/20261212183649_live_session_audience.sql)
+se aplica antes de desplegar Academy compatible. Antes de editar audiencias,
+verificar que todas las instancias de la API usen la versión nueva. Conservar
+la tabla y las reglas al revertir la aplicación y pausar cambios de audiencia
+si hay servidores incompatibles. Para sesiones existentes sin configuración
+se mantiene el acceso por curso. La prueba de producción requiere dos cuentas
+autorizadas en la organización de la sesión. La revocación bloquea nuevas
+operaciones y el siguiente refresco de Hub, con tarjetas de calendario ya
+entregadas y credenciales del proveedor sujetas a su propio ciclo de vida.
+
 ## Confirmación de inicio y cierre de Video SDK (QA fase 2)
 
 Academy recibe `POST /api/internal/jobs/zoom-video`. El endpoint verifica el HMAC

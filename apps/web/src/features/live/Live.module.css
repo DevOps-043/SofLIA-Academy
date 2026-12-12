@@ -256,3 +256,33 @@
     padding: 18px;
   }
 }
+
+
+.audienceMode {
+  display: grid;
+  gap: 6px;
+  max-width: 480px;
+  margin: 16px 0;
+}
+.audienceGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 14px;
+  margin: 14px 0;
+}
+.audienceChoices {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--live-text) 12%, transparent);
+  border-radius: 10px;
+  padding: 12px;
+  max-height: 240px;
+  overflow: auto;
+}
+.audienceChoices label {
+  display: flex;
+  align-items: first baseline;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}

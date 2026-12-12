@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { SWRConfig } from 'swr';
 import es from '../../../../public/locales/es/instructor.json';
 import { LiveSessionDetails } from '../LiveSessionDetails';
+import { SessionAudiencePanel } from "../SessionAudiencePanel";
 import { SessionAdministrationPanel } from '../SessionAdministrationPanel';
 import { sessionAdministrationSchema, sessionLocalInstant, type SessionAdministration } from '../session-administration.contract';
 
@@ -79,4 +80,24 @@ it('ofrece cancelar invitaciones al instructor sin cancelar la sesión programad
   await waitFor(()=>expect(api.mock.calls.some(([,options])=>options?.body===JSON.stringify({type:'cancel-invitation'}))).toBe(true));
   expect(api.mock.calls.some(([,options])=>options?.body===JSON.stringify({status:'cancelled'}))).toBe(false);
   expect(screen.queryByRole('heading',{name:'Administrar esta sesión'})).not.toBeInTheDocument();
+});
+
+
+it('selecciona usuarios y equipos y guarda la audiencia de esta sesión', async () => {
+  const base = { mode: 'course', revision: 2, closed: false, user_ids: [], team_ids: [],
+    users: [{ id: next, name: 'Persona QA' }], teams: [{ id: original, name: 'Equipo QA' }],
+    selected_users: [], selected_teams: [], has_more: false };
+  const api = vi.fn(async (_url: string, request?: RequestInit) => ({
+    ok: true, json: async () => request?.method === 'PUT' ? { revision: 3 } : base,
+  }));
+  vi.stubGlobal('fetch',api);
+  render(<SWRConfig value={{provider:()=>new Map(),dedupingInterval:0}}><SessionAudiencePanel endpoint={endpoint}/></SWRConfig>);
+  fireEvent.change(await screen.findByLabelText('Acceso a la sesión'), { target: { value: 'selected' } });
+  fireEvent.click(screen.getByRole('checkbox',{ name: 'Persona QA' }));
+  fireEvent.click(screen.getByRole('checkbox',{ name: 'Equipo QA' }));
+  fireEvent.click(screen.getByRole('button',{ name: 'Guardar acceso' }));
+  expect(await screen.findByText('Acceso a la sesión actualizado.')).toBeInTheDocument();
+  const put = api.mock.calls.find(([,request])=>request?.method==='PUT');
+  expect(put?.[0]).toBe(endpoint+'/audience');
+  expect(JSON.parse(String(put?.[1]?.body))).toEqual({ mode: 'selected', revision:2, user_ids:[next], team_ids:[original] });
 });

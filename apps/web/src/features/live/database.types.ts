@@ -78,6 +78,12 @@ type LiveTables = {
   }>;
 };
 type LiveFunctions = {
+  live_participant_allowed: { Args: { p_org: string; p_session: string; p_user: string }; Returns: boolean };
+  live_read_session_audience: { Args: { p_org: string; p_session: string; p_user: string; p_query: string; p_offset: number }; Returns: Json };
+  live_save_session_audience: {
+    Args: { p_org: string; p_session: string; p_user: string; p_revision: number; p_mode: string; p_users: string[]; p_teams: string[] };
+    Returns: number;
+  };
   live_apply_video_lifecycle: { Args: { p_session: string; p_account: string; p_name: string; p_instance: string; p_start: string; p_end?: string }; Returns: string };
   live_session_administration: { Args: { p_org: string; p_user: string; p_session: string; p_offset?: number }; Returns: Json };
   live_edit_session: { Args: { p_org: string; p_user: string; p_session: string; p_expected: number; p_action: string; p_instructor?: string; p_starts?: string; p_zone?: string }; Returns: LiveSession };

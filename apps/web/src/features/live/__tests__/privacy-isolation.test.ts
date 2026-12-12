@@ -5,6 +5,7 @@ import { NextRequest } from 'next/server';
 import { administrationClient, administrationDatabase, qa, qaId, seedAdministration } from './session-administration.fixture';
 import { POST as studio } from '@/app/api/auth/live/studio/route';
 import { POST as catalog } from '@/app/api/auth/live/catalog/route';
+import { GET as readAudience, PUT as saveAudience } from '@/app/api/[orgSlug]/live/[sessionId]/audience/route';
 import { GET as detail } from '@/app/api/[orgSlug]/live/[sessionId]/route';
 import { SessionService } from '@/features/auth/services/session.service';
 import { applyStudioCommand, emptyStudioState } from '../live-studio-domain';
@@ -58,6 +59,64 @@ it('proyecta antes, después y al retirar un único documento y quiz sin filtrar
  state=applyStudioCommand(state,{type:'publish_document',document_id:'participant_material',published:false},actor,qaId(49),now,()=>qaId(50));
  state=applyStudioCommand(state,{type:'publish_quiz',quiz_id:null},actor,qaId(51),now,()=>qaId(52));await save();
  const withdrawn=await (await studio(request())).json();expect(withdrawn.snapshot.published_documents).toEqual([]);expect(withdrawn.snapshot.state.quizzes).toEqual([]);
+});
+it('un administrador invitado abre la sesión de otro instructor como participante', async () => {
+  expect((await studio(request(qa.admin))).status).toBe(403);
+  await db.query("select public.live_save_session_audience($1,$2,$3,0,'selected',$4,'{}')", [qa.org, qa.teacher, qa.session, [qa.admin]]);
+  const response = await studio(request(qa.admin));
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ snapshot: { user_id: qa.admin, can_manage: false } });
+  expect((await studio(request(qa.admin, 'qa-escuela', { type: 'upload', name: 'Reserva', mime: 'text/plain', bytes: 10 }))).status).toBe(403);
+});
+it('configura la audiencia de esta sesión, valida equipos y respeta los cambios de membresía', async () => {
+  const ownTeam = qaId(70), foreignTeam = qaId(71);
+  await db.query("insert into organization_nodes values($1,$2,'Equipo local','team'),($3,$4,'Equipo ajeno','team')", [ownTeam, qa.org, foreignTeam, qa.otherOrg]);
+  await db.query("insert into organization_node_users values($1,$2)", [ownTeam, qa.next]);
+  const endpoint = 'https://academy.test/api/qa-escuela/live/' + qa.session + '/audience';
+  const params = { params: Promise.resolve({ orgSlug: 'qa-escuela', sessionId: qa.session }) };
+  const update = (user_ids: string[], team_ids: string[], revision = 0) => saveAudience(new NextRequest(endpoint, {
+    method: 'PUT', body: JSON.stringify({ mode: 'selected', user_ids, team_ids, revision }),
+  }), params);
+
+  vi.mocked(SessionService.getCurrentUser).mockResolvedValue({ id: qa.admin } as never);
+  expect((await readAudience(new NextRequest(endpoint), params)).status).toBe(403);
+  expect((await update([qa.admin], [ownTeam])).status).toBe(403);
+  vi.mocked(SessionService.getCurrentUser).mockResolvedValue({ id: qa.teacher } as never);
+  const directory = await readAudience(new NextRequest(endpoint + '?q=equipo'), params);
+  expect(directory.status).toBe(200);
+  expect(await directory.json()).toMatchObject({ teams: [{ id: ownTeam, name: 'Equipo local' }], mode: 'course' });
+  expect((await update([qa.outsider], [])).status).toBe(400);
+  expect((await update([], [foreignTeam])).status).toBe(400);
+  expect((await update([qa.admin], [ownTeam])).status).toBe(200);
+  expect((await update([], [], 0)).status).toBe(409);
+
+  expect((await studio(request(qa.learner))).status).toBe(403);
+  const invited = await studio(request(qa.next));
+  expect(invited.status).toBe(200);
+  expect(await invited.json()).toMatchObject({ snapshot: { can_manage: false, user_id: qa.next } });
+  const agenda = await catalog(new NextRequest('https://academy.test/api/auth/live/catalog', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + qa.next + '.qa.signature', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ organization_slug: 'qa-escuela', view: 'student' }),
+  }));
+  expect(agenda.status).toBe(200);
+  expect(await agenda.json()).toMatchObject({ sessions: [{ id: qa.session, course_title: 'IA en educación · sintético' }] });
+  await db.query("delete from organization_node_users where node_id=$1", [ownTeam]);
+  expect((await studio(request(qa.next))).status).toBe(403);
+  expect((await studio(request(qa.admin))).status).toBe(200);
+  await db.query("update live_sessions set status='ended' where id=$1", [qa.session]);
+  expect((await update([], [], 1)).status).toBe(409);
+});
+
+it('mantiene la tabla y los RPC de audiencia fuera del alcance de clientes públicos', async () => {
+  await db.exec('set role authenticated');
+  try {
+    await expect(db.query('select * from public.live_session_audiences')).rejects.toMatchObject({ code: '42501' });
+    await expect(db.query('select public.live_participant_allowed($1,$2,$3)',[qa.org,qa.session,qa.learner])).rejects.toMatchObject({ code: '42501' });
+    await expect(db.query('select public.live_read_session_audience($1,$2,$3)',[qa.org,qa.teacher,qa.session])).rejects.toMatchObject({ code: '42501' });
+    await expect(db.query("select public.live_save_session_audience($1,$2,$3,0,'organization','{}','{}')",[qa.org,qa.teacher,qa.session])).rejects.toMatchObject({ code: '42501' });
+  } finally {
+    await db.exec('set role service_role');
+  }
 });
 it('deniega publicación y subida al participante desde servidor',async()=>{
  for(const operation of [{type:'upload',name:'Reserva',mime:'text/plain',bytes:10},{type:'command',id:qaId(55),revision:0,command:{type:'publish_document',document_id:'assessment',published:true}}]) {

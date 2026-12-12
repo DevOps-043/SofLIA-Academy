@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
+import { SessionAudiencePanel } from "./SessionAudiencePanel";
 import { SessionAdministrationPanel } from "./SessionAdministrationPanel";
 import { useState } from "react";
 import useSWR,{mutate as revalidate} from "swr";
@@ -15,7 +16,7 @@ import { RecordingPanel } from './recordings/RecordingPanel';
 import { PreparationDeliveryNotice } from './PreparationDeliveryNotice';
 import type { PreparationDelivery } from './preparation-delivery.contract';
 
-interface SessionDetails { session: LiveSession; canManage: boolean; isAdmin?: boolean; isInstructor: boolean; hub_url: string; preparation_delivery?: PreparationDelivery }
+interface SessionDetails { session: LiveSession; canManage: boolean; canJoin?: boolean; isAdmin?: boolean; isInstructor: boolean; hub_url: string; preparation_delivery?: PreparationDelivery }
 
 /** Ficha administrativa y acceso al escritorio. El aula se ejecuta en Hub. */
 export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: { orgSlug: string; sessionId: string; instructor?: boolean }) {
@@ -88,7 +89,7 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
       <p className={styles.muted}><CalendarDays size={14} /> {liveDate(session.starts_at)} · {session.duration_minutes} min</p>
       {!closed ? <>
         <p>La reunión, el audio, el video y el chat se abren en Soflia Hub de escritorio.</p>
-        <HubSessionLaunch orgSlug={orgSlug} sessionId={session.id} title={session.title} />
+        {data.canJoin !== false && <HubSessionLaunch orgSlug={orgSlug} sessionId={session.id} title={session.title} />}
       </> : <p>Esta sesión está {session.status === "ended" ? "finalizada" : "cancelada"}.</p>}
       {data.canManage && !closed && <div className={styles.actions} style={{ marginTop: 22 }}>
         {session.status === "scheduled" && <button disabled={busy} className={styles.secondary} onClick={() => changeStatus("cancelled")}>Cancelar sesión</button>}
@@ -121,6 +122,7 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
         </div>
       )}
     </section>}
+    {instructor && data?.isInstructor && !error && <SessionAudiencePanel key={endpoint} endpoint={endpoint} />}
     {data?.isAdmin && <SessionAdministrationPanel endpoint={endpoint} onSaved={mutate} />}
     {session&&<RecordingPanel orgSlug={orgSlug} sessionId={sessionId}/>}
   </>;

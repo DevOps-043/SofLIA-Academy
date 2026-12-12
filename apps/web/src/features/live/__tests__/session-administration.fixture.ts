@@ -11,7 +11,9 @@ export const future = '2099-12-10T14:43:00.000Z';
 export const preparation = { minutes: 90, blocks: [{ id: 'actividad', purpose: 'Diseñar', minutes: 90, explanation: 'Preparación reservada', activity: 'Caso sintético', criteria: ['Justificar'], practice_ids: [] }], speaker_notes: [] };
 export async function administrationDatabase() {
   const db = await createWorkspaceDatabase(true);
-  await db.exec(`alter table users add column platform_role text;
+  await db.exec(`alter table users add column platform_role text, add column username text, add column email text, add column email_verified boolean, add column last_name text;
+    create table organization_nodes(id uuid primary key,organization_id uuid references organizations(id),name text,type text);
+    create table organization_node_users(node_id uuid references organization_nodes(id),user_id uuid references users(id));
     create unique index qa_membership_identity on organization_users(organization_id,user_id);
     alter table organizations add column slug text;
     alter table courses add column hybrid_organization_id uuid;
@@ -20,7 +22,7 @@ export async function administrationDatabase() {
     create table instructor_calendar_events(session_id uuid primary key references live_sessions(id),provider text,remote_id text);
     create table hybrid_publication_live_sessions(session_id uuid unique references live_sessions(id),template_id uuid,publication_id uuid);
   `);
-  for (const file of ['20261019120000_live_video_sdk.sql','20261210120000_live_session_administration.sql','20261210120100_live_catalog_assignment_names.sql','20261210120000_live_session_administration.sql','20261210120100_live_catalog_assignment_names.sql'])
+  for (const file of ['20261019120000_live_video_sdk.sql','20261210120000_live_session_administration.sql','20261210120100_live_catalog_assignment_names.sql','20261210120000_live_session_administration.sql','20261210120100_live_catalog_assignment_names.sql','20261212183649_live_session_audience.sql','20261212183649_live_session_audience.sql'])
     await db.exec(readFileSync(resolve(process.cwd(),'../../supabase/migrations',file),'utf8'));
   await db.exec('grant select,insert,update,delete on all tables in schema public to service_role; revoke update,delete on live_session_admin_audit from service_role');
   return db;
@@ -64,7 +66,7 @@ export function administrationClient(db: PGlite) {
     async rpc(name: string,args: Record<string,unknown>) {
       try { const slots=Object.keys(args).map((key,index)=>`${identifier(key)} => $${index+1}`).join(',');
         const {rows}=await db.query<{result:unknown}>(`select to_jsonb(public.${identifier(name)}(${slots})) as result`,Object.values(args)); return {data:rows[0].result,error:null};
-      } catch(error) { return {data:null,error:{message:String(error)}}; }
+      } catch(error) { return {data:null,error:{message:error instanceof Error ? error.message : String(error)}}; }
     },
   };
 }

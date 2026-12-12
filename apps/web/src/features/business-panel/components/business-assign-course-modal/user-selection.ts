@@ -23,8 +23,10 @@ export function filterBusinessAssignableUsers(
       return true
     }
 
-    const displayName = getBusinessAssignCourseDisplayName(user).toLowerCase()
-    return displayName.includes(normalizedSearchTerm) || user.email.toLowerCase().includes(normalizedSearchTerm)
+    const name = [user.first_name, user.last_name].filter(Boolean).join(' ')
+    return [user.display_name, name, user.email, user.username].some(
+      (value) => value?.toLowerCase().includes(normalizedSearchTerm),
+    )
   })
 }
 
