@@ -15,7 +15,9 @@ function renderReview(role: 'reviewer' | 'instructor', publication = fixture, re
   let failList = initialFailure === 'list';
   const fetcher = vi.fn(async (url: string, options: RequestInit = {}) => {
     if (url === base && failList) { failList = false; throw new TypeError('Failed to fetch'); }
-    if (options.method === 'POST') return Response.json({ success: true });
+    if (options.method === 'POST') return url.endsWith('/schedule')
+      ? Response.json({ error: 'Resultado pendiente' }, { status: 503 })
+      : Response.json({ success: true });
     if(url.endsWith('/scheduling')) return Response.json({kind:'hybrid',courseId,publicationId:fixture.source.publication_id,
       revision:fixture.source.revision,enabled:true,isAdmin:false,canSchedule:true,hasMoreSessions:false,sessions:[],
       templates:publication.delivery.sessions.map(session=>({id:session.session_id,title:session.title,minutes:session.minutes,sessionId:null,reservation}))});
@@ -152,4 +154,30 @@ it('recupera la lista tras un fallo inicial solo mediante lecturas',async()=>{
  await screen.findByRole('button',{name:/Aprobado/});
  expect(fetcher.mock.calls.filter(([url])=>url===base)).toHaveLength(2);
  expect(fetcher.mock.calls.every(([,options])=>!options?.method)).toBe(true);
+});
+
+it('permite cambiar la fecha tras un conflicto sin reserva y confirmar una nueva edición', async () => {
+  const {fetcher,view}=renderReview('instructor');
+  const previous=fetcher.getMockImplementation()!;
+  const requests: {requestId:string;startsAt:string}[]=[];
+  fetcher.mockImplementation(async (url,options) => {
+    if(!url.endsWith('/schedule')) return previous(url,options);
+    requests.push(JSON.parse(String(options?.body)));
+    return requests.length === 1
+      ? Response.json({code:'HYBRID_SCHEDULING_SLOT_TAKEN',error:'El horario ya está ocupado.'},{status:409})
+      : Response.json({session:{id:requests[1].requestId}});
+  });
+  fireEvent.click(await screen.findByRole('button',{name:/Aprobado/}));
+  await screen.findAllByRole('button',{name:'Programar sesión'});
+  const input=view.container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+  fireEvent.change(input,{target:{value:'2099-01-15T10:30'}});
+  fireEvent.submit(input.form!);
+  expect(await screen.findByRole('alert')).toHaveTextContent('El horario ya está ocupado');
+  expect(input).toBeEnabled();
+  fireEvent.change(input,{target:{value:'2099-01-22T10:30'}});
+  fireEvent.submit(input.form!);
+  await waitFor(()=>expect(input.value).toBe(''));
+  expect(requests).toHaveLength(2);
+  expect(requests[0].requestId).not.toBe(requests[1].requestId);
+  expect(requests[0].startsAt).not.toBe(requests[1].startsAt);
 });

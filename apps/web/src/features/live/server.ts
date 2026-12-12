@@ -126,7 +126,7 @@ export async function handleLive(work: () => Promise<NextResponse>) {
         incrementCounter("live_request_errors_total", { status: error.status });
         logger.error("Live dependency failure", { status: error.status });
       }
-      return json({ error: error.message }, error.status);
+      return json({ error: error.message, ...(error.code ? { code: error.code } : {}) }, error.status);
     }
     if (error instanceof z.ZodError)
       return json({ error: liveValidationMessage(error) }, 400);

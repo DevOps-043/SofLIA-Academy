@@ -2,11 +2,15 @@ import 'server-only';
 import { z } from 'zod';
 import type { LiveContext } from '../server';
 import { LiveError } from '../errors';
-import { courseSchedulingGuideSchema } from '../scheduling-guide.contract';
+import { courseSchedulingGuideSchema, SCHEDULING_SLOT_TAKEN } from '../scheduling-guide.contract';
 import { hybridWorkspaceEnabled } from '../hybrid-publication-config';
 
 export function schedulingFailure(error: { message: string }) {
   if (error.message.includes('HYBRID_SCHEDULING_FORBIDDEN')) return new LiveError(404, 'Curso no disponible en esta organización.');
+  if (error.message === SCHEDULING_SLOT_TAKEN) {
+    return new LiveError(409, 'Ya hay una sesión de esta plantilla a esa hora. Elige otro horario para la nueva edición.', SCHEDULING_SLOT_TAKEN);
+  }
+  if (error.message.includes('HYBRID_SCHEDULING_REQUEST_MISMATCH')) return new LiveError(409, 'La solicitud corresponde a otra programación. Actualiza el estado.');
   if (error.message.includes('HYBRID_SCHEDULING_RESERVED')) return new LiveError(409, 'Esta plantilla ya tiene una programación reservada. Actualiza su estado para consultar o reintentar la misma solicitud.');
   if (error.message.includes('HYBRID_SCHEDULING_INVALID')) return new LiveError(400, 'Selecciona una fecha y hora futura.');
   if (error.message.includes('HYBRID_SCHEDULING_UNAVAILABLE')) return new LiveError(409, 'La plantilla o la aprobación cambiaron. Actualiza Talleres híbridos antes de programar.');

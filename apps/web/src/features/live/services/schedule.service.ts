@@ -112,6 +112,9 @@ export async function scheduleSession(context: LiveContext, body: unknown, hybri
       const finalized = hybrid ? await createAdminSupabase().rpc("finalize_hybrid_video_session", {
         ...request, p_publication: hybrid.publicationId, p_template: hybrid.templateId, p_state: hybrid.state, p_assets: paths,
       }) : await context.db.rpc("live_finalize_video_session", request);
+      if (hybrid && finalized.error?.message === 'HYBRID_SCHEDULING_SLOT_TAKEN') {
+        throw new LiveError(409, 'Ya hay una sesión de esta plantilla a esa hora. Actualiza el estado de la programación.');
+      }
       if (hybrid && finalized.error?.message === 'HYBRID_PREPARATION_INVALID') {
         throw new LiveError(409, 'No se confirmó la preparación de la plantilla. Se conserva la solicitud; actualiza su estado antes de reintentar.');
       }

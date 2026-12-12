@@ -53,9 +53,8 @@ it.each([true,false])('conserva una sesión histórica y ajusta navegación al p
   const linked=guide();linked.templates[0].sessionId=sessionId;
   linked.sessions=[{id:sessionId,title:'Sesión histórica',startsAt:'2000-01-01T10:00:00Z',status:'ended',canManage,assignedToYou:canManage}];
   vi.stubGlobal('fetch',vi.fn(async(url:string)=>Response.json(url.endsWith('/calendar')?{connected:[]}:linked)));
-  form();await screen.findByText(/Esta plantilla ya tiene una sesión vinculada/);
-  expect(screen.getByText(/Para otra reunión, se necesita otra plantilla aprobada/)).toBeInTheDocument();
-  expect(screen.queryByRole('link',{name:'Programar desde esta plantilla'})).toBeNull();
+  form();await screen.findByText(/Sesión histórica/);
+  expect(screen.getByRole('link',{name:'Programar desde esta plantilla'})).toBeInTheDocument();
   if(canManage) expect(screen.getByRole('link',{name:'Ver sesión vinculada'})).toHaveAttribute('href',`/soflia/instructor/in-live/${sessionId}`);
   else {expect(screen.queryByRole('link',{name:'Ver sesión vinculada'})).toBeNull();expect(screen.getByText(/La sesión está asignada a otro instructor/)).toBeInTheDocument();}
 });
@@ -114,7 +113,7 @@ it('abre la revisión solicitada y retoma la misma reserva tras recargar sin per
   let committed=false;let release:()=>void=()=>{};
   const fetcher=vi.fn(async(url:string,options:RequestInit={})=>{
     if(options.method==='POST') {await new Promise<void>(resolve=>{release=resolve;});committed=true;return Response.json({linkedSessionId:sessionId});}
-    if(url.endsWith('/scheduling')) return Response.json(committed?{...reserved,templates:[{...reserved.templates[0],sessionId}],
+    if(url.endsWith('/scheduling')) return Response.json(committed?{...reserved,templates:[{...reserved.templates[0],sessionId,reservation:null}],
       sessions:[{id:sessionId,title:'Sesión confirmada',startsAt:start,status:'scheduled',canManage:true,assignedToYou:true}]}:reserved);
     if(url===base) return Response.json({publications:[{publication_id:fixture.source.publication_id,title:'Taller IA',revision:1,status:'APPROVED'}]});
     return Response.json({publication:fixture,status:'APPROVED',sessions:committed?[{template_id:templateId,session_id:sessionId}]:[],
@@ -127,8 +126,8 @@ it('abre la revisión solicitada y retoma la misma reserva tras recargar sin per
   await waitFor(()=>expect(fetcher.mock.calls.filter(([,options])=>options?.method==='POST')).toHaveLength(1));
   expect(fetcher).toHaveBeenCalledWith(`${endpoint}/schedule`,expect.objectContaining({body:JSON.stringify({templateId,requestId,startsAt:start}),method:'POST'}));
   expect(retry).toBeDisabled();release();
-  expect(await screen.findByRole('link',{name:'Ver sesión programada'})).toHaveAttribute('href',`/soflia/instructor/in-live/${sessionId}`);
-  expect(screen.queryByRole('button',{name:'Programar sesión'})).toBeNull();
+  expect(await screen.findByRole('link',{name:'Sesión confirmada'})).toHaveAttribute('href',`/soflia/instructor/in-live/${sessionId}`);
+  expect(await screen.findByRole('button',{name:'Programar sesión'})).toBeEnabled();
 });
 
 it.each([false,true])('una reserva ajena o vencida no ofrece una solicitud nueva (vencida: %s)',async(expired)=>{
@@ -142,15 +141,15 @@ it.each([false,true])('una reserva ajena o vencida no ofrece una solicitud nueva
   expect(screen.queryByRole('button',{name:'Programar sesión'})).toBeNull();
 });
 
-it('un vínculo fuera del historial acotado no inventa falta de permisos ni ofrece otra programación',async()=>{
+it('un vínculo fuera del historial acotado no impide una nueva edición',async()=>{
   navigation.search=`publication=${fixture.source.publication_id}`;const linked=guide();
   linked.templates[0].sessionId=sessionId;linked.hasMoreSessions=true;
   vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.endsWith('/scheduling')?Response.json(linked)
     :url.endsWith('/hybrid-publications')?Response.json({publications:[]})
     :Response.json({publication:fixture,status:'APPROVED',sessions:[{template_id:templateId,session_id:sessionId}],courseId,canReview:false,canSchedule:true,canActivate:false})));
   mount(<HybridPublicationWorkspace orgSlug="soflia" />);
-  await screen.findByText(/Actualiza el estado o consulta el historial/);
+  await screen.findByRole('button',{name:'Programar sesión'});
   expect(screen.queryByText(/La sesión está asignada a otro instructor/)).toBeNull();
   expect(screen.getByRole('link',{name:'Consultar el historial de sesiones'})).toHaveAttribute('href','/soflia/instructor/in-live');
-  expect(screen.queryByRole('button',{name:'Programar sesión'})).toBeNull();
+  expect(screen.getByRole('button',{name:'Programar sesión'})).toBeEnabled();
 });

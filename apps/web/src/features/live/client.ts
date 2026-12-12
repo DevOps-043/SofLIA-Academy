@@ -25,7 +25,8 @@ export async function liveFetch<T>(
   if (!response.ok) {
     const message = data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'
       ? data.error : 'No se pudo completar la solicitud';
-    throw new Error(message);
+    const code = data && typeof data === 'object' && 'code' in data && typeof data.code === 'string' ? data.code : undefined;
+    throw new Error(message, { cause: code });
   }
   return data as T;
 }

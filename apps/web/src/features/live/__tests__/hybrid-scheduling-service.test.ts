@@ -26,7 +26,7 @@ function setup(kind:'reserved'|'linked'|'conflict'|'historical'='reserved') {
     :table==='hybrid_publication_artifacts'?{course_id:courseId}:table==='hybrid_publication_decisions'?{status:'APPROVED',revision:fixture.source.revision}
     :table==='courses'?{id:courseId,instructor_id:fixture.course.instructor_id,is_active:true,hybrid_activated_at:'2026-12-10T12:00:00Z'}
     :kind==='historical'?[{template_id:params.templateId,session_id:linkedId}]:[])),
-    rpc:vi.fn(async()=>{calls.push('reserve');return {data:kind==='linked'?{kind:'linked',sessionId:linkedId}:{kind:'reserved',requestId},
+    rpc:vi.fn(async()=>{calls.push('reserve');return {data:kind==='linked'?{kind:'linked',sessionId:requestId}:{kind:'reserved',requestId},
       error:kind==='conflict'?{message:'HYBRID_SCHEDULING_RESERVED'}:null};})};
   vi.mocked(createAdminSupabase).mockReturnValue(db as never);
   vi.mocked(scheduleSession).mockImplementation(async()=>{calls.push('schedule');return {session:{id:requestId} as never};});
@@ -41,11 +41,16 @@ it('reserva la plantilla antes de llamar al programador existente y conserva req
   expect(scheduleSession).toHaveBeenCalledWith(context,expect.objectContaining({request_id:requestId,starts_at:params.startsAt}),
     expect.objectContaining({publicationId:params.publicationId,templateId:params.templateId,state:expect.objectContaining({engine_revision:`hybrid:${params.publicationId}:${params.templateId}`})}));
 });
-it.each(['historical','linked'] as const)('reconcilia un vínculo %s sin reservar de nuevo ni programar otra reunión',async(kind)=>{
-  const {context,calls}=setup(kind);
-  expect(await scheduleHybridTemplate(context,{...params,requestId:'20000000-0000-4000-8000-000000000084'})).toEqual({linkedSessionId:linkedId});
+it('una edición histórica no impide reservar la nueva edición de una plantilla',async()=>{
+  const {context,calls}=setup('historical');
+  expect(await scheduleHybridTemplate(context,params)).toMatchObject({session:{id:requestId}});
+  expect(calls).toEqual(['reserve','schedule']);
+});
+it('recupera la edición de la misma solicitud sin copiar archivos ni crear un aula',async()=>{
+  const {context,calls}=setup('linked');
+  expect(await scheduleHybridTemplate(context,params)).toEqual({linkedSessionId:requestId});
   expect(scheduleSession).not.toHaveBeenCalled();
-  expect(calls).toEqual(kind==='historical'?[]:['reserve']);
+  expect(calls).toEqual(['reserve']);
 });
 it('un conflicto de reserva no copia archivos ni llama al programador',async()=>{
   const {context,db}=setup('conflict');

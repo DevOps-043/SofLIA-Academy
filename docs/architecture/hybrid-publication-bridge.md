@@ -168,8 +168,8 @@ La [programación](../../supabase/migrations/20261128124000_hybrid_review_and_sc
 reutiliza Video SDK. El instructor del curso elige una fecha futura y la
 duración proviene de la plantilla. La transacción verifica la revisión aprobada
 vigente y vincula el aula, la preparación y los adjuntos verificados. La
-restricción por artefacto y plantilla preserva el aula programada entre
-revisiones. La información evaluativa y las notas se proyectan al instructor.
+relación entre la plantilla, su revisión y cada edición preserva las aulas
+entre revisiones. La información evaluativa y las notas se proyectan al instructor.
 Cada documento compartido expone únicamente sus secciones de participante.
 
 Cuando una plantilla histórica conserva un título de más de 160 caracteres, el
@@ -193,4 +193,29 @@ se describen en [Programar un taller híbrido desde In Live](in-live.md#programa
 La migración aditiva `20261210140000` conserva vínculos históricos y permite
 recuperar la solicitud original tras recargar. No aprueba ni activa entregas
 automáticamente y no sustituye una sesión al cambiar de revisión u horario.
-Preparada y probada solo localmente; despliegue y piloto real siguen pendientes.
+
+## Ediciones de una plantilla aprobada
+
+Una plantilla vigente puede programarse en fechas distintas. Cada edición conserva
+su propio ID de sesión, preparación, adjuntos y configuración de Video SDK. El
+instructor asignado al curso activo puede programar una edición; los cambios de
+instructor u horario de una edición existente siguen en In Live.
+
+La reserva se confirma antes de copiar archivos o preparar el aula. Repetir la
+solicitud recupera la misma edición, y otra solicitud no puede crear un duplicado
+de una sesión activa con la misma plantilla y hora. Una reserva pendiente se
+conserva para consulta o reintento antes de iniciar otra edición de la plantilla.
+
+Aplicar la [migración de ediciones](../../supabase/migrations/20261212003910_reuse_hybrid_workshop.sql)
+después de la de recibo de preparación y antes de desplegar Academy. La
+migración admite reejecución y conserva vínculos, solicitudes y aulas.
+Para revertir el código, pausar la programación y conservar el esquema
+ampliado para que el historial siga disponible.
+
+La verificación local de In Live y del receptor híbrido aprobó 391 pruebas.
+Incluye migración y reejecución en PostgreSQL embebido, dos ediciones con
+preparación independiente, recuperación por ID de solicitud y rechazo de
+duplicados y accesos ajenos.
+La comprobación de tipos de la aplicación conserva 228 diagnósticos
+reproducidos en la base `f4558886`, con las mismas dependencias del lock.
+La comparación no detectó diagnósticos nuevos en la rama.

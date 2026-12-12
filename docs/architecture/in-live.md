@@ -151,8 +151,9 @@ Un híbrido muestra sus plantillas de la revisión aprobada vigente y las sesion
 ya vinculadas. No devuelve preparación privada ni credenciales.
 
 «Programar desde esta plantilla» abre `/{orgSlug}/instructor/hybrid` con el
-parámetro `publication` y el ancla de plantilla. Una sesión ya vinculada ofrece
-acceso al mismo ID a su instructor o administrador. Si pertenece a otra cuenta,
+parámetro `publication` y el ancla de plantilla. La misma plantilla admite
+nuevas ediciones en fechas distintas. Una sesión ya vinculada ofrece acceso al
+mismo ID a su instructor o administrador. Si pertenece a otra cuenta,
 explica que se requiere revisión administrativa de la asignación. Un cambio de
 horario usa la reprogramación de esa sesión y no crea otra reunión. También se
 conservan vínculos de revisiones anteriores y sesiones vencidas o terminales.
@@ -164,12 +165,12 @@ en esa ruta aunque el cliente esté desactualizado o sea manipulado.
 
 La [migración de guía y reserva](../../supabase/migrations/20261210140000_hybrid_scheduling_guidance.sql)
 añade `live_course_scheduling_guide`, `reserve_hybrid_template_schedule` y una
-tabla privada `hybrid_template_scheduling_requests`. La reserva única por
-autoría/plantilla precede a copia de assets y Video SDK. Guarda requestId, actor,
-publicación y horario; no se sustituye al cambiar fecha, instructor o revisión.
-El programador general conserva sus guardas por requestId/huella y concilia
-respuestas perdidas antes de compensar. El vínculo existente se devuelve antes
-de reservar y no se vuelve a importar preparación ni crear configuración remota.
+tabla privada `hybrid_template_scheduling_requests`. La reserva precede a la
+copia de adjuntos y a Video SDK. Guarda requestId, actor, publicación y horario.
+El reintento con la misma identidad devuelve su edición confirmada sin
+reimportar la preparación. Otra solicitud puede programar una nueva edición;
+un aula activa de esa plantilla a la misma hora produce un conflicto. El
+programador concilia respuestas perdidas antes de compensar.
 
 Tras recargar, la guía devuelve la reserva para consultar/reintentar con los
 mismos datos y sin perder precisión del instante. Una reserva de otro actor o
@@ -185,7 +186,7 @@ credenciales, preparación o vínculos históricos durante la migración.
 Operación futura con autorización separada: pausar la programación y drenar
 solicitudes antiguas antes de aplicar la migración y publicar el código nuevo;
 no mantener programadores antiguos que desconozcan las reservas. Activar después
-de verificar una plantilla y su único ID con cuentas QA. Para volver a una
+de verificar que dos ediciones de una plantilla conservan sus propios IDs y preparación con cuentas QA. Para volver a una
 versión anterior del servidor, mantener la programación deshabilitada hasta
 conciliar reservas pendientes/inciertas; conservar tabla, vínculos y auditoría.
 No se ejecutó ninguna de estas operaciones en producción en esta fase.

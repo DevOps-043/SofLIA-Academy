@@ -24,7 +24,9 @@ it.each([false,true])('programación y preparación automáticas con fallo de co
   };
   const rpc=vi.fn(async(name:string,input:Record<string,unknown>)=>{
     calls.push(name);
-    if(name==='reserve_hybrid_template_schedule')return {data:{kind:'reserved',requestId},error:null};
+    if(name==='reserve_hybrid_template_schedule')return {
+      data:linked?{kind:'linked',sessionId:requestId}:{kind:'reserved',requestId},error:null,
+    };
     expect(name).toBe('finalize_hybrid_video_session');
     expect(input).toMatchObject({p_request:requestId,p_publication:params.publicationId,p_template:params.templateId,
       p_state:{engine_preparation:fixture.session_preparations[0].template.preparation},p_assets:[`${orgId}/${requestId}/${fixture.assets[0].id}`]});
@@ -42,7 +44,7 @@ it.each([false,true])('programación y preparación automáticas con fallo de co
   expect(await scheduleHybridTemplate(context,params)).toEqual({session});
   expect(calls).toEqual(['reserve_hybrid_template_schedule','copy','finalize_hybrid_video_session']);
   expect(prepareVideoSession).toHaveBeenCalledExactlyOnceWith(requestId);
-  expect(await scheduleHybridTemplate(context,{...params,requestId:courseId})).toEqual({linkedSessionId:requestId});
+  expect(await scheduleHybridTemplate(context,params)).toEqual({linkedSessionId:requestId});
   expect(prepareVideoSession).toHaveBeenCalledOnce();expect(calls.filter(call=>call==='copy')).toHaveLength(1);
   // La lectura del acuse no forma parte de una segunda importación.
   expect(await readPreparationDelivery(context,session,false)).toBeUndefined();

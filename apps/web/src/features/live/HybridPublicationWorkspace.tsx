@@ -5,10 +5,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import useSWR from 'swr';
 import type { HybridPublicationPackage } from '@/lib/course-import/contracts/hybrid-publication-package';
-import { liveFetch } from './client';
+import { liveDate, liveFetch } from './client';
 import { LIVE_SESSION_TITLE_MAX_LENGTH } from './schemas';
 import styles from './Live.module.css';
-import { courseSchedulingGuideSchema, type CourseSchedulingGuide, type SchedulingReservation } from './scheduling-guide.contract';
+import { courseSchedulingGuideSchema, SCHEDULING_SLOT_TAKEN, type CourseSchedulingGuide, type SchedulingReservation } from './scheduling-guide.contract';
 import { useTranslation } from 'react-i18next';
 
 const labels = { RECEIVED: 'Recibido', APPROVED: 'Aprobado', REJECTED: 'Rechazado' } as const;
@@ -19,7 +19,6 @@ type Review = {
   canReview: boolean;
   canSchedule: boolean;
   canActivate: boolean;
-  sessions: { template_id: string; session_id: string }[];
   courseId: string | null;
 };
 type Item = { publication_id: string; revision: number; title: string; status: Status };
@@ -65,7 +64,15 @@ function ScheduleTemplate({ endpoint, templateId, templateTitle, minutes, comple
         templateId, requestId: id, startsAt: time.toISOString(), ...(needsTitle ? { title: trimmedTitle } : {}),
       });
       await completed();
+      setRequestId(undefined);
+      setStartsAt('');
+      setTitle('');
+      setTitleLocked(false);
     } catch (failure) {
+      if (failure instanceof Error && failure.cause === SCHEDULING_SLOT_TAKEN) {
+        setRequestId(undefined);
+        setTitleLocked(false);
+      }
       setError(failure instanceof Error ? failure.message : 'No se pudo programar la sesión');
     } finally { setSubmitting(false); submittingRef.current = false; }
   }
@@ -193,6 +200,7 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
         </ul>}
       </details>)}
       <h3>Preparación de las sesiones</h3>
+      {review.canSchedule && currentGuide?.canSchedule && <p>Usa la plantilla aprobada para programar ediciones del taller en distintas fechas.</p>}
       {review.canSchedule && !currentGuide && !guide.error && <p role="status">{t('hybridScheduling.loading', 'Comprobando cómo programar este curso…')}</p>}
       {guide.error && <div role="alert" className={styles.error}>
         <p>{t('hybridScheduling.loadError', 'No se pudo comprobar la programación. Actualiza el estado antes de continuar.')}</p>
@@ -200,10 +208,12 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
       </div>}
       {review.publication.session_preparations.map(({ session_id, template }) => {
         const session = review.publication.delivery.sessions.find(item => item.session_id === session_id);
-        const scheduled = review.sessions.find(item => item.template_id === session_id);
-        const reserved = currentGuide?.templates.find(item => item.id === session_id)?.reservation;
-        const linkedId = scheduled?.session_id ?? currentGuide?.templates.find(item => item.id === session_id)?.sessionId;
-        const linkedSession = currentGuide?.sessions.find(item => item.id === linkedId);
+        const templateGuide = currentGuide?.templates.find(item => item.id === session_id);
+        const reserved = templateGuide?.reservation;
+        const editions = currentGuide?.sessions.filter(item => item.templateId === session_id ||
+          (!item.templateId && item.id === templateGuide?.sessionId)) ?? [];
+        const canSchedule = !guide.error && review.canSchedule && currentGuide?.enabled &&
+          currentGuide.canSchedule && currentGuide.publicationId === selected && templateGuide;
         return <section id={`template-${session_id}`} key={session_id} className={styles.panel}>
           <p className={styles.muted}>{t('hybridReview.titleSource', 'Título de la plantilla aprobada en Architect')}</p>
           <h4>{session?.title}</h4>
@@ -218,17 +228,24 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
               </div>)}
             </details>)}
           </details>
-          {linkedId ? <>
-            {linkedSession?.canManage && <Link href={`/${orgSlug}/instructor/in-live/${linkedId}`}>Ver sesión programada</Link>}
-            {linkedSession && !linkedSession.canManage && <p>{t('hybridScheduling.otherInstructor', 'La sesión está asignada a otro instructor. Un administrador debe revisar su asignación; no programes una reunión nueva para sustituirla.')}</p>}
-            {!linkedSession && <p>{t('hybridScheduling.linkedAccessPending', 'La plantilla ya tiene una sesión vinculada. Actualiza el estado o consulta el historial para verificar tu acceso.')} <Link href={`/${orgSlug}/instructor/in-live`}>{t('hybridScheduling.moreSessions', 'Consultar el historial de sesiones')}</Link></p>}
-          </>
-            : !guide.error && review.canSchedule && currentGuide?.enabled && currentGuide.canSchedule && session && <ScheduleTemplate
-                key={`${selected}:${session_id}:${reserved?.requestId ?? 'new'}`} endpoint={`${endpoint}/schedule`}
-                reservation={reserved} templateId={session_id} templateTitle={session.title} minutes={template.preparation.minutes}
-                completed={() => Promise.all([detail.mutate(),guide.mutate()])} />}
+          {editions.length > 0 && <ul aria-label="Ediciones del taller">
+            {editions.map(edition => <li key={edition.id}>
+              {edition.canManage ? <Link href={`/${orgSlug}/instructor/in-live/${edition.id}`}>{edition.title}</Link> : edition.title}
+              {' · '}{liveDate(edition.startsAt)}{' · '}
+              {t(`hybridScheduling.status.${edition.status}`, { defaultValue: {
+                scheduled: 'Programada', live: 'En vivo', ended: 'Finalizada', cancelled: 'Cancelada',
+              }[edition.status] })}
+            </li>)}
+          </ul>}
+          {canSchedule && session && <ScheduleTemplate
+            key={`${selected}:${session_id}:${reserved?.requestId ?? 'new'}`} endpoint={`${endpoint}/schedule`}
+            reservation={reserved} templateId={session_id} templateTitle={session.title} minutes={template.preparation.minutes}
+            completed={() => Promise.all([detail.mutate(),guide.mutate()])} />}
         </section>;
       })}
+      {currentGuide?.hasMoreSessions && <Link href={`/${orgSlug}/instructor/in-live`}>
+        {t('hybridScheduling.moreSessions', 'Consultar el historial de sesiones')}
+      </Link>}
       {review.canReview && review.status === 'RECEIVED' && (
         decision ? <div className={styles.toolbar} role="group" aria-label="Confirmar decisión">
           <p>La decisión quedará registrada en esta revisión.</p>

@@ -30,9 +30,8 @@ export function CourseSchedulingGuidance({ orgSlug, guide }: {
       <h4>{t('hybridScheduling.templates', 'Plantillas aprobadas')}</h4>
       <ul className={styles.list}>{guide.templates.map(template => <li key={template.id}>
         <p>{template.title} · {t('hybridScheduling.minutes', '{{minutes}} min', { minutes: template.minutes })}</p>
-        {template.sessionId ? <p>{t('hybridScheduling.alreadyLinked', 'Esta plantilla ya tiene una sesión vinculada. Usa la sesión existente; cambiar la fecha o revisión no crea otra.')}</p>
-          : template.reservation ? <p>{t('hybridScheduling.reserved', 'Ya hay una programación reservada. Consulta o reintenta la misma solicitud en Talleres híbridos; no crees otra.')}</p> : null}
-        {guide.enabled && guide.canSchedule && !template.sessionId && <Link className={styles.button} href={`${workspace}#template-${template.id}`}>
+        {template.reservation && <p>{t('hybridScheduling.reserved', 'Ya hay una programación reservada. Consulta o reintenta la misma solicitud en Talleres híbridos; no crees otra.')}</p>}
+        {guide.enabled && guide.canSchedule && <Link className={styles.button} href={`${workspace}#template-${template.id}`}>
           {template.reservation ? t('hybridScheduling.consultReservation', 'Consultar programación reservada') : t('hybridScheduling.chooseTemplate', 'Programar desde esta plantilla')}
         </Link>}
       </li>)}</ul>
@@ -41,7 +40,6 @@ export function CourseSchedulingGuidance({ orgSlug, guide }: {
       <h4>{t('hybridScheduling.linkedSessions', 'Sesiones ya vinculadas')}</h4>
       <ul className={styles.list}>{guide.sessions.map(session => <li key={session.id}>
         <p>{session.title} · {date(session.startsAt)} · {status[session.status]}</p>
-        {(session.status === 'ended' || session.status === 'cancelled') && <p>{t('hybridScheduling.terminalSession', 'La sesión finalizada o cancelada se conserva. Para otra reunión, se necesita otra plantilla aprobada.')}</p>}
         {session.canManage ? <Link className={styles.secondary} href={`/${encodeURIComponent(orgSlug)}/instructor/in-live/${session.id}`}>
           {t('hybridScheduling.openSession', 'Ver sesión vinculada')}
         </Link> : <p>{t('hybridScheduling.otherInstructor', 'La sesión está asignada a otro instructor. Un administrador debe revisar su asignación; no programes una reunión nueva para sustituirla.')}</p>}
