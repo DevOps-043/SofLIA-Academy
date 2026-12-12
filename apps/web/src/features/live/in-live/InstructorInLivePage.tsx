@@ -10,6 +10,7 @@ import { Pagination } from "../Pagination";
 import { useInstructorWorkspace } from "../useInstructorWorkspace";
 import { InLiveSurface } from "./InLiveSurface";
 import { InLiveToolbar } from "./InLiveToolbar";
+import { InLiveSectionNav, type InLiveTab } from "./InLiveSectionNav";
 import { LiveSessionCard } from "./LiveSessionCard";
 import { NewSessionDialog } from "./new-session/NewSessionDialog";
 import { useInLiveFilters } from "./useInLiveFilters";
@@ -31,6 +32,7 @@ export function InstructorInLivePage({ orgSlug }: { orgSlug: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [tab, setTab] = useState<InLiveTab>("sessions");
   const base = `/${orgSlug}/instructor`;
 
   // El panel del instructor y el retorno OAuth del calendario abren directamente el formulario.
@@ -64,7 +66,14 @@ export function InstructorInLivePage({ orgSlug }: { orgSlug: string }) {
   return (
     <InLiveSurface>
       <div className={styles.stack}>
-        <section className={styles.hero} aria-labelledby="in-live-title">
+        {data && (
+          <InLiveSectionNav
+            tab={tab} onTabChange={setTab} showInstructors={data.isAdmin}
+            broadcasting={data.sessions.some((session) => session.status === "live")}
+          />
+        )}
+
+        {tab === "sessions" && <section className={styles.hero} aria-labelledby="in-live-title">
           <div className={styles.heroAtmosphere} aria-hidden="true" />
           <div className={styles.heroRingLarge} aria-hidden="true" />
           <div className={styles.heroRingSmall} aria-hidden="true" />
@@ -82,7 +91,7 @@ export function InstructorInLivePage({ orgSlug }: { orgSlug: string }) {
               <Plus aria-hidden="true" /> {t("inLive.hero.newSession", "Nueva sesión")}
             </button>
           </div>
-        </section>
+        </section>}
 
         {loadError && (
           <div className={styles.banner} role="alert">
@@ -93,8 +102,15 @@ export function InstructorInLivePage({ orgSlug }: { orgSlug: string }) {
           </div>
         )}
 
+        {data && tab === "instructors" && data.isAdmin && (
+          <div id="in-live-panel-instructors" role="tabpanel">
+            <InstructorAccessForm key={orgSlug} orgSlug={orgSlug} />
+          </div>
+        )}
+
         {data && (
           <>
+            {tab === "sessions" && <div id="in-live-panel-sessions" role="tabpanel" className={styles.stack}>
             <dl className={styles.stats}>
               {stats.map(({ icon: Icon, label, value }, index) => (
                 <div key={label} className={styles.stat} style={{ animationDelay: `${index * 50}ms` }}>
@@ -162,8 +178,7 @@ export function InstructorInLivePage({ orgSlug }: { orgSlug: string }) {
                 label={t("inLive.collection.pages", "Páginas de sesiones")}
               />
             </div>
-
-            {data.isAdmin && <InstructorAccessForm key={orgSlug} orgSlug={orgSlug} />}
+            </div>}
 
             <NewSessionDialog
               open={dialogOpen} onOpenChange={changeDialog}

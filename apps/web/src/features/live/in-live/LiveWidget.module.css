@@ -16,8 +16,8 @@
   --content-input: color-mix(in srgb, var(--content-text) 5%, transparent);
 
   display: grid;
-  gap: 1rem;
-  margin: 1.5rem 0;
+  gap: clamp(1.3rem, 2.5vw, 2rem);
+  margin: clamp(1.5rem, 3vw, 2.5rem) 0;
   color: var(--content-text);
 }
 
@@ -56,12 +56,19 @@
 }
 
 .title {
-  margin: 0.35rem 0 0;
+  margin: 0.45rem 0 0;
   color: var(--content-text);
   font-family: var(--font-system-display);
-  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
-  font-weight: 400;
-  letter-spacing: -0.02em;
+  font-size: clamp(2.2rem, 4vw, 4rem);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.meta {
+  margin: 0.55rem 0 0;
+  color: var(--content-subtext);
+  font-size: 0.78rem;
 }
 
 .actions {
@@ -98,15 +105,13 @@
   height: 0.85rem;
 }
 
-.sessions {
+/* Misma cuadrícula que la sección de cursos del dashboard. */
+.grid {
   display: grid;
-  gap: 1rem;
-}
-
-.secondary {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  align-items: stretch;
+  gap: clamp(1rem, 1.7vw, 1.45rem);
 }
 
 .state {
@@ -140,8 +145,20 @@
   }
 }
 
-@media (max-width: 48rem) {
-  .secondary {
+@media (max-width: 80rem) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 64rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 40rem) {
+  .grid {
     grid-template-columns: 1fr;
   }
 }

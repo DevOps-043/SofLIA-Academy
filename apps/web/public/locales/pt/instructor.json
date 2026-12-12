@@ -205,7 +205,10 @@
       "details": "Ver detalhes",
       "startsIn": "Começa em {{time}}",
       "joinLive": "Entrar na transmissão",
-      "courseFallback": "Sessão do curso"
+      "courseFallback": "Sessão do curso",
+      "streaming": "Em transmissão",
+      "elapsed": "{{elapsed}} de {{total}} min",
+      "soon": "Em breve"
     },
     "widget": {
       "label": "Sessões ao vivo",
@@ -216,7 +219,10 @@
       "agenda": "Minha agenda e histórico",
       "unavailable": "O In Live ainda não está disponível.",
       "loading": "Carregando sessões…",
-      "empty": "Suas próximas sessões aparecerão aqui quando forem agendadas."
+      "empty": "Suas próximas sessões aparecerão aqui quando forem agendadas.",
+      "count": "{{count}} sessões próximas",
+      "count_one": "{{count}} sessão próxima",
+      "count_other": "{{count}} sessões próximas"
     },
     "agenda": {
       "back": "Meu aprendizado",
@@ -303,6 +309,34 @@
       "invited": "A sessão tem convites de agenda.",
       "invitationCancelled": "Convite de agenda cancelado.",
       "deliveryFailed": "Não foi possível concluir o envio."
+    },
+    "nav": {
+      "label": "Seções do In Live",
+      "eyebrow": "Central ao vivo",
+      "title": "In Live",
+      "description": "Sessões, histórico e acessos",
+      "sessions": "Sessões",
+      "instructors": "Instrutores"
+    },
+    "access": {
+      "title": "Acesso de instrutor",
+      "description": "Habilite o In Live para um membro ativo do SofLIA Academy nesta organização. Os cursos são atribuídos separadamente.",
+      "email": "E-mail do membro",
+      "placeholder": "nome@empresa.com",
+      "confirm": "Confirme o acesso de instrutor para {{email}}.",
+      "enable": "Habilitar instrutor",
+      "confirmAction": "Confirmar acesso de instrutor",
+      "enabling": "Habilitando…",
+      "back": "Voltar",
+      "enabled": "Acesso de instrutor habilitado para {{email}}.",
+      "failed": "Não foi possível habilitar o acesso de instrutor.",
+      "howTitle": "Como funciona",
+      "step1Title": "Habilite o acesso",
+      "step1": "A pessoa deve ser membro ativo da organização com o e-mail confirmado.",
+      "step2Title": "Atribua os cursos",
+      "step2": "Só poderá agendar sessões dos cursos de sua autoria.",
+      "step3Title": "Agende e transmita",
+      "step3": "No In Live, crie reuniões ou webinars que abrem no Soflia Hub."
     }
   }
 }

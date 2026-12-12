@@ -17,8 +17,8 @@ import { useSessionClock } from "./in-live/useSessionClock";
 import widget from "./in-live/LiveWidget.module.css";
 import inLive from "./in-live/InLive.module.css";
 
-/** Sesiones visibles en el dashboard: la próxima destacada y dos más. */
-const DASHBOARD_SESSION_LIMIT = 3;
+/** Sesiones visibles en el dashboard: una fila, como la cuadrícula de cursos. */
+const DASHBOARD_SESSION_LIMIT = 4;
 const DASHBOARD_REFRESH_MS = 60_000;
 const AGENDA_REFRESH_MS = 30_000;
 
@@ -33,18 +33,22 @@ export function LiveSessionsWidget({ orgSlug }: { orgSlug: string }) {
     // Las transmisiones activas primero; después, por fecha de inicio.
     .sort((a, b) => Number(b.status === "live") - Number(a.status === "live") || a.starts_at.localeCompare(b.starts_at))
     .slice(0, DASHBOARD_SESSION_LIMIT);
-  const [featured, ...others] = sessions;
-  const broadcasting = sessions.some((session) => session.status === "live");
+  const broadcasting = sessions.filter((session) => session.status === "live").length;
 
   return (
     <section className={widget.widget} aria-label={t("inLive.widget.label", "Sesiones en vivo")}>
       <div className={widget.header}>
         <div>
-          <p className={cn(widget.eyebrow, broadcasting && widget.eyebrowLive)}>
+          <p className={cn(widget.eyebrow, broadcasting > 0 && widget.eyebrowLive)}>
             <Radio aria-hidden="true" />
-            {broadcasting ? t("inLive.widget.liveNow", "Transmitiendo ahora") : t("inLive.widget.eyebrow", "In Live")}
+            {broadcasting > 0 ? t("inLive.widget.liveNow", "Transmitiendo ahora") : t("inLive.widget.eyebrow", "In Live")}
           </p>
           <h2 className={widget.title}>{t("inLive.widget.title", "Tus sesiones en Soflia Hub")}</h2>
+          {data && !error && (
+            <p className={widget.meta}>
+              {t("inLive.widget.count", { count: sessions.length, defaultValue: "{{count}} sesiones próximas" })}
+            </p>
+          )}
         </div>
         <div className={widget.actions}>
           {data?.canTeach && (
@@ -62,16 +66,11 @@ export function LiveSessionsWidget({ orgSlug }: { orgSlug: string }) {
         <p className={widget.state}><Radio aria-hidden="true" /> {t("inLive.widget.unavailable", "In Live aún no está disponible.")}</p>
       ) : !data ? (
         <p className={widget.state} role="status"><Radio aria-hidden="true" /> {t("inLive.widget.loading", "Cargando sesiones…")}</p>
-      ) : featured ? (
-        <div className={widget.sessions}>
-          <LiveSessionCard session={featured} orgSlug={orgSlug} now={now} variant="featured" />
-          {others.length > 0 && (
-            <div className={widget.secondary}>
-              {others.map((session, index) => (
-                <LiveSessionCard key={session.id} session={session} orgSlug={orgSlug} now={now} variant="list" index={index + 1} />
-              ))}
-            </div>
-          )}
+      ) : sessions.length ? (
+        <div className={widget.grid}>
+          {sessions.map((session, index) => (
+            <LiveSessionCard key={session.id} session={session} orgSlug={orgSlug} now={now} index={index} />
+          ))}
         </div>
       ) : (
         <p className={widget.state}>

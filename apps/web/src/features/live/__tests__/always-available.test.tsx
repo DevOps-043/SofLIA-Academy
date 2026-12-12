@@ -67,6 +67,7 @@ describe("Sesiones e instructores disponibles permanentemente", () => {
         <InstructorWorkspace orgSlug="demo" view="in-live" />
       </SWRConfig>,
     );
+    fireEvent.click(await screen.findByRole("tab", { name: "Instructores" }));
     const form = within(await screen.findByRole("form", { name: "Acceso de instructor" }));
     const email = "instructor-qa@example.test";
     fireEvent.change(form.getByRole("textbox", { name: "Correo del miembro" }), { target: { value: email } });
@@ -88,6 +89,7 @@ describe("Sesiones e instructores disponibles permanentemente", () => {
       </SWRConfig>,
     );
     await openNewSession();
+    expect(screen.queryByRole("tab", { name: "Instructores" })).not.toBeInTheDocument();
     expect(screen.queryByRole("form", { name: "Acceso de instructor" })).not.toBeInTheDocument();
   });
 

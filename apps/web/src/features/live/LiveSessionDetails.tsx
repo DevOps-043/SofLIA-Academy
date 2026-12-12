@@ -109,9 +109,11 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
         )}
       </div>
     </>}
-    {instructor && data?.isInstructor && !error && <SessionAudiencePanel key={endpoint} endpoint={endpoint} />}
-    {data?.isAdmin && <SessionAdministrationPanel endpoint={endpoint} onSaved={mutate} />}
-    {session&&<RecordingPanel orgSlug={orgSlug} sessionId={sessionId}/>}
+    <div className={details.extraPanels}>
+      {instructor && data?.isInstructor && !error && <SessionAudiencePanel key={endpoint} endpoint={endpoint} />}
+      {data?.isAdmin && <SessionAdministrationPanel endpoint={endpoint} onSaved={mutate} />}
+      {session && <RecordingPanel orgSlug={orgSlug} sessionId={sessionId} />}
+    </div>
   </InLiveSurface>;
   return instructor ? <div>{content}</div> : <LiveTheme><main className={styles.shell}>{content}</main></LiveTheme>;
 }

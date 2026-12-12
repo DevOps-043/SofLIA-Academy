@@ -205,7 +205,10 @@
       "details": "View details",
       "startsIn": "Starts in {{time}}",
       "joinLive": "Join the stream",
-      "courseFallback": "Course session"
+      "courseFallback": "Course session",
+      "streaming": "Streaming",
+      "elapsed": "{{elapsed}} of {{total}} min",
+      "soon": "Starting soon"
     },
     "widget": {
       "label": "Live sessions",
@@ -216,7 +219,10 @@
       "agenda": "My schedule and history",
       "unavailable": "In Live is not available yet.",
       "loading": "Loading sessions…",
-      "empty": "Your upcoming sessions will appear here once they are scheduled."
+      "empty": "Your upcoming sessions will appear here once they are scheduled.",
+      "count": "{{count}} upcoming sessions",
+      "count_one": "{{count}} upcoming session",
+      "count_other": "{{count}} upcoming sessions"
     },
     "agenda": {
       "back": "My learning",
@@ -303,6 +309,34 @@
       "invited": "The session has calendar invitations.",
       "invitationCancelled": "Calendar invitation cancelled.",
       "deliveryFailed": "The delivery could not be completed."
+    },
+    "nav": {
+      "label": "In Live sections",
+      "eyebrow": "Live center",
+      "title": "In Live",
+      "description": "Sessions, history and access",
+      "sessions": "Sessions",
+      "instructors": "Instructors"
+    },
+    "access": {
+      "title": "Instructor access",
+      "description": "Enable In Live for an active SofLIA Academy member of this organization. Courses are assigned separately.",
+      "email": "Member email",
+      "placeholder": "name@company.com",
+      "confirm": "Confirm instructor access for {{email}}.",
+      "enable": "Enable instructor",
+      "confirmAction": "Confirm instructor access",
+      "enabling": "Enabling…",
+      "back": "Back",
+      "enabled": "Instructor access enabled for {{email}}.",
+      "failed": "Instructor access could not be enabled.",
+      "howTitle": "How it works",
+      "step1Title": "Enable access",
+      "step1": "The person must be an active member of the organization with a confirmed email.",
+      "step2Title": "Assign their courses",
+      "step2": "They can only schedule sessions for courses they author.",
+      "step3Title": "Schedule and stream",
+      "step3": "From In Live they create meetings or webinars that open in Soflia Hub."
     }
   }
 }
