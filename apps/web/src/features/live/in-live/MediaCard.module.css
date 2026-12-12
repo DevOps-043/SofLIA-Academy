@@ -1,6 +1,6 @@
 /*
- * Tarjeta de sesión In Live. Replica la tarjeta de curso del dashboard del alumno
- * (BusinessUserDashboard.module.css: .courseCard) con los tokens --content-*.
+ * Tarjeta con imagen del panel del instructor (sesiones In Live y cursos). Replica la tarjeta
+ * de curso del dashboard del alumno (BusinessUserDashboard.module.css: .courseCard) con --content-*.
  * El rojo de transmisión es --color-error del design system.
  */
 

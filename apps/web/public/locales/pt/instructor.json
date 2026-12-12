@@ -338,5 +338,167 @@
       "step3Title": "Agende e transmita",
       "step3": "No In Live, crie reuniões ou webinars que abrem no Soflia Hub."
     }
+  },
+  "workspace": {
+    "loading": "Carregando seu espaço…",
+    "home": {
+      "eyebrow": "Espaço do instrutor",
+      "title": "Painel do instrutor",
+      "description": "Consulte sua atividade, agende sessões ao vivo e acesse as ferramentas dos seus cursos.",
+      "schedule": "Agendar sessão",
+      "activity": "Atividade de ensino",
+      "learningStats": "Aprendizagem",
+      "liveStats": "Sessões ao vivo",
+      "shortcuts": "Ferramentas",
+      "upcomingHint": "Suas transmissões no Soflia Hub",
+      "seeAll": "Ver tudo",
+      "quick": {
+        "inLive": "In Live",
+        "inLiveText": "Agende reuniões e webinars no Soflia Hub.",
+        "coursesText": "Edite módulos, aulas e atividades.",
+        "statisticsText": "Acompanhe o progresso dos seus alunos.",
+        "messagesText": "Envie avisos e feedback.",
+        "reviewsText": "Leia a opinião do seu grupo.",
+        "paths": "Trilhas de aprendizagem",
+        "pathsText": "Organize seus cursos em uma sequência."
+      }
+    },
+    "stats": {
+      "courses": "Cursos vinculados",
+      "learners": "Alunos dos cursos",
+      "completed": "Cursos concluídos",
+      "progress": "Progresso médio",
+      "upcoming": "Próximas sessões"
+    },
+    "views": {
+      "courses": {
+        "eyebrow": "Conteúdo dos seus cursos",
+        "title": "Meus cursos",
+        "description": "Edite as informações, os módulos, as aulas e as atividades dos cursos de sua autoria.",
+        "tool": "Conteúdo",
+        "cta": "Editar conteúdo"
+      },
+      "statistics": {
+        "eyebrow": "Desempenho do grupo",
+        "title": "Estatísticas",
+        "description": "Consulte o progresso, as atividades e a presença dos alunos em cada curso.",
+        "tool": "Estatísticas",
+        "cta": "Ver progresso"
+      },
+      "messages": {
+        "eyebrow": "Comunicação",
+        "title": "Mensagens",
+        "description": "Envie avisos, mensagens e feedback individual aos alunos dos seus cursos.",
+        "tool": "Mensagens",
+        "cta": "Escrever mensagem"
+      },
+      "reviews": {
+        "eyebrow": "Opinião dos seus alunos",
+        "title": "Avaliações",
+        "description": "Consulte as notas e os comentários publicados nos seus cursos.",
+        "tool": "Avaliações",
+        "cta": "Ver avaliações"
+      }
+    },
+    "courses": {
+      "searchLabel": "Buscar cursos",
+      "searchPlaceholder": "Buscar pelo nome do curso…",
+      "title": "Cursos vinculados",
+      "summary": "{{shown}} de {{total}} cursos",
+      "caption": "Curso de sua autoria",
+      "pages": "Páginas de cursos",
+      "empty": "Você ainda não tem cursos vinculados.",
+      "emptyBody": "Quando um administrador atribuir a autoria de um curso a você, ele aparecerá aqui.",
+      "noResults": "Sem resultados",
+      "noResultsBody": "Nenhum curso desta página corresponde à busca."
+    },
+    "detail": {
+      "back": "Voltar para {{section}}",
+      "loading": "Carregando curso…",
+      "courseInfo": "Informações do curso",
+      "courseInfoHint": "O título e a descrição aparecem para os alunos no catálogo.",
+      "modules": "Módulos e aulas",
+      "modulesCount": "{{count}} módulos",
+      "modulesCount_one": "{{count}} módulo",
+      "modulesCount_other": "{{count}} módulos",
+      "lessonsCount": "{{count}} aulas",
+      "lessonsCount_one": "{{count}} aula",
+      "lessonsCount_other": "{{count}} aulas",
+      "noModules": "Este curso ainda não tem módulos.",
+      "material": "Material",
+      "activity": "Atividade",
+      "titleLabel": "Título",
+      "description": "Descrição",
+      "summary": "Resumo",
+      "save": "Salvar alterações",
+      "saving": "Salvando…",
+      "saved": "Alterações salvas.",
+      "saveFailed": "Não foi possível salvar o conteúdo.",
+      "learners": "Progresso dos alunos",
+      "noLearners": "Ainda não há alunos atribuídos.",
+      "progress": "Progresso",
+      "learnerMetrics": "{{lessons}} aulas · {{activities}} atividades · {{minutes}} min · {{sessions}} sessões",
+      "completedOn": "Concluído em {{date}}",
+      "lastAccess": "Último acesso em {{date}}",
+      "learnerPages": "Páginas de alunos",
+      "statsLearners": "Alunos atribuídos",
+      "statsProgress": "Progresso médio (página)",
+      "statsCompleted": "Concluíram (página)",
+      "statsSessions": "Presenças em sessões (página)",
+      "statsReviews": "Avaliações publicadas",
+      "statsRating": "Nota média (página)",
+      "reviews": "Avaliações publicadas",
+      "noReviews": "Este curso ainda não tem avaliações publicadas.",
+      "rating": "{{rating}} de 5",
+      "reviewPages": "Páginas de avaliações"
+    },
+    "messages": {
+      "title": "Novo envio",
+      "hint": "Os alunos recebem como notificação dentro do SofLIA.",
+      "kind": "Tipo de envio",
+      "notification": "Notificação",
+      "message": "Mensagem",
+      "feedback": "Feedback individual",
+      "recipient": "Destinatário",
+      "everyone": "Todos os alunos ativos",
+      "pickLearnerShort": "Selecione um aluno",
+      "pickLearner": "Selecione um aluno para enviar feedback.",
+      "subject": "Assunto",
+      "body": "Mensagem",
+      "send": "Enviar no SofLIA",
+      "sending": "Enviando…",
+      "failed": "Não foi possível enviar a mensagem.",
+      "sent": "Enviado para {{count}} alunos.",
+      "sent_one": "Enviado para {{count}} aluno.",
+      "sent_other": "Enviado para {{count}} alunos."
+    },
+    "paths": {
+      "eyebrow": "Percursos de aprendizagem",
+      "title": "Trilhas de aprendizagem",
+      "description": "Organize seus cursos na ordem em que devem ser feitos.",
+      "mine": "Minhas trilhas",
+      "count": "{{count}} trilhas",
+      "count_one": "{{count}} trilha",
+      "count_other": "{{count}} trilhas",
+      "loading": "Carregando trilhas…",
+      "empty": "Você ainda não criou uma trilha.",
+      "emptyBody": "Agrupe seus cursos em uma ordem recomendada com o formulário desta página.",
+      "unavailable": "Curso indisponível",
+      "pages": "Páginas de trilhas",
+      "new": "Nova trilha",
+      "newHint": "Adicione os cursos na ordem em que devem ser feitos.",
+      "courseToAdd": "Curso a adicionar",
+      "pickCourse": "Selecione um curso",
+      "add": "Adicionar curso",
+      "remove": "Remover {{title}}",
+      "create": "Criar trilha",
+      "created": "Trilha de aprendizagem criada.",
+      "failed": "Não foi possível criar a trilha."
+    },
+    "hybrid": {
+      "eyebrow": "Sessões com modelo aprovado",
+      "title": "Workshops híbridos",
+      "description": "Revise as publicações aprovadas e agende suas sessões no Soflia Hub."
+    }
   }
 }

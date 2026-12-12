@@ -13,7 +13,7 @@ import {
   describeSessionTiming, formatRelativeSpan, isJoinablePhase, sessionProgressPercent, type SessionTimingState,
 } from "./session-timing";
 import { sessionDateParts } from "./session-format";
-import styles from "./LiveSessionCard.module.css";
+import styles from "./MediaCard.module.css";
 
 export type LiveSessionCardVariant = "grid" | "list";
 

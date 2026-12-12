@@ -9,7 +9,7 @@ export async function ownCourse(context: LiveContext, id: string) {
 
   const db = createAdminClient();
   const course = checked(await db.from("courses")
-    .select("id,title,description,slug,approval_status")
+    .select("id,title,description,slug,approval_status,thumbnail_url")
     .eq("id", courseId)
     .eq("instructor_id", context.userId)
     .maybeSingle());

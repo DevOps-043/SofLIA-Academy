@@ -338,5 +338,167 @@
       "step3Title": "Schedule and stream",
       "step3": "From In Live they create meetings or webinars that open in Soflia Hub."
     }
+  },
+  "workspace": {
+    "loading": "Loading your workspace…",
+    "home": {
+      "eyebrow": "Instructor workspace",
+      "title": "Instructor panel",
+      "description": "Review your activity, schedule live sessions and open the tools for your courses.",
+      "schedule": "Schedule session",
+      "activity": "Teaching activity",
+      "learningStats": "Learning",
+      "liveStats": "Live sessions",
+      "shortcuts": "Tools",
+      "upcomingHint": "Your streams in Soflia Hub",
+      "seeAll": "See all",
+      "quick": {
+        "inLive": "In Live",
+        "inLiveText": "Schedule meetings and webinars in Soflia Hub.",
+        "coursesText": "Edit modules, lessons and activities.",
+        "statisticsText": "Review your learners' progress.",
+        "messagesText": "Send announcements and feedback.",
+        "reviewsText": "Read what your group thinks.",
+        "paths": "Learning paths",
+        "pathsText": "Arrange your courses into a sequence."
+      }
+    },
+    "stats": {
+      "courses": "Linked courses",
+      "learners": "Course learners",
+      "completed": "Completed courses",
+      "progress": "Average progress",
+      "upcoming": "Upcoming sessions"
+    },
+    "views": {
+      "courses": {
+        "eyebrow": "Your course content",
+        "title": "My courses",
+        "description": "Edit the information, modules, lessons and activities of the courses you author.",
+        "tool": "Content",
+        "cta": "Edit content"
+      },
+      "statistics": {
+        "eyebrow": "Group performance",
+        "title": "Statistics",
+        "description": "Review learners' progress, activities and attendance for each course.",
+        "tool": "Statistics",
+        "cta": "View progress"
+      },
+      "messages": {
+        "eyebrow": "Communication",
+        "title": "Messages",
+        "description": "Send announcements, messages and individual feedback to your course learners.",
+        "tool": "Messages",
+        "cta": "Write message"
+      },
+      "reviews": {
+        "eyebrow": "Learner feedback",
+        "title": "Reviews",
+        "description": "Read the ratings and comments published on your courses.",
+        "tool": "Reviews",
+        "cta": "View reviews"
+      }
+    },
+    "courses": {
+      "searchLabel": "Search courses",
+      "searchPlaceholder": "Search by course name…",
+      "title": "Linked courses",
+      "summary": "{{shown}} of {{total}} courses",
+      "caption": "Course you author",
+      "pages": "Course pages",
+      "empty": "You don't have linked courses yet.",
+      "emptyBody": "When an administrator assigns you as a course author, it will appear here.",
+      "noResults": "No results",
+      "noResultsBody": "No course on this page matches your search."
+    },
+    "detail": {
+      "back": "Back to {{section}}",
+      "loading": "Loading course…",
+      "courseInfo": "Course information",
+      "courseInfoHint": "Learners see the title and description in the catalog.",
+      "modules": "Modules and lessons",
+      "modulesCount": "{{count}} modules",
+      "modulesCount_one": "{{count}} module",
+      "modulesCount_other": "{{count}} modules",
+      "lessonsCount": "{{count}} lessons",
+      "lessonsCount_one": "{{count}} lesson",
+      "lessonsCount_other": "{{count}} lessons",
+      "noModules": "This course has no modules yet.",
+      "material": "Material",
+      "activity": "Activity",
+      "titleLabel": "Title",
+      "description": "Description",
+      "summary": "Summary",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "saved": "Changes saved.",
+      "saveFailed": "The content could not be saved.",
+      "learners": "Learner progress",
+      "noLearners": "No learners assigned yet.",
+      "progress": "Progress",
+      "learnerMetrics": "{{lessons}} lessons · {{activities}} activities · {{minutes}} min · {{sessions}} sessions",
+      "completedOn": "Completed on {{date}}",
+      "lastAccess": "Last access on {{date}}",
+      "learnerPages": "Learner pages",
+      "statsLearners": "Assigned learners",
+      "statsProgress": "Average progress (page)",
+      "statsCompleted": "Completed (page)",
+      "statsSessions": "Session attendance (page)",
+      "statsReviews": "Published reviews",
+      "statsRating": "Average rating (page)",
+      "reviews": "Published reviews",
+      "noReviews": "This course has no published reviews yet.",
+      "rating": "{{rating}} of 5",
+      "reviewPages": "Review pages"
+    },
+    "messages": {
+      "title": "New message",
+      "hint": "Learners receive it as a notification inside SofLIA.",
+      "kind": "Delivery type",
+      "notification": "Notification",
+      "message": "Message",
+      "feedback": "Individual feedback",
+      "recipient": "Recipient",
+      "everyone": "All active learners",
+      "pickLearnerShort": "Select a learner",
+      "pickLearner": "Select a learner to send feedback.",
+      "subject": "Subject",
+      "body": "Message",
+      "send": "Send in SofLIA",
+      "sending": "Sending…",
+      "failed": "The message could not be sent.",
+      "sent": "Sent to {{count}} learners.",
+      "sent_one": "Sent to {{count}} learner.",
+      "sent_other": "Sent to {{count}} learners."
+    },
+    "paths": {
+      "eyebrow": "Learning journeys",
+      "title": "Learning paths",
+      "description": "Arrange your courses in the order they should be taken.",
+      "mine": "My paths",
+      "count": "{{count}} paths",
+      "count_one": "{{count}} path",
+      "count_other": "{{count}} paths",
+      "loading": "Loading paths…",
+      "empty": "You haven't created a path yet.",
+      "emptyBody": "Group your courses in a recommended order using the form on this page.",
+      "unavailable": "Course unavailable",
+      "pages": "Path pages",
+      "new": "New path",
+      "newHint": "Add the courses in the order they should be taken.",
+      "courseToAdd": "Course to add",
+      "pickCourse": "Select a course",
+      "add": "Add course",
+      "remove": "Remove {{title}}",
+      "create": "Create path",
+      "created": "Learning path created.",
+      "failed": "The path could not be created."
+    },
+    "hybrid": {
+      "eyebrow": "Sessions with an approved template",
+      "title": "Hybrid workshops",
+      "description": "Review approved publications and schedule their sessions in Soflia Hub."
+    }
   }
 }
