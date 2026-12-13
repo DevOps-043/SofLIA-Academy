@@ -28,7 +28,7 @@ it('Academy pasa de horario sin iniciar a En vivo y permite finalizar tras confi
   fireEvent.click(screen.getByRole('button',{name:'Finalizar sesión'}));
   expect(await screen.findByText('Reunión · Finalizada')).toBeInTheDocument();
   expect(await screen.findByRole('button',{name:'Volver a impartir'})).toBeInTheDocument();
-  expect(screen.getByRole('heading',{name:'Programar nueva edición'})).toBeInTheDocument();
+  expect(screen.getByRole('heading',{name:'Reprogramar en una nueva fecha'})).toBeInTheDocument();
   const write=api.mock.calls.find(([,options])=>options?.method==='PATCH');
   expect(JSON.parse(String(write?.[1]?.body))).toEqual({status:'ended'});
   expect(screen.queryByRole('button',{name:'Finalizar sesión'})).not.toBeInTheDocument();
