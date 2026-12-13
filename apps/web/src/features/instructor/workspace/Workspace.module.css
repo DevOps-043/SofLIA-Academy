@@ -732,43 +732,6 @@ textarea.input {
   height: 0.85rem;
 }
 
-/* Contenido heredado (Talleres híbridos): acabado de tarjeta sin tocar su lógica. */
-.legacy {
-  display: grid;
-  min-width: 0;
-  gap: 1rem;
-}
-
-.legacy section,
-.legacy form,
-.legacy article {
-  border-radius: 1.25rem;
-}
-
-.legacy select,
-.legacy input:not([type="checkbox"]):not([type="radio"]),
-.legacy textarea {
-  min-height: 2.7rem;
-  border: 1px solid var(--content-border);
-  border-radius: 0.85rem;
-  color: var(--content-text);
-  background: var(--content-input);
-}
-
-.legacy button {
-  min-height: 2.5rem;
-  border-radius: 0.85rem;
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-
-.legacy h2,
-.legacy h3 {
-  font-family: var(--font-system-display);
-  font-weight: 400;
-  letter-spacing: -0.015em;
-}
-
 @keyframes rise {
   from {
     opacity: 0;

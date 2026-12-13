@@ -110,6 +110,54 @@ describe('revisión y programación híbrida en Academy', () => {
   });
 });
 
+describe('presentación de la revisión', () => {
+  it('pide elegir una publicación y muestra su estado y revisión en la tarjeta', async () => {
+    renderReview('instructor');
+    const card = await screen.findByRole('button', { name: /Aprobado/ });
+    expect(card).toHaveTextContent(`Revisión ${fixture.source.revision}`);
+    expect(card).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('Elige una publicación para revisar su recorrido, contenido y sesiones.')).toBeInTheDocument();
+    fireEvent.click(card);
+    await screen.findByRole('heading', { name: fixture.course.title });
+    expect(card).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('resume el taller y distingue los tramos de Academy y Hub en el recorrido', async () => {
+    renderReview('instructor');
+    fireEvent.click(await screen.findByRole('button', { name: /Aprobado/ }));
+    const summary = await screen.findByRole('complementary', { name: 'Resumen del taller' });
+    const liveSessions = within(summary).getByText('Sesiones en vivo').parentElement!;
+    expect(liveSessions).toHaveTextContent(String(fixture.delivery.sessions.length));
+    expect(within(summary).getByText('Lecciones en Academy').parentElement).toHaveTextContent(String(fixture.lessons.length));
+    expect(within(summary).getByRole('link', { name: /Recorrido/ })).toHaveAttribute('href', '#hybrid-route');
+
+    const route = screen.getByRole('heading', { name: 'Recorrido' }).closest('section')!;
+    const steps = within(route).getAllByRole('listitem').filter(item => item.parentElement?.tagName === 'OL');
+    expect(steps).toHaveLength(fixture.delivery.route.length);
+    expect(within(route).getAllByText(/Autoestudio · Academy/)).not.toHaveLength(0);
+    expect(within(route).getAllByText(/En vivo · Soflia Hub/)).not.toHaveLength(0);
+  });
+
+  it('lista las actividades de cada lección con su tipo', async () => {
+    renderReview('instructor');
+    fireEvent.click(await screen.findByRole('button', { name: /Aprobado/ }));
+    const content = (await screen.findByRole('heading', { name: 'Contenido de Academy' })).closest('section')!;
+    const lesson = fixture.lessons.find(item => item.activities.length > 0)!;
+    const activities = within(content).getAllByRole('list', { name: 'Actividades' })[0];
+    // En el fixture el título de la actividad coincide con su tipo; se comprueban ambos.
+    expect(within(activities).getAllByText(lesson.activities[0].title)).not.toHaveLength(0);
+    expect(within(activities).getByRole('listitem')).toHaveTextContent(/Lectura|Ejercicio|Evaluación|Diálogo con SofLIA/);
+  });
+
+  it('expone los documentos de preparación con su audiencia', async () => {
+    renderReview('instructor');
+    fireEvent.click(await screen.findByRole('button', { name: /Aprobado/ }));
+    const documents = fixture.session_preparations[0].template.preparation.documents;
+    expect(await screen.findByText(`${documents.length} documentos`)).toBeInTheDocument();
+    expect(screen.getAllByText(documents[0].title)).toHaveLength(documents.filter(item => item.title === documents[0].title).length);
+  });
+});
+
 it('permite recuperar el título elegido para una reserva histórica sin cambiar su identidad ni instante', async () => {
   const publication = structuredClone(fixture);
   publication.delivery.sessions[0].title = 'A'.repeat(161);
