@@ -8,6 +8,7 @@ import {
   RERUN_MAX_DATES,
   rerunOptionsSchema,
   rerunResultSchema,
+  type RerunAudience,
   type RerunOptions,
   type RerunRequest,
   type RerunResult,
@@ -17,6 +18,15 @@ export interface RerunDate { key: string; value: string }
 export interface ScheduledEdition { startsAt: string; result: RerunResult }
 
 const newDate = (): RerunDate => ({ key: crypto.randomUUID(), value: "" });
+
+/**
+ * Acceso propuesto: el de la sesión si era personalizado; si no, el del curso, salvo que nadie
+ * lo tenga asignado (caso típico de Architect), en cuyo caso se propone toda la organización.
+ */
+export function defaultAudience(options: RerunOptions): RerunAudience {
+  if (options.audience && options.audience.mode !== "course") return "copy";
+  return options.totals?.course === 0 ? "organization" : "course";
+}
 
 /**
  * Programa nuevas ediciones de una sesión, una solicitud por fecha y en orden. Cada fecha
@@ -32,15 +42,16 @@ export function useSessionRerun(endpoint: string) {
   });
   const [title, setTitle] = useState<string>();
   const [dates, setDates] = useState<RerunDate[]>(() => [newDate()]);
-  const [copyAudience, setCopyAudience] = useState(true);
+  const [audienceChoice, setAudience] = useState<RerunAudience>();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
   const [scheduled, setScheduled] = useState<ScheduledEdition[]>([]);
   const requests = useRef(new Map<string, string>());
   const done = useRef(new Set<string>());
 
-  const source = options.data?.kind === "standard" ? options.data.source : undefined;
+  const source = options.data?.canRerun ? options.data.source : undefined;
   const effectiveTitle = title ?? source?.title ?? "";
+  const audience = audienceChoice ?? (options.data ? defaultAudience(options.data) : "copy");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,8 +67,8 @@ export function useSessionRerun(endpoint: string) {
     try {
       for (const instant of instants) {
         const body: Omit<RerunRequest, "request_id"> = {
-          starts_at: instant.toISOString(), copy_audience: copyAudience,
-          ...(effectiveTitle.trim() !== source.title ? { title: effectiveTitle.trim() } : {}),
+          starts_at: instant.toISOString(), audience,
+          ...(options.data?.titleEditable && effectiveTitle.trim() !== source.title ? { title: effectiveTitle.trim() } : {}),
         };
         const key = JSON.stringify({ ...body, calendar });
         if (!done.current.has(key)) {
@@ -78,12 +89,13 @@ export function useSessionRerun(endpoint: string) {
         ? `${t("sessionRerun.partial", { count: completed, defaultValue: `${completed} fechas ya quedaron programadas.` })} ${message}`
         : message);
     } finally {
+      if (completed) void options.mutate();
       setBusy(false);
     }
   }
 
   return {
-    options, source, busy, failure, scheduled, dates, copyAudience, setCopyAudience,
+    options, source, busy, failure, scheduled, dates, audience, setAudience,
     title: effectiveTitle, setTitle,
     canAddDate: dates.length < RERUN_MAX_DATES,
     addDate: () => setDates(previous => previous.length < RERUN_MAX_DATES ? [...previous, newDate()] : previous),

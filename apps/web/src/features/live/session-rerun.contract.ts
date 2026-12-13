@@ -5,47 +5,52 @@ import { LIVE_SESSION_TITLE_MAX_LENGTH } from "./schemas";
 export const RERUN_MAX_DATES = 10;
 
 /**
+ * Acceso de la nueva edición: el mismo de la sesión original, toda la organización o los usuarios
+ * con el curso asignado (el valor por defecto de cualquier sesión).
+ */
+export const RERUN_AUDIENCES = ["copy", "organization", "course"] as const;
+export type RerunAudience = (typeof RERUN_AUDIENCES)[number];
+
+/**
  * Una nueva edición por fecha. `request_id` lo genera el cliente y se conserva entre reintentos
- * para que la programación sea idempotente (live_scheduling_requests).
+ * para que la programación sea idempotente.
  */
 export const rerunRequestSchema = z.object({
   request_id: z.string().uuid(),
   starts_at: z.string().datetime({ offset: true })
     .refine(value => Date.parse(value) > Date.now(), "La fecha debe ser futura"),
   title: z.string().trim().min(1).max(LIVE_SESSION_TITLE_MAX_LENGTH).optional(),
-  copy_audience: z.boolean().default(true),
+  audience: z.enum(RERUN_AUDIENCES).default("copy"),
 }).strict();
 
-const audienceSummary = z.object({
-  mode: z.enum(["course", "organization", "selected"]),
-  users: z.number().int().min(0),
-  teams: z.number().int().min(0),
-});
+const count = z.number().int().min(0);
 
-export const rerunOptionsSchema = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("standard"),
-    /** Solo el autor del curso crea sesiones (misma regla que la programación normal). */
-    canRerun: z.boolean(),
-    source: z.object({
-      title: z.string(),
-      description: z.string(),
-      duration_minutes: z.number().int(),
-      session_type: z.enum(["meeting", "webinar"]),
-    }),
-    audience: audienceSummary.nullable(),
+export const rerunOptionsSchema = z.object({
+  /** Los talleres híbridos se reprograman desde su plantilla aprobada vigente. */
+  kind: z.enum(["standard", "hybrid"]),
+  canRerun: z.boolean(),
+  /** Por qué no se puede: sin permiso, o plantilla/curso híbrido no disponible. */
+  reason: z.enum(["forbidden", "template_unavailable"]).nullable(),
+  /** Quien programa no es el autor: la edición queda a cargo del autor del curso. */
+  delegated: z.boolean(),
+  instructorName: z.string(),
+  titleEditable: z.boolean(),
+  source: z.object({
+    title: z.string(),
+    duration_minutes: z.number().int(),
+    session_type: z.enum(["meeting", "webinar"]),
   }),
-  z.object({
-    kind: z.literal("hybrid"),
-    /** Talleres híbridos: la nueva edición sale de su plantilla aprobada. */
-    href: z.string(),
-  }),
-]);
+  audience: z.object({ mode: z.enum(["course", "organization", "selected"]), users: count, teams: count }).nullable(),
+  /** Personas que entrarían con cada opción; null si no se pudo calcular. */
+  totals: z.object({ course: count, organization: count }).nullable(),
+  /** Reprogramaciones ya creadas a partir de esta sesión. */
+  editions: z.array(z.object({ id: z.string().uuid(), starts_at: z.string(), status: z.string() })).max(50),
+});
 
 export const rerunResultSchema = z.object({
   session: z.object({ id: z.string().uuid(), starts_at: z.string() }).passthrough(),
-  audience: z.enum(["copied", "default", "failed"]),
-  dropped: z.number().int().min(0).default(0),
+  audience: z.enum(["copied", "organization", "course", "failed"]),
+  dropped: count.default(0),
   deliveryError: z.string().optional(),
 }).passthrough();
 

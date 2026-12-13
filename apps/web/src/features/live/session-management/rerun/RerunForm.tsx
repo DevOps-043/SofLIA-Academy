@@ -6,41 +6,46 @@ import { cn } from "@/shared/utils/cn";
 import { CalendarDeliveryPicker, type CalendarChoice } from "../../in-live/new-session/CalendarDeliveryPicker";
 import { LIVE_SESSION_TITLE_MAX_LENGTH } from "../../schemas";
 import { RERUN_MAX_DATES, type RerunOptions } from "../../session-rerun.contract";
+import { RerunAudienceChoice } from "./RerunAudienceChoice";
 import type { SessionRerunState } from "./useSessionRerun";
 import styles from "../SessionManagement.module.css";
-
-type StandardOptions = Extract<RerunOptions, { kind: "standard" }>;
 
 interface RerunFormProps {
   orgSlug: string;
   rerun: SessionRerunState;
-  options: StandardOptions;
+  options: RerunOptions;
   calendar: CalendarChoice | undefined;
   onCalendarChange: (choice: CalendarChoice | undefined) => void;
 }
 
-/** Datos que se conservan, título editable, fechas, acceso y aviso de calendario. */
+/** Datos que se conservan, fechas nuevas, participantes y avisos. */
 export function RerunForm({ orgSlug, rerun, options, calendar, onCalendarChange }: RerunFormProps) {
   const { t } = useTranslation("instructor");
-  const { source, audience } = options;
-  const customAudience = audience && audience.mode !== "course";
+  const { source } = options;
+  const hybrid = options.kind === "hybrid";
   const filled = rerun.dates.filter(date => date.value).length;
 
   return <form className={styles.block} onSubmit={event => void rerun.submit(event)}>
     <div className={styles.block}>
       <p className={styles.sectionLabel}>{t("sessionRerun.keeps", "Se conserva")}</p>
       <dl className={styles.facts}>
+        <div className={styles.fact}><dt>{t("sessionAdmin.sessionInstructor", "Instructor de la sesión")}</dt><dd>{options.instructorName}</dd></div>
         <div className={styles.fact}><dt>{t("sessionAdmin.duration", "Duración")}</dt><dd>{t("sessionAdmin.minutes", { count: source.duration_minutes, defaultValue: `${source.duration_minutes} min` })}</dd></div>
         <div className={styles.fact}><dt>{t("sessionRerun.format", "Formato")}</dt><dd>{source.session_type === "webinar" ? t("sessionRerun.webinar", "Webinar") : t("sessionRerun.meeting", "Reunión")}</dd></div>
-        <div className={styles.fact}><dt>{t("sessionRerun.course", "Curso y descripción")}</dt><dd>{t("sessionRerun.sameCourse", "Los de esta sesión")}</dd></div>
+        {hybrid && <div className={styles.fact}><dt>{t("sessionRerun.template", "Plantilla aprobada")}</dt><dd>{source.title}</dd></div>}
       </dl>
-      <p className={styles.hint}>{t("sessionRerun.freshRoom", "Cada edición abre un aula nueva en Soflia Hub; los mensajes, grabaciones y materiales de esta sesión no se copian.")}</p>
+      {options.delegated && <p className={cn(styles.message, styles.messageInfo)}>
+        {t("sessionRerun.delegated", { name: options.instructorName, defaultValue: `La programas en nombre de ${options.instructorName}, autor del curso: la nueva edición quedará a su cargo.` })}
+      </p>}
+      <p className={styles.hint}>{hybrid
+        ? t("sessionRerun.freshRoomHybrid", "Cada edición abre un aula nueva en Soflia Hub con la preparación aprobada de Architect.")
+        : t("sessionRerun.freshRoom", "Cada edición abre un aula nueva en Soflia Hub; los mensajes, grabaciones y materiales de esta sesión no se copian.")}</p>
     </div>
 
-    <label className={styles.field}>{t("sessionRerun.titleLabel", "Título de las nuevas ediciones")}
+    {options.titleEditable && <label className={styles.field}>{t("sessionRerun.titleLabel", "Título de las nuevas ediciones")}
       <input className={styles.input} required maxLength={LIVE_SESSION_TITLE_MAX_LENGTH} value={rerun.title}
         disabled={rerun.busy} onChange={event => rerun.setTitle(event.target.value)} />
-    </label>
+    </label>}
 
     <fieldset className={styles.block} disabled={rerun.busy}>
       <legend className={styles.sectionLabel}>{t("sessionRerun.datesLegend", { max: RERUN_MAX_DATES, defaultValue: `Fechas (hasta ${RERUN_MAX_DATES})` })}</legend>
@@ -56,16 +61,16 @@ export function RerunForm({ orgSlug, rerun, options, calendar, onCalendarChange 
       </div>}
     </fieldset>
 
-    {customAudience && <label className={styles.option}>
-      <input type="checkbox" checked={rerun.copyAudience} disabled={rerun.busy} onChange={event => rerun.setCopyAudience(event.target.checked)} />
-      <span>{t("sessionRerun.copyAudience", "Copiar los participantes de esta sesión")}</span>
-    </label>}
-    {customAudience && !rerun.copyAudience && <p className={styles.hint}>{t("sessionRerun.courseAudience", "Sin copiar, entrarán los usuarios con el curso asignado. Podrás cambiarlo en cada edición.")}</p>}
+    <RerunAudienceChoice options={options} value={rerun.audience} disabled={rerun.busy} onChange={rerun.setAudience} />
 
     <div className={styles.block}>
       <p className={styles.sectionLabel}>{t("sessionRerun.delivery", "Avisos")}</p>
-      <p className={styles.hint}>{t("inLive.form.deliveryHint", "Los alumnos siempre reciben la notificación en SofLIA. Conecta un calendario para enviarles además una invitación con recordatorio.")}</p>
-      <CalendarDeliveryPicker orgSlug={orgSlug} busy={rerun.busy} value={calendar} onChange={onCalendarChange} />
+      {options.delegated
+        ? <p className={styles.hint}>{t("sessionRerun.deliveryDelegated", "Los participantes recibirán la notificación en SofLIA. Las invitaciones de calendario solo las envía el instructor desde su propia cuenta.")}</p>
+        : <>
+          <p className={styles.hint}>{t("inLive.form.deliveryHint", "Los alumnos siempre reciben la notificación en SofLIA. Conecta un calendario para enviarles además una invitación con recordatorio.")}</p>
+          <CalendarDeliveryPicker orgSlug={orgSlug} busy={rerun.busy} value={calendar} onChange={onCalendarChange} />
+        </>}
     </div>
 
     {rerun.failure && <p role="alert" className={cn(styles.message, styles.messageError)}>{rerun.failure}</p>}
@@ -74,7 +79,7 @@ export function RerunForm({ orgSlug, rerun, options, calendar, onCalendarChange 
         <CalendarPlus aria-hidden="true" />
         {rerun.busy
           ? t("sessionRerun.submitting", "Programando…")
-          : t("sessionRerun.submit", { count: Math.max(filled, 1), defaultValue: filled > 1 ? `Programar ${filled} ediciones` : "Programar nueva edición" })}
+          : t("sessionRerun.submit", { count: Math.max(filled, 1), defaultValue: filled > 1 ? `Programar ${filled} fechas` : "Programar nueva fecha" })}
       </button>
     </div>
   </form>;

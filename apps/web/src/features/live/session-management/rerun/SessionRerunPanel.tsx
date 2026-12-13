@@ -2,16 +2,20 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarPlus, CheckCircle2 } from "lucide-react";
+import { ArrowUpRight, CalendarPlus, CheckCircle2, History } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/shared/utils/cn";
 import { liveDate } from "../../client";
 import type { CalendarChoice } from "../../in-live/new-session/CalendarDeliveryPicker";
+import type { RerunOptions } from "../../session-rerun.contract";
 import { RerunForm } from "./RerunForm";
 import { useSessionRerun, type ScheduledEdition } from "./useSessionRerun";
 import styles from "../SessionManagement.module.css";
 
-function ScheduledEditions({ editions, sessionHref }: { editions: ScheduledEdition[]; sessionHref: (id: string) => string }) {
+type Href = (id: string) => string;
+
+/** Resultado de las fechas programadas en esta visita, con avisos sobre acceso y entregas. */
+function ScheduledEditions({ editions, sessionHref }: { editions: ScheduledEdition[]; sessionHref: Href }) {
   const { t } = useTranslation("instructor");
   return <div className={styles.block} role="status">
     <p className={styles.sectionLabel}>{t("sessionRerun.scheduledTitle", "Ediciones programadas")}</p>
@@ -24,7 +28,7 @@ function ScheduledEditions({ editions, sessionHref }: { editions: ScheduledEditi
           {t("sessionRerun.dropped", { count: result.dropped, defaultValue: `${result.dropped} participantes ya no están disponibles y no se copiaron.` })}
         </span>}
         {result.audience === "failed" && <span className={styles.timelineMeta}>
-          {t("sessionRerun.audienceFailed", "No se copiaron los participantes. Configúralos en la nueva edición.")}
+          {t("sessionRerun.audienceFailed", "No se guardaron los participantes. Configúralos en la nueva edición.")}
         </span>}
         {result.deliveryError && <span className={styles.timelineMeta}>{result.deliveryError}</span>}
       </li>)}
@@ -32,21 +36,36 @@ function ScheduledEditions({ editions, sessionHref }: { editions: ScheduledEditi
   </div>;
 }
 
-/** Vuelve a dar esta sesión en otras fechas: mismo curso, contenido, duración y participantes. */
-export function SessionRerunPanel({ endpoint, orgSlug, sessionHref }: {
-  endpoint: string; orgSlug: string; sessionHref: (id: string) => string;
-}) {
+/** Reprogramaciones registradas a partir de esta sesión (de cualquier visita). */
+function PreviousEditions({ editions, sessionHref }: { editions: RerunOptions["editions"]; sessionHref: Href }) {
+  const { t } = useTranslation("instructor");
+  return <div className={styles.block}>
+    <p className={styles.sectionLabel}><History aria-hidden="true" width={11} height={11} /> {t("sessionRerun.history", "Ya se reprogramó")}</p>
+    <ul className={styles.chips}>
+      {editions.map(edition => <li key={edition.id}>
+        <Link className={styles.chip} href={sessionHref(edition.id)}>
+          <span>{liveDate(edition.starts_at)}</span> <ArrowUpRight aria-hidden="true" />
+        </Link>
+      </li>)}
+    </ul>
+  </div>;
+}
+
+/** Vuelve a dar esta sesión en otras fechas: el autor del curso o un administrador en su nombre. */
+export function SessionRerunPanel({ endpoint, orgSlug, sessionHref }: { endpoint: string; orgSlug: string; sessionHref: Href }) {
   const { t } = useTranslation("instructor");
   const rerun = useSessionRerun(endpoint);
   const [calendar, setCalendar] = useState<CalendarChoice | undefined>();
   const options = rerun.options.data;
+  const justScheduled = new Set(rerun.scheduled.map(item => item.result.session.id));
+  const history = options?.editions.filter(edition => !justScheduled.has(edition.id)) ?? [];
 
   return <section className={styles.panel} aria-labelledby="session-rerun-title">
     <header className={styles.header}>
       <span className={styles.icon} aria-hidden="true"><CalendarPlus /></span>
       <div className={styles.headerCopy}>
-        <h2 id="session-rerun-title" className={styles.title}>{t("sessionRerun.title", "Programar nueva edición")}</h2>
-        <p className={styles.subtitle}>{t("sessionRerun.subtitle", "Vuelve a dar esta sesión en otras fechas sin capturar de nuevo su configuración.")}</p>
+        <h2 id="session-rerun-title" className={styles.title}>{t("sessionRerun.title", "Reprogramar en una nueva fecha")}</h2>
+        <p className={styles.subtitle}>{t("sessionRerun.subtitle", "Vuelve a dar esta sesión en otras fechas. La sesión original se conserva como historial.")}</p>
       </div>
     </header>
 
@@ -56,17 +75,18 @@ export function SessionRerunPanel({ endpoint, orgSlug, sessionHref }: {
     </div>}
     {!options && !rerun.options.error && <p role="status" className={styles.hint}>{t("sessionRerun.loading", "Consultando la configuración de la sesión…")}</p>}
 
-    {options?.kind === "hybrid" && <div className={cn(styles.message, styles.messageInfo)}>
-      <p>{t("sessionRerun.hybrid", "Esta sesión pertenece a un taller híbrido. Las nuevas ediciones se programan desde su plantilla aprobada para conservar la preparación de Architect.")}</p>
-      <Link className={cn(styles.button, styles.buttonPrimary)} href={options.href}>
-        {t("sessionRerun.openTemplate", "Programar desde la plantilla")} <ArrowUpRight aria-hidden="true" />
+    {history.length > 0 && <PreviousEditions editions={history} sessionHref={sessionHref} />}
+
+    {options?.reason === "forbidden" && <p className={cn(styles.message, styles.messageInfo)}>
+      {t("sessionRerun.forbidden", "Solo el autor del curso o un administrador de la organización pueden reprogramar esta sesión.")}
+    </p>}
+    {options?.reason === "template_unavailable" && <div className={cn(styles.message, styles.messageWarning)}>
+      <p>{t("sessionRerun.templateUnavailable", "La plantilla de este taller ya no está en la revisión aprobada vigente o el curso no está activo. Revísalo en Talleres híbridos.")}</p>
+      <Link className={styles.button} href={`/${orgSlug}/instructor/hybrid`}>
+        {t("workspace.hybrid.title", "Talleres híbridos")} <ArrowUpRight aria-hidden="true" />
       </Link>
     </div>}
-    {options?.kind === "standard" && !options.canRerun && <p className={cn(styles.message, styles.messageInfo)}>
-      {t("sessionRerun.authorOnly", "Solo el autor del curso puede programar nuevas ediciones de esta sesión.")}
-    </p>}
-    {options?.kind === "standard" && options.canRerun &&
-      <RerunForm orgSlug={orgSlug} rerun={rerun} options={options} calendar={calendar} onCalendarChange={setCalendar} />}
+    {options?.canRerun && <RerunForm orgSlug={orgSlug} rerun={rerun} options={options} calendar={calendar} onCalendarChange={setCalendar} />}
 
     {rerun.scheduled.length > 0 && <ScheduledEditions editions={rerun.scheduled} sessionHref={sessionHref} />}
   </section>;

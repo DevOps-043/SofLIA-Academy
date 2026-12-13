@@ -132,30 +132,44 @@ autorizadas en la organización de la sesión. La revocación bloquea nuevas
 operaciones y el siguiente refresco de Hub, con tarjetas de calendario ya
 entregadas y credenciales del proveedor sujetas a su propio ciclo de vida.
 
-## Nuevas ediciones de una sesión
+## Reprogramar una sesión en una nueva fecha
 
-En **Ver detalles → Programar nueva edición** se vuelve a dar una sesión
-(programada, en vivo, finalizada o cancelada) en hasta 10 fechas nuevas. Cada
-fecha crea una sesión **nueva** con su propia aula de Video SDK; no mueve la
-original (eso es "Reprogramar", solo para sesiones programadas sin actividad).
+En **Ver detalles → Reprogramar en una nueva fecha** se vuelve a dar una sesión
+(programada, en vivo, finalizada o cancelada) en hasta 10 fechas. Cada fecha
+crea una sesión **nueva** con su propia aula; la original se conserva como
+historial y enlaza a sus reprogramaciones. "Reprogramar sesión" del panel de
+administración es distinto: mueve la misma sesión y solo si no ha empezado.
 
-- Se conservan curso, descripción, duración y formato. El título es editable.
-- Mensajes, grabaciones, asistencia y materiales del estudio no se copian: se
-  purgan tras la retención y sus rutas dependen del id de la sesión original.
-- El acceso personalizado se copia salvo que se desmarque. Se descartan usuarios
-  inactivos o bloqueados y equipos eliminados (la respuesta indica cuántos). La
-  copia ocurre antes de los avisos, cuyos destinatarios dependen del acceso.
-- Notificación en SofLIA e invitación de calendario opcional, como al programar.
-- Solo el autor del curso crea la edición, igual que en la programación normal
-  (`scheduleSession`). Administradores e instructores reasignados ven el panel
-  con esa explicación.
-- Talleres híbridos: el panel enlaza a "Programar una edición" de su plantilla
-  en la revisión aprobada vigente, que conserva la preparación de Architect.
+Reabrir la sesión original no es posible a propósito: ya registró inicio y fin
+en Zoom, asistencia y grabación, y mezclaría dos impartidas en un solo registro.
 
-`GET /api/{orgSlug}/live/{sessionId}/rerun` devuelve las opciones y
-`POST` programa una fecha con `{request_id, starts_at, title?, copy_audience?,
-calendar?}`. `request_id` lo genera el cliente y se conserva entre reintentos;
-la idempotencia la da `live_scheduling_requests`. No requiere migración.
+**Quién puede.** El autor del curso, o un administrador **en nombre del autor**.
+En ese caso la sesión queda a cargo del autor: se programa con su identidad
+(`liveActorContext`, que revalida que siga activo y habilitado) y las funciones
+de la base de datos conservan su regla "solicitante = autor = instructor". Quién
+la pidió queda en `live_session_reruns.requested_by`. Las invitaciones de
+calendario solo las envía el propio instructor; al administrador no se le
+ofrecen y el servidor las rechaza.
+
+**Qué se conserva.** Curso, descripción, duración y formato; el título es
+editable. En talleres híbridos se usa la plantilla de la revisión aprobada
+vigente (título y duración de la plantilla, preparación de Architect). Si la
+plantilla ya no está aprobada, el panel lo indica. Mensajes, grabaciones,
+asistencia y materiales del estudio no se copian.
+
+**Participantes.** Se eligen al programar: los mismos de la sesión (se
+descartan usuarios inactivos o bloqueados y equipos eliminados), toda la
+organización o los usuarios con el curso asignado. Se propone "toda la
+organización" cuando nadie tiene el curso asignado, para no repetir una sesión
+a la que nadie puede entrar. El acceso se fija antes de enviar la notificación,
+cuyos destinatarios dependen de él.
+
+`GET /api/{orgSlug}/live/{sessionId}/rerun` devuelve opciones, recuentos y
+reprogramaciones anteriores. `POST` programa una fecha con `{request_id,
+starts_at, title?, audience?, calendar?}`; `request_id` se conserva entre
+reintentos y la idempotencia la dan `live_scheduling_requests` y la reserva
+híbrida. Requiere la [migración de historial](../../supabase/migrations/20261213120000_live_session_reruns.sql);
+sin ella la sesión se crea igual y el historial se registra en el log como error.
 
 ## Confirmación de inicio y cierre de Video SDK (QA fase 2)
 

@@ -75,6 +75,9 @@ type LiveTables = {
     revision: number;
   }>;
   hybrid_publication_live_sessions: Table<{ session_id: string; template_id: string; publication_id: string }>;
+  live_session_reruns: Table<{
+    session_id: string; source_session_id: string; requested_by: string | null; instructor_id: string | null; created_at: string;
+  }>;
   live_scheduling_requests: Table<{
     id: string;
     organization_id: string;
@@ -88,6 +91,7 @@ type LiveTables = {
 type LiveFunctions = {
   live_participant_allowed: { Args: { p_org: string; p_session: string; p_user: string }; Returns: boolean };
   live_read_session_audience: { Args: { p_org: string; p_session: string; p_user: string; p_query: string; p_offset: number }; Returns: Json };
+  live_record_session_rerun: { Args: { p_org: string; p_actor: string; p_source: string; p_session: string }; Returns: undefined };
   live_session_audience_members: { Args: { p_org: string; p_session: string; p_user: string; p_query: string; p_offset: number }; Returns: Json };
   live_save_session_audience: {
     Args: { p_org: string; p_session: string; p_user: string; p_revision: number; p_mode: string; p_users: string[]; p_teams: string[] };
