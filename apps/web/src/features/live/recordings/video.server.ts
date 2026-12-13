@@ -20,7 +20,8 @@ function checkedCursor<T>(result: { data: T; error: { message: string; code: str
 
 export const videoRecordingSchema = z.object({
   session_id: z.string().min(1).max(256), session_name: z.string().min(1).max(200),
-  session_key: z.string().uuid(), start_time: z.string().datetime({ offset: true }),
+  // Zoom omite la clave personalizada en aulas creadas por REST; el nombre registrado es único.
+  session_key: z.union([z.string().uuid(), z.literal("")]).optional(), start_time: z.string().datetime({ offset: true }),
   // Los archivos auxiliares carecen de id y tamaño; solo se importan MP4 compuestos.
   recording_files: z.array(z.unknown()).max(1000),
 });
@@ -32,7 +33,10 @@ export function parseVideoRecording(value: unknown) {
 }
 export async function ingestVideoRecording(db: SupabaseClient<LiveDatabase>, value: unknown) {
   const meta = parseVideoRecording(value);
-  const credentials = checked(await db.from("live_video_credentials").select("session_id,session_name,account_id").eq("session_id", meta.session_key).maybeSingle());
+  const query = db.from("live_video_credentials").select("session_id,session_name,account_id");
+  const credentials = checked(await (meta.session_key
+    ? query.eq("session_id", meta.session_key)
+    : query.eq("account_id", process.env.ZOOM_VIDEO_ACCOUNT_ID ?? "").eq("session_name", meta.session_name)).maybeSingle());
   if (!credentials) return false;
   if (credentials.session_name !== meta.session_name || credentials.account_id !== process.env.ZOOM_VIDEO_ACCOUNT_ID)
     throw new LiveError(403, "La grabación Video SDK no corresponde al aula y cuenta autorizadas.");
@@ -54,13 +58,13 @@ export async function loadVideoRecording(db: SupabaseClient<LiveDatabase>, run: 
     `/videosdk/sessions/${videoSessionPath(run.provider_uuid, true)}/recordings?include_fields=download_access_token&ttl=14400`,
   );
   const meta = parseVideoRecording(result);
-  if (meta.session_id !== run.provider_uuid || meta.session_key !== run.session_id || meta.session_name !== credentials.session_name)
+  if (meta.session_id !== run.provider_uuid || (meta.session_key && meta.session_key !== run.session_id) || meta.session_name !== credentials.session_name)
     throw new LiveError(403, "La instancia Video SDK pertenece a otra aula.");
   await ingestVideoRecording(db, meta);
   const { download_access_token: downloadToken } = z.object({
     download_access_token: z.string().min(1).max(8192),
   }).parse(result);
-  return { uuid: meta.session_id, id: meta.session_key, host_id: run.host_id,
+  return { uuid: meta.session_id, id: run.session_id, host_id: run.host_id,
     start_time: meta.start_time, recording_files: meta.recording_files, downloadToken };
 }
 
@@ -83,7 +87,7 @@ export async function reconcileVideoRecordings(db: SupabaseClient<LiveDatabase>,
     "reclamo",
   )?.[0];
   if (!cursor?.lease_id) return 0;
-  let token = cursor.next_page_token || "", imported = 0;
+  let token = cursor.next_page_token || "", imported = 0, unmatched = 0, failed = 0;
   const save = async (next: string, complete: boolean) => {
     const row = checkedCursor(await store.from("live_recording_cursors").update({ next_page_token: next, window_complete: complete,
       lease_until: new Date(Date.now() + 300000).toISOString(), updated_at: new Date().toISOString() })
@@ -103,16 +107,27 @@ export async function reconcileVideoRecordings(db: SupabaseClient<LiveDatabase>,
       const result = z.object({ sessions: z.array(z.unknown()).max(300), next_page_token: z.string().max(4096).optional() }).parse(response);
       for (const item of result.sessions) {
         signal?.throwIfAborted();
-        // Ignorar otras aplicaciones de la cuenta sin aceptar metadatos parciales del aula.
-        const key = z.object({ session_key: z.string().optional() }).parse(item).session_key;
-        if (!key || !z.string().uuid().safeParse(key).success) continue;
+        // Ignorar otras aplicaciones de la cuenta: solo aulas de Soflia, con clave UUID o sin clave.
+        const { session_key: key, session_name: name } = z.object({ session_key: z.string().optional(), session_name: z.string().optional() }).parse(item);
+        if (key ? !z.string().uuid().safeParse(key).success : !name?.startsWith("soflia_")) continue;
         await save(token, false);
-        if (await ingestVideoRecording(db, item)) imported++;
+        try {
+          if (await ingestVideoRecording(db, item)) imported++;
+          else unmatched++;
+        } catch (error) {
+          // Una grabación inválida no bloquea el resto; la ventana de siete días la reintenta.
+          signal?.throwIfAborted();
+          failed++;
+          logger.warn("No se pudo vincular una grabación Video SDK.", {
+            error: error instanceof LiveError ? error.message : error instanceof z.ZodError ? "formato inesperado" : "operación rechazada",
+          });
+        }
       }
       token = result.next_page_token || "";
       await save(token, !token);
       if (!token) break;
     }
+    if (unmatched || failed) logger.warn("Grabaciones Video SDK sin vincular.", { sinAula: unmatched, fallidas: failed });
   } finally {
     checkedCursor(await store.from("live_recording_cursors").update({ lease_id: null, lease_until: null }).eq("host_id", host).eq("lease_id", cursor.lease_id), "liberación");
   }

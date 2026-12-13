@@ -123,7 +123,8 @@ export async function endVideoSession(context: LiveContext, session: LiveSession
     const result = z.object({ sessions: z.array(z.object({ id: z.string(), session_name: z.string(), session_key: z.string().optional() })).max(300),
       next_page_token: z.string().max(4096).optional() }).parse(await videoRequest(`/videosdk/sessions?type=live&page_size=100${token ? `&next_page_token=${encodeURIComponent(token)}` : ""}`));
     for (const item of result.sessions) {
-      if (item.session_name !== credentials.session_name || item.session_key !== session.id) continue;
+      // Zoom omite la clave en aulas creadas por REST; el nombre registrado identifica el aula.
+      if (item.session_name !== credentials.session_name || (item.session_key && item.session_key !== session.id)) continue;
       await videoRequest(`/videosdk/sessions/${videoSessionPath(item.id)}/status`, "PUT", { action: "end" });
     }
     token = result.next_page_token || "";

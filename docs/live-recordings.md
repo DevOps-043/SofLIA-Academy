@@ -156,6 +156,10 @@ El workflow [.github/workflows/live-recording-importer.yml](../.github/workflows
 ejecuta `recordings:worker -- --drain` desde `main` cada dos horas, en el minuto
 17 UTC. También admite **Run workflow** desde Actions para importar de inmediato.
 Los horarios de GitHub pueden retrasarse; no hay promesa de importación instantánea.
+En diciembre de 2026 las ejecuciones programadas se espaciaron entre 8 y 20 horas.
+Tras una clase, usar **Run workflow** si el vídeo se necesita antes.
+Una grabación que no se puede vincular no detiene las demás: el lote registra
+`Grabaciones Video SDK sin vincular` y la ventana de siete días la reintenta.
 El lote reconcilia primero, procesa hasta diez trabajos y termina al vaciarse la
 cola. La ejecución se cancela a las cuatro horas; Actions tiene diez minutos
 adicionales para el cierre y la recuperación. La base de datos conserva leases,

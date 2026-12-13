@@ -7,6 +7,7 @@ import { handleLive, json, LiveError } from '@/features/live/server';
 import { readZoomWebhookBody } from '@/features/live/recordings/events.server';
 import { verifyZoomWebhook, zoomChallenge } from '@/features/live/zoom-webhook';
 import { applyVideoLifecycle } from '@/features/live/video-lifecycle.server';
+import { ingestVideoRecording } from '@/features/live/recordings/video.server';
 
 /** El SDK local no declara live: solo una notificación auténtica de la cuenta Video SDK. */
 export async function POST(request: NextRequest) {
@@ -23,8 +24,14 @@ export async function POST(request: NextRequest) {
     }
     const account=z.object({account_id:z.string().min(1).max(200)}).parse(event.payload);
     if(account.account_id!==process.env.ZOOM_VIDEO_ACCOUNT_ID)throw new LiveError(403,'Cuenta Video SDK no autorizada.');
+    const db=createAdminClient() as unknown as SupabaseClient<LiveDatabase>;
+    // Registra la grabación al terminar Zoom de procesarla; la descarga sigue en el importador.
+    if(event.event==='session.recording_completed'){
+      await ingestVideoRecording(db,z.object({object:z.unknown()}).parse(event.payload).object);
+      return json({received:true});
+    }
     if(!['session.started','session.ended'].includes(event.event))return json({received:true});
-    await applyVideoLifecycle(createAdminClient() as unknown as SupabaseClient<LiveDatabase>,JSON.parse(raw));
+    await applyVideoLifecycle(db,JSON.parse(raw));
     return json({received:true});
   });
 }
