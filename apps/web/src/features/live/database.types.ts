@@ -67,6 +67,14 @@ type LiveTables = {
     answer: string;
     created_at: string;
   }>;
+  live_session_audiences: Table<{
+    session_id: string;
+    mode: "course" | "organization" | "selected";
+    user_ids: string[];
+    team_ids: string[];
+    revision: number;
+  }>;
+  hybrid_publication_live_sessions: Table<{ session_id: string; template_id: string; publication_id: string }>;
   live_scheduling_requests: Table<{
     id: string;
     organization_id: string;

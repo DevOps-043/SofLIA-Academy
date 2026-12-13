@@ -275,6 +275,16 @@
   line-height: 1.5;
 }
 
+div.message {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+}
+
+.message p {
+  margin: 0;
+}
+
 .messageError {
   border-color: color-mix(in srgb, var(--content-danger) 28%, var(--content-border));
   color: var(--content-danger);

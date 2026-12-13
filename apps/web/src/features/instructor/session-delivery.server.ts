@@ -128,6 +128,45 @@ export async function sessionNotification(context: LiveContext, session: LiveSes
   });
 }
 
+/** Solo los LiveError llevan mensajes seguros para el instructor; el resto se resume. */
+function describeDeliveryFailure(reason: unknown): { message: string; code?: string; errorType?: string } {
+  if (reason instanceof LiveError) return { message: reason.message, code: reason.code };
+  return {
+    message: "Inténtalo de nuevo desde el detalle de la sesión.",
+    code: "unexpected",
+    errorType: reason instanceof Error ? reason.name : "unknown",
+  };
+}
+
+/**
+ * Avisa de una sesión recién programada: notificación en SofLIA y, si se eligió, invitación de
+ * calendario. Los fallos no deshacen la sesión; se devuelven para mostrarlos al instructor.
+ */
+export async function deliverScheduledSession(
+  context: LiveContext, session: LiveSession, orgSlug: string, calendar?: CalendarProvider,
+): Promise<{ deliveryError?: string; deliveryCode?: string }> {
+  if (session.status !== "scheduled") return {};
+  const path = `/${orgSlug}/live/${session.id}`;
+  const deliveries = [sessionNotification(context, session, path)];
+  if (calendar) deliveries.push(inviteToSession(context, session, calendar, path));
+  const [notification, invitation] = await Promise.allSettled(deliveries);
+  const invitationFailure = invitation?.status === "rejected" ? describeDeliveryFailure(invitation.reason) : null;
+  if (notification?.status === "rejected") {
+    logger.warn("No se enviaron las notificaciones de la sesión", { sessionId: session.id, ...describeDeliveryFailure(notification.reason) });
+  }
+  if (invitationFailure) {
+    logger.warn("No se enviaron las invitaciones de calendario de la sesión", { sessionId: session.id, provider: calendar, ...invitationFailure });
+  }
+  const issues = [
+    notification?.status === "rejected" ? "No se enviaron las notificaciones de SofLIA." : "",
+    invitationFailure ? `No se enviaron las invitaciones del calendario: ${invitationFailure.message}` : "",
+  ].filter(Boolean);
+  return {
+    ...(issues.length ? { deliveryError: issues.join(" ") } : {}),
+    ...(invitationFailure?.code ? { deliveryCode: invitationFailure.code } : {}),
+  };
+}
+
 export async function cancelSessionInvitations(context: LiveContext, session: LiveSession) {
   if (session.instructor_id !== context.userId) return;
   const event = checked(await context.db.from("instructor_calendar_events")

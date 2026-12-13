@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
-import { SessionAdministrationPanel, SessionAudiencePanel } from "./session-management";
+import { SessionAdministrationPanel, SessionAudiencePanel, SessionRerunPanel } from "./session-management";
 import { useState } from "react";
 import useSWR,{mutate as revalidate} from "swr";
 import { ArrowLeft, CircleStop, Settings2, UserRound, XCircle } from "lucide-react";
@@ -51,6 +51,10 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
   // El administrador gestiona el acceso de cualquier sesión, incluidas las programadas desde Architect.
   const canManageAudience = !error && (!!data?.isAdmin || (instructor && !!data?.isInstructor));
   const administrator = !error && !!data?.isAdmin;
+  // Nueva edición: el servidor decide si el visitante es el autor del curso o si es un taller híbrido.
+  const canSeeRerun = !error && !!session && (instructor || administrator);
+  const sessionHref = (id: string) => `/${orgSlug}/${instructor ? "instructor/in-live" : "live"}/${id}`;
+  const rerunPanel = canSeeRerun && <SessionRerunPanel key={`${endpoint}:rerun`} endpoint={endpoint} orgSlug={orgSlug} sessionHref={sessionHref} />;
   const content = <InLiveSurface className={inLive.stack}>
     <Link href={`/${orgSlug}/${instructor ? "instructor/in-live" : "live"}`} className={details.back}>
       <ArrowLeft aria-hidden="true" /> {instructor ? t("inLive.details.backInstructor", "Volver a In Live") : t("inLive.details.backAgenda", "Mi agenda")}
@@ -114,9 +118,11 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
         )}
       </div>
     </>}
-    {(administrator || canManageAudience) && <div className={details.management}>
+    {(administrator || canManageAudience || canSeeRerun) && <div className={details.management}>
+      {closed && rerunPanel}
       {administrator && <SessionAdministrationPanel endpoint={endpoint} onSaved={mutate} />}
       {canManageAudience && <SessionAudiencePanel key={endpoint} endpoint={endpoint} />}
+      {!closed && rerunPanel}
     </div>}
     <div className={details.extraPanels}>
       {session && <RecordingPanel orgSlug={orgSlug} sessionId={sessionId} />}

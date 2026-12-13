@@ -132,6 +132,31 @@ autorizadas en la organización de la sesión. La revocación bloquea nuevas
 operaciones y el siguiente refresco de Hub, con tarjetas de calendario ya
 entregadas y credenciales del proveedor sujetas a su propio ciclo de vida.
 
+## Nuevas ediciones de una sesión
+
+En **Ver detalles → Programar nueva edición** se vuelve a dar una sesión
+(programada, en vivo, finalizada o cancelada) en hasta 10 fechas nuevas. Cada
+fecha crea una sesión **nueva** con su propia aula de Video SDK; no mueve la
+original (eso es "Reprogramar", solo para sesiones programadas sin actividad).
+
+- Se conservan curso, descripción, duración y formato. El título es editable.
+- Mensajes, grabaciones, asistencia y materiales del estudio no se copian: se
+  purgan tras la retención y sus rutas dependen del id de la sesión original.
+- El acceso personalizado se copia salvo que se desmarque. Se descartan usuarios
+  inactivos o bloqueados y equipos eliminados (la respuesta indica cuántos). La
+  copia ocurre antes de los avisos, cuyos destinatarios dependen del acceso.
+- Notificación en SofLIA e invitación de calendario opcional, como al programar.
+- Solo el autor del curso crea la edición, igual que en la programación normal
+  (`scheduleSession`). Administradores e instructores reasignados ven el panel
+  con esa explicación.
+- Talleres híbridos: el panel enlaza a "Programar una edición" de su plantilla
+  en la revisión aprobada vigente, que conserva la preparación de Architect.
+
+`GET /api/{orgSlug}/live/{sessionId}/rerun` devuelve las opciones y
+`POST` programa una fecha con `{request_id, starts_at, title?, copy_audience?,
+calendar?}`. `request_id` lo genera el cliente y se conserva entre reintentos;
+la idempotencia la da `live_scheduling_requests`. No requiere migración.
+
 ## Confirmación de inicio y cierre de Video SDK (QA fase 2)
 
 Academy recibe `POST /api/internal/jobs/zoom-video`. El endpoint verifica el HMAC
