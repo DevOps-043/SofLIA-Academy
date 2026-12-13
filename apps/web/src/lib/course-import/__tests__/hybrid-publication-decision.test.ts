@@ -33,6 +33,7 @@ const migrations = [
   '20261210140000_hybrid_scheduling_guidance.sql',
   '20261211120000_hybrid_preparation_receipt.sql',
   '20261212011025_reuse_hybrid_workshop.sql',
+  '20261213011855_hybrid_preparation_after_insert.sql',
 ];
 
 beforeAll(async () => {
@@ -111,6 +112,7 @@ beforeAll(async () => {
   await db.exec(readFileSync('../../supabase/migrations/20261210140000_hybrid_scheduling_guidance.sql', 'utf8'));
   await db.exec(readFileSync('../../supabase/migrations/20261211120000_hybrid_preparation_receipt.sql', 'utf8'));
   await db.exec(readFileSync('../../supabase/migrations/20261212011025_reuse_hybrid_workshop.sql', 'utf8'));
+  await db.exec(readFileSync('../../supabase/migrations/20261213011855_hybrid_preparation_after_insert.sql', 'utf8'));
   await db.query("insert into organizations values ($1, $2, true), ($3, 'otro-tenant', true)", [
     academy, fixture.source.organization_slug, otherAcademy,
   ]);
@@ -195,16 +197,20 @@ it('carga automáticamente la plantilla y lee el mismo acuse privado sin reimpor
   expect(JSON.stringify(publicResponse)).not.toContain('speaker_notes');
   expect(await readPreparationDelivery(context,session,false)).toBeUndefined();
   await expect(readPreparationDelivery(context,{...session,organization_id:otherAcademy},true)).rejects.toMatchObject({status:403});
-  await db.query("update live_studio_state set state=jsonb_set(state,'{engine_revision}','\"engine:correccion:manual:2\"') where session_id=$1",[templateRequest]);
   const before = (await db.query('select * from hybrid_publication_live_sessions')).rows;
+  // live_studio_commit escribe con UPSERT incluso si la plantilla ya creó la revisión 1.
+  const edited = {...stored,revision:2,engine_revision:'engine:correccion:manual:2'};
+  await db.query(`insert into live_studio_state(session_id, revision, state) values ($1, 2, $2)
+    on conflict (session_id) do update set revision=excluded.revision, state=excluded.state`,
+    [templateRequest, edited]);
   expect((await reserveTemplate()).rows[0].claim).toEqual({kind:'linked',sessionId:templateRequest});
   expect((await db.query('select * from hybrid_publication_live_sessions')).rows).toEqual(before);
-  const edited = {...stored,engine_revision:'engine:correccion:manual:2'};
   expect(await readPreparationDelivery(context,session,true,edited)).toMatchObject({status:'modified',prepared_at:delivery?.prepared_at});
   expect((await db.query<{state:typeof edited}>('select state from live_studio_state')).rows[0].state).toEqual(edited);
   // Representa un vínculo histórico: reejecutar DDL no fabrica fecha ni reimporta.
   await db.exec('update hybrid_publication_live_sessions set prepared_at=null,source_revision=null,preparation_revision=null');
   await db.exec(readFileSync('../../supabase/migrations/20261211120000_hybrid_preparation_receipt.sql','utf8'));
+  await db.exec(readFileSync('../../supabase/migrations/20261213011855_hybrid_preparation_after_insert.sql', 'utf8'));
   expect((await db.query('select prepared_at,source_revision,preparation_revision from hybrid_publication_live_sessions')).rows)
     .toEqual([{prepared_at:null,source_revision:null,preparation_revision:null}]);
   expect((await db.query<{state:typeof edited}>('select state from live_studio_state')).rows[0].state).toEqual(edited);
