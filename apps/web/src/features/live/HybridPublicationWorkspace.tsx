@@ -8,6 +8,10 @@ import type { HybridPublicationPackage } from '@/lib/course-import/contracts/hyb
 import { liveDate, liveFetch } from './client';
 import { LIVE_SESSION_TITLE_MAX_LENGTH } from './schemas';
 import styles from './Live.module.css';
+import inLive from './in-live/InLive.module.css';
+import workspace from '@/features/instructor/workspace/Workspace.module.css';
+import { PanelHero } from '@/features/instructor/workspace/PanelHero';
+import { Radio } from 'lucide-react';
 import { courseSchedulingGuideSchema, SCHEDULING_SLOT_TAKEN, type CourseSchedulingGuide, type SchedulingReservation } from './scheduling-guide.contract';
 import { useTranslation } from 'react-i18next';
 
@@ -148,8 +152,13 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
     } finally { setSubmitting(false); }
   }
 
-  return <section aria-label="Talleres híbridos">
-    <h1 className={styles.title}>Talleres híbridos</h1>
+  return <section aria-label="Talleres híbridos" className={`${inLive.stack} ${workspace.legacy}`}>
+    <PanelHero
+      icon={Radio} titleId="hybrid-workshops-title"
+      eyebrow={t('workspace.hybrid.eyebrow', 'Sesiones con plantilla aprobada')}
+      title={t('workspace.hybrid.title', 'Talleres híbridos')}
+      description={t('workspace.hybrid.description', 'Revisa las publicaciones aprobadas y programa sus sesiones en Soflia Hub.')}
+    />
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {list.error && <div role="alert" className={styles.error}>
       <p>{list.error.message}</p>

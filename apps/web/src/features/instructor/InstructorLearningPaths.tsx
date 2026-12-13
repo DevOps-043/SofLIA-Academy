@@ -1,13 +1,19 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import useSWR from "swr";
+import { AlertCircle, BookOpen, CheckCircle2, Plus, Route, X } from "lucide-react";
+import { cn } from "@/shared/utils/cn";
+import { PremiumSelect } from "@/shared/components/premium-form-controls";
 import { Pagination } from "@/features/live/Pagination";
 import { useInstructorWorkspace } from "@/features/live/useInstructorWorkspace";
 import { liveFetch } from "@/features/live/client";
+import { useInLiveControlPalette } from "@/features/live/in-live/InLiveSurface";
 import type { LiveCourse } from "@/features/live/types";
-import live from "@/features/live/Live.module.css";
-import styles from "@/features/live/InstructorPanel.module.css";
+import inLive from "@/features/live/in-live/InLive.module.css";
+import { PanelHero } from "./workspace/PanelHero";
+import styles from "./workspace/Workspace.module.css";
 
 interface LearningPath {
   id: string;
@@ -16,7 +22,14 @@ interface LearningPath {
   learning_path_items: { position: number; courses: { title: string } | null }[];
 }
 
+/** Límites del servidor: 20 rutas por página, 50 cursos por página y por ruta. */
+const PATH_PAGE_SIZE = 20;
+const COURSE_PAGE_SIZE = 50;
+const MAX_COURSES_PER_PATH = 50;
+
 export function InstructorLearningPaths({ orgSlug }: { orgSlug: string }) {
+  const { t } = useTranslation("instructor");
+  const palette = useInLiveControlPalette();
   const endpoint = `/api/${orgSlug}/instructor/learning-paths`;
   const [page, setPage] = useState(0);
   const { data, error, mutate } = useSWR<{ paths: LearningPath[]; total: number }>(
@@ -48,78 +61,133 @@ export function InstructorLearningPaths({ orgSlug }: { orgSlug: string }) {
       form.reset();
       setSelected([]);
       setPage(0);
-      setNotice("Ruta de aprendizaje creada.");
+      setNotice(t("workspace.paths.created", "Ruta de aprendizaje creada."));
       void mutate();
     } catch (failure) {
-      setFormError(failure instanceof Error ? failure.message : "No se pudo crear la ruta.");
+      setFormError(failure instanceof Error ? failure.message : t("workspace.paths.failed", "No se pudo crear la ruta."));
     } finally {
       setBusy(false);
     }
   }
 
   const available = catalog.data?.courses.filter((course) => !selected.some((item) => item.id === course.id)) ?? [];
+
+  function addCourse() {
+    const course = available.find((item) => item.id === courseId);
+    if (course) setSelected((current) => [...current, course]);
+    setCourseId("");
+  }
+
+
   return (
-    <>
-      <header className={styles.hero}>
-        <div className={styles.heroCopy}><h1>Rutas de aprendizaje</h1><p>Organiza tus cursos en el orden en que se deben tomar.</p></div>
-      </header>
-      <div className={styles.workspace}>
-        <section className={styles.sections} aria-label="Mis rutas">
-          {error && <p role="alert" className={live.error}>{error.message}</p>}
-          {!data && !error && <p role="status" className={live.panel}>Cargando rutas…</p>}
-          {data?.paths.length === 0 && <p className={live.panel}>Todavía no has creado una ruta.</p>}
+    <div className={inLive.stack}>
+      <PanelHero
+        icon={Route} titleId="instructor-paths-title"
+        eyebrow={t("workspace.paths.eyebrow", "Recorridos de aprendizaje")}
+        title={t("workspace.paths.title", "Rutas de aprendizaje")}
+        description={t("workspace.paths.description", "Organiza tus cursos en el orden en que se deben tomar.")}
+      />
+
+      <div className={styles.split}>
+        <section className={styles.section} aria-label={t("workspace.paths.mine", "Mis rutas")}>
+          <header className={styles.sectionHeader}>
+            <div>
+              <h2 className={styles.sectionTitle}>{t("workspace.paths.mine", "Mis rutas")}</h2>
+              {data && <p className={styles.sectionSummary}>{t("workspace.paths.count", { count: data.total, defaultValue: "{{count}} rutas" })}</p>}
+            </div>
+          </header>
+          {error && <p role="alert" className={cn(styles.message, styles.messageError)}><AlertCircle aria-hidden="true" /> {error.message}</p>}
+          {!data && !error && <div className={`${inLive.skeleton} ${inLive.skeletonCard}`} role="status" aria-label={t("workspace.paths.loading", "Cargando rutas…")} />}
+          {data?.paths.length === 0 && (
+            <div className={inLive.emptyState}>
+              <div className={inLive.emptyContent}>
+                <span className={inLive.emptyIcon} aria-hidden="true"><Route /></span>
+                <h3>{t("workspace.paths.empty", "Todavía no has creado una ruta.")}</h3>
+                <p>{t("workspace.paths.emptyBody", "Agrupa tus cursos en un orden recomendado con el formulario de esta página.")}</p>
+              </div>
+            </div>
+          )}
           {data?.paths.map((path) => (
-            <article key={path.id} className={live.panel}>
-              <h2 className={live.sectionTitle}>{path.title}</h2>
-              {path.description && <p className={live.muted}>{path.description}</p>}
-              <ol className={styles.orderedCourses}>
+            <article key={path.id} className={styles.card}>
+              <div className={styles.cardHeader}>
+                <span className={styles.cardIcon} aria-hidden="true"><Route /></span>
+                <div>
+                  <h3 className={styles.cardTitle}>{path.title}</h3>
+                  {path.description && <p className={styles.cardText}>{path.description}</p>}
+                </div>
+              </div>
+              <ol className={styles.steps}>
                 {[...path.learning_path_items].sort((a, b) => a.position - b.position).map((item) => (
-                  <li key={item.position}>{item.courses?.title ?? "Curso sin disponibilidad"}</li>
+                  <li key={item.position}><span>{item.courses?.title ?? t("workspace.paths.unavailable", "Curso sin disponibilidad")}</span></li>
                 ))}
               </ol>
             </article>
           ))}
-          {data && <Pagination page={page} total={data.total} pageSize={20} onChange={setPage} label="Páginas de rutas" />}
+          {data && (
+            <Pagination page={page} total={data.total} pageSize={PATH_PAGE_SIZE} onChange={setPage} label={t("workspace.paths.pages", "Páginas de rutas")} />
+          )}
         </section>
-        <form className={`${live.panel} ${live.form}`} onSubmit={submit}>
-          <h2 className={live.sectionTitle}>Nueva ruta</h2>
-          {catalog.loadError && <p role="alert" className={live.error}>{catalog.loadError.message}</p>}
-          <label>Título<input name="title" className={live.input} maxLength={160} required /></label>
-          <label>Descripción<textarea name="description" className={live.input} rows={3} maxLength={4000} /></label>
-          <label>Curso para añadir
-            <select value={courseId} onChange={(event) => setCourseId(event.target.value)} className={live.input}>
-              <option value="">Selecciona un curso</option>
-              {available.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}
-            </select>
+
+        <form className={styles.card} onSubmit={submit} aria-labelledby="new-path-title">
+          <div className={styles.cardHeader}>
+            <span className={styles.cardIcon} aria-hidden="true"><Plus /></span>
+            <div>
+              <h2 id="new-path-title" className={styles.cardTitle}>{t("workspace.paths.new", "Nueva ruta")}</h2>
+              <p className={styles.cardText}>{t("workspace.paths.newHint", "Añade los cursos en el orden en que deben tomarse.")}</p>
+            </div>
+          </div>
+          {catalog.loadError && <p role="alert" className={cn(styles.message, styles.messageError)}><AlertCircle aria-hidden="true" /> {catalog.loadError.message}</p>}
+          <label className={styles.field}>
+            {t("workspace.detail.titleLabel", "Título")}
+            <input name="title" className={styles.input} maxLength={160} required />
           </label>
-          <button type="button" className={live.secondary} disabled={!courseId || busy || selected.length >= 50} onClick={() => {
-            const course = available.find((item) => item.id === courseId);
-            if (course) setSelected((current) => [...current, course]);
-            setCourseId("");
-          }}>Añadir curso</button>
+          <label className={styles.field}>
+            {t("workspace.detail.description", "Descripción")}
+            <textarea name="description" className={styles.input} rows={3} maxLength={4000} />
+          </label>
+          <div className={styles.field}>
+            {t("workspace.paths.courseToAdd", "Curso para añadir")}
+            <PremiumSelect
+              ariaLabel={t("workspace.paths.courseToAdd", "Curso para añadir")} value={courseId} onChange={setCourseId}
+              options={available.map((course) => ({ value: course.id, label: course.title }))}
+              palette={palette} icon={BookOpen} disabled={busy}
+              placeholder={t("workspace.paths.pickCourse", "Selecciona un curso")}
+            />
+          </div>
+          <div className={styles.actions}>
+            <button type="button" className={styles.secondary} disabled={!courseId || busy || selected.length >= MAX_COURSES_PER_PATH} onClick={addCourse}>
+              <Plus aria-hidden="true" /> {t("workspace.paths.add", "Añadir curso")}
+            </button>
+          </div>
           {catalog.data && (
             <Pagination
-              page={catalog.coursePage} total={catalog.data.courseTotal} pageSize={50}
-              onChange={(next) => { setCourseId(""); catalog.setCoursePage(next); }} label="Páginas de cursos"
+              page={catalog.coursePage} total={catalog.data.courseTotal} pageSize={COURSE_PAGE_SIZE}
+              onChange={(next) => { setCourseId(""); catalog.setCoursePage(next); }} label={t("workspace.courses.pages", "Páginas de cursos")}
             />
           )}
           {selected.length > 0 && (
-            <ol className={styles.orderedCourses}>
+            <ol className={styles.steps}>
               {selected.map((course) => (
                 <li key={course.id}>
-                  <span>{course.title}</span>{" "}
-                  <button type="button" className={live.secondary} disabled={busy} aria-label={`Quitar ${course.title}`}
+                  <span>{course.title}</span>
+                  <button
+                    type="button" className={styles.iconAction} disabled={busy}
+                    aria-label={t("workspace.paths.remove", { title: course.title, defaultValue: "Quitar {{title}}" })}
                     onClick={() => setSelected((current) => current.filter((item) => item.id !== course.id))}
-                  >Quitar</button>
+                  >
+                    <X aria-hidden="true" />
+                  </button>
                 </li>
               ))}
             </ol>
           )}
-          <button className={live.button} disabled={busy || !selected.length}>{busy ? "Guardando…" : "Crear ruta"}</button>
-          {notice && <p role="status" className={live.notice}>{notice}</p>}
-          {formError && <p role="alert" className={live.error}>{formError}</p>}
+          <button type="submit" className={styles.primary} disabled={busy || !selected.length}>
+            <Route aria-hidden="true" /> {busy ? t("workspace.detail.saving", "Guardando…") : t("workspace.paths.create", "Crear ruta")}
+          </button>
+          {notice && <p role="status" className={cn(styles.message, styles.messageSuccess)}><CheckCircle2 aria-hidden="true" /> {notice}</p>}
+          {formError && <p role="alert" className={cn(styles.message, styles.messageError)}><AlertCircle aria-hidden="true" /> {formError}</p>}
         </form>
       </div>
-    </>
+    </div>
   );
 }

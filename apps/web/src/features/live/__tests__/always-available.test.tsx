@@ -110,6 +110,20 @@ describe("Sesiones e instructores disponibles permanentemente", () => {
     expect(within(menu).queryByRole("link", { name: "Acceso de instructor" })).toBeNull();
   });
 
+  it("muestra el inicio del instructor con métricas, programación y herramientas", async () => {
+    render(
+      <SWRConfig value={{ provider: () => new Map() }}>
+        <InstructorWorkspace orgSlug="demo" view="dashboard" />
+      </SWRConfig>,
+    );
+    expect(await screen.findByRole("heading", { name: "Panel del instructor" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Programar sesión" })).toHaveAttribute("href", "/demo/instructor/in-live#programar");
+    const tools = screen.getByRole("navigation", { name: "Herramientas" });
+    expect(within(tools).getByRole("link", { name: /Estadísticas/ })).toHaveAttribute("href", "/demo/instructor/statistics");
+    expect(screen.getByText("Alumnos de los cursos")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Fundamentos de IA" })).toHaveAttribute("href", `/demo/instructor/courses/${courseId}`);
+  });
+
   it("abre las nuevas secciones desde el menú móvil y lo cierra con Escape", async () => {
     render(<InstructorPanelLayout orgSlug="demo"><h1>Panel de prueba</h1></InstructorPanelLayout>);
 

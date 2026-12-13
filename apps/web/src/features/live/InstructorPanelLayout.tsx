@@ -7,6 +7,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import {
   ArrowLeft,
   BarChart3,
+  GraduationCap,
   BookOpen,
   CalendarDays,
   ChevronLeft,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { OrgNavbar } from "@/core/components/OrgNavbar/OrgNavbar";
 import { LiveTheme } from "./LiveTheme";
+import { InLiveSurface } from "./in-live/InLiveSurface";
 import styles from "./InstructorPanel.module.css";
 
 export const instructorSections = [
@@ -58,11 +60,12 @@ function InstructorNavigation({
           title={collapsed ? label : undefined}
           onClick={onNavigate}
         >
-          <Icon size={17} aria-hidden="true" />
-          <span>{label}</span>
+          <span className={styles.navIcon} aria-hidden="true"><Icon /></span>
+          <span className={styles.navLabel}>{label}</span>
         </Link>
       ))}
       <div className={styles.navDivider} />
+      <span className={styles.navGroupLabel}>Mi espacio</span>
       <Link
         className={styles.navLink}
         href={`/${orgSlug}/live`}
@@ -70,8 +73,8 @@ function InstructorNavigation({
         title={collapsed ? "Mi agenda" : undefined}
         onClick={onNavigate}
       >
-        <CalendarDays size={17} aria-hidden="true" />
-        <span>Mi agenda</span>
+        <span className={styles.navIcon} aria-hidden="true"><CalendarDays /></span>
+        <span className={styles.navLabel}>Mi agenda</span>
       </Link>
       <Link
         className={styles.navLink}
@@ -80,8 +83,8 @@ function InstructorNavigation({
         title={collapsed ? "Mi aprendizaje" : undefined}
         onClick={onNavigate}
       >
-        <ArrowLeft size={17} aria-hidden="true" />
-        <span>Mi aprendizaje</span>
+        <span className={styles.navIcon} aria-hidden="true"><ArrowLeft /></span>
+        <span className={styles.navLabel}>Mi aprendizaje</span>
       </Link>
     </nav>
   );
@@ -116,6 +119,7 @@ export function InstructorPanelLayout({
 
   return (
     <LiveTheme className={styles.page}>
+      <InLiveSurface>
       <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
         <OrgNavbar
           leadingAction={
@@ -142,6 +146,13 @@ export function InstructorPanelLayout({
 
       <div className={`${styles.layout} ${collapsed ? styles.collapsed : ""}`}>
         <aside className={`${styles.sidebar} ${styles.desktopSidebar}`}>
+          <div className={styles.brand}>
+            <span className={styles.brandIcon} aria-hidden="true"><GraduationCap /></span>
+            <span className={styles.brandCopy}>
+              <small>Espacio del instructor</small>
+              <strong>Panel de enseñanza</strong>
+            </span>
+          </div>
           <InstructorNavigation {...navigation} collapsed={collapsed} />
           <button
             type="button"
@@ -156,6 +167,7 @@ export function InstructorPanelLayout({
         </aside>
         <main className={styles.content}>{children}</main>
       </div>
+      </InLiveSurface>
     </LiveTheme>
   );
 }
