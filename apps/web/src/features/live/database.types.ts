@@ -8,6 +8,7 @@ type Table<R> = {
   Relationships: [];
 };
 type LiveTables = {
+  live_session_repetitions: Table<{ session_id: string; source_session_id: string; organization_id: string; actor_id: string; created_at: string }>;
   instructor_calendar_connections: Table<{
     user_id: string; provider: string; encrypted_tokens: string; updated_at: string;
   }>;
@@ -78,6 +79,8 @@ type LiveTables = {
   }>;
 };
 type LiveFunctions = {
+  live_repeat_source: { Args: { p_org: string; p_actor: string; p_source: string }; Returns: Json };
+  live_finalize_repeat_video_session: { Args: { p_request: string; p_session: Json; p_remote: string; p_password: string; p_account: string; p_source: string; p_expected: number; p_assets: string[] }; Returns: LiveSession };
   live_apply_video_lifecycle: { Args: { p_session: string; p_account: string; p_name: string; p_instance: string; p_start: string; p_end?: string }; Returns: string };
   live_session_administration: { Args: { p_org: string; p_user: string; p_session: string; p_offset?: number }; Returns: Json };
   live_edit_session: { Args: { p_org: string; p_user: string; p_session: string; p_expected: number; p_action: string; p_instructor?: string; p_starts?: string; p_zone?: string }; Returns: LiveSession };

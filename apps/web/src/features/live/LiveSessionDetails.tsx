@@ -14,8 +14,9 @@ import styles from "./Live.module.css";
 import { RecordingPanel } from './recordings/RecordingPanel';
 import { PreparationDeliveryNotice } from './PreparationDeliveryNotice';
 import type { PreparationDelivery } from './preparation-delivery.contract';
+import { RepeatSessionForm } from './RepeatSessionForm';
 
-interface SessionDetails { session: LiveSession; canManage: boolean; isAdmin?: boolean; isInstructor: boolean; hub_url: string; preparation_delivery?: PreparationDelivery }
+interface SessionDetails { session: LiveSession; canManage: boolean; canRepeat?: boolean; isAdmin?: boolean; isInstructor: boolean; hub_url: string; preparation_delivery?: PreparationDelivery }
 
 /** Ficha administrativa y acceso al escritorio. El aula se ejecuta en Hub. */
 export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: { orgSlug: string; sessionId: string; instructor?: boolean }) {
@@ -121,6 +122,8 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
         </div>
       )}
     </section>}
+    {!error && data?.canManage && data.canRepeat && session?.status === 'ended' && <RepeatSessionForm
+      key={`${orgSlug}:${sessionId}`} endpoint={endpoint} orgSlug={orgSlug} title={session.title} />}
     {data?.isAdmin && <SessionAdministrationPanel endpoint={endpoint} onSaved={mutate} />}
     {session&&<RecordingPanel orgSlug={orgSlug} sessionId={sessionId}/>}
   </>;

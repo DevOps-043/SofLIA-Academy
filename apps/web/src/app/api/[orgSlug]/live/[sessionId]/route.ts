@@ -6,6 +6,7 @@ import {
   LiveError,
   liveContext,
   liveSession,
+  checked,
 } from "@/features/live/server";
 import { buildHubSessionLink } from "@/features/live/hub-link";
 import { readPreparationDelivery } from '@/features/live/preparation-delivery.server';
@@ -17,11 +18,15 @@ export async function GET(request: NextRequest, { params }: Context) {
     const { orgSlug, sessionId } = await params;
     const context = await liveContext(orgSlug);
     const { session, canManage } = await liveSession(context, sessionId);
+    const course = canManage && session.status === 'ended' ? checked(await context.db.from('courses')
+      .select('instructor_id,is_active,hybrid_organization_id,hybrid_activated_at').eq('id', session.course_id).maybeSingle()) : null;
     if (request.nextUrl.searchParams.get("scope") === "mine" && session.instructor_id !== context.userId && !context.isAdmin) {
       throw new LiveError(404, "Sesión no encontrada");
     }
     const payload = {
       session: { ...session, ...await sessionAssignmentNames(context, session) }, canManage, isAdmin: context.isAdmin, isInstructor: session.instructor_id === context.userId,
+      canRepeat: Boolean(context.canTeach && course?.instructor_id === context.userId && course.is_active &&
+        (!course.hybrid_organization_id || (course.hybrid_organization_id === context.orgId && course.hybrid_activated_at))),
       hub_url: buildHubSessionLink(orgSlug, session.id),
       ...(canManage ? { preparation_delivery: await readPreparationDelivery(context, session, canManage) } : {}),
     };

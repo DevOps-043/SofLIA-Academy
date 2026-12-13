@@ -18,12 +18,13 @@ import { createAdminSupabase } from '@/lib/course-import/admin-client';
 import type { StudioState } from '../live-studio.contract';
 
 type HybridTemplate = { publicationId: string; templateId: string; state: StudioState; stageAssets: () => Promise<string[]> };
-export async function scheduleSession(context: LiveContext, body: unknown, hybrid?: HybridTemplate) {
+type RepeatedSession = { sourceId: string; sourceRevision: number; stageAssets: () => Promise<string[]> };
+export async function scheduleSession(context: LiveContext, body: unknown, hybrid?: HybridTemplate, repeat?: RepeatedSession) {
   if (!context.canTeach)
     throw new LiveError(403, "Necesitas el rol de instructor");
   const { request_id: requestId, ...input } = scheduleSchema.parse(body);
   const provider = videoProviderForNewSession();
-  if (hybrid && provider !== "zoom-video") throw new LiveError(409, "Programa la plantilla con Video SDK habilitado");
+  if ((hybrid || repeat) && provider !== "zoom-video") throw new LiveError(409, "Programa la preparación con Video SDK habilitado");
   const course = checked(
     await context.db
       .from("courses")
@@ -33,10 +34,11 @@ export async function scheduleSession(context: LiveContext, body: unknown, hybri
   );
   if (!course || course.instructor_id !== context.userId)
     throw new LiveError(403, "Solo puedes programar los cursos de tu autoría");
-  if (course.hybrid_organization_id && !hybrid)
+  if (course.hybrid_organization_id && !hybrid && !repeat)
     throw new LiveError(409, "Selecciona una plantilla aprobada en Talleres híbridos");
   const payloadHash = createHash("sha256")
-    .update(JSON.stringify(hybrid ? { ...input, publication: hybrid.publicationId, template: hybrid.templateId } : input))
+    .update(JSON.stringify(hybrid ? { ...input, publication: hybrid.publicationId, template: hybrid.templateId }
+      : repeat ? { ...input, repeat_source: repeat.sourceId } : input))
     .digest("hex");
   const reservation = await context.db.from("live_scheduling_requests").insert({
     id: requestId,
@@ -101,7 +103,7 @@ export async function scheduleSession(context: LiveContext, body: unknown, hybri
   const resource = input.session_type === "webinar" ? "webinars" : "meetings";
   try {
     if (provider === "zoom-video") {
-      const paths = hybrid ? await hybrid.stageAssets() : [];
+      const paths = hybrid ? await hybrid.stageAssets() : repeat ? await repeat.stageAssets() : [];
       videoRequested = true;
       const prepared = await prepareVideoSession(requestId);
       videoRemoteId = prepared.remoteId;
@@ -111,7 +113,13 @@ export async function scheduleSession(context: LiveContext, body: unknown, hybri
       };
       const finalized = hybrid ? await createAdminSupabase().rpc("finalize_hybrid_video_session", {
         ...request, p_publication: hybrid.publicationId, p_template: hybrid.templateId, p_state: hybrid.state, p_assets: paths,
+      }) : repeat ? await context.db.rpc("live_finalize_repeat_video_session", {
+        ...request, p_source: repeat.sourceId, p_expected: repeat.sourceRevision, p_assets: paths,
       }) : await context.db.rpc("live_finalize_video_session", request);
+      if (repeat && finalized.error) {
+        const { repeatFailure } = await import('./repeat-session.service');
+        throw repeatFailure(finalized.error.message);
+      }
       if (hybrid && finalized.error?.message === 'HYBRID_SCHEDULING_SLOT_TAKEN') {
         throw new LiveError(409, 'Ya hay una sesión de esta plantilla a esa hora. Actualiza el estado de la programación.');
       }

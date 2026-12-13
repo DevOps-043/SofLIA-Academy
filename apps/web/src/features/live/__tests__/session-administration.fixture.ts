@@ -14,7 +14,8 @@ export async function administrationDatabase() {
   await db.exec(`alter table users add column platform_role text;
     create unique index qa_membership_identity on organization_users(organization_id,user_id);
     alter table organizations add column slug text;
-    alter table courses add column hybrid_organization_id uuid;
+    alter table courses add column hybrid_organization_id uuid,
+      add column is_active boolean default true, add column hybrid_activated_at timestamptz default now();
     create table live_studio_state(session_id uuid primary key references live_sessions(id),state jsonb,revision integer default 0,updated_at timestamptz default now());
     create table live_recording_runs(id uuid primary key default gen_random_uuid(),session_id uuid references live_sessions(id));
     create table instructor_calendar_events(session_id uuid primary key references live_sessions(id),provider text,remote_id text);

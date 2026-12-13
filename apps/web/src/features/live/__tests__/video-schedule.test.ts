@@ -38,6 +38,16 @@ describe('programación Video SDK', () => {
     expect(db.rpc).toHaveBeenCalledWith('live_finalize_video_session', expect.objectContaining({ p_request: id, p_account: 'cuenta', p_session: expect.objectContaining({ duration_minutes: 180 }) }));
     expect(claimPlatformHost).not.toHaveBeenCalled(); expect(zoomRequest).not.toHaveBeenCalled();
   });
+  it('finaliza una nueva impartición con revisión y copia sin pasar por la plantilla vigente', async () => {
+    const { context, db, session } = setup(false, false, true);
+    const stageAssets = vi.fn(async () => ['archivo_copiado']);
+    const repeat = { sourceId: '00000000-0000-4000-8000-000000000099', sourceRevision: 5, stageAssets };
+    expect(await scheduleSession(context, input, undefined, repeat)).toEqual({ session });
+    expect(stageAssets).toHaveBeenCalledOnce();
+    expect(db.rpc).toHaveBeenCalledWith('live_finalize_repeat_video_session', expect.objectContaining({
+      p_source: repeat.sourceId, p_expected: 5, p_assets: ['archivo_copiado'], p_request: id,
+    }));
+  });
   it('reconcilia una transacción confirmada antes de compensar una respuesta perdida', async () => {
     const { context, fetcher, session } = setup(true, true);
     expect(await scheduleSession(context, input)).toEqual({ session });
