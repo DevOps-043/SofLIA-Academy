@@ -83,7 +83,7 @@
         {
           "number": 8,
           "title": "Integracoes com Calendarios e Servicos de Terceiros",
-          "content": "A Plataforma pode oferecer integracoes opcionais com Google Calendar ou Microsoft Outlook para melhorar o planejamento de estudos. Ao autoriza-las, voce concorda que acessamos apenas informacoes de disponibilidade, nao o conteudo, titulos ou detalhes de seus eventos. Voce pode revogar o acesso a qualquer momento nas configuracoes da conta."
+          "content": "Os instrutores podem conectar o Google Calendar ou o Microsoft Outlook no In Live para enviar e cancelar convites de sessões. A tela de consentimento indica as permissões solicitadas. A conexão é opcional e pode ser desfeita a qualquer momento."
         },
         {
           "number": 9,
@@ -157,12 +157,12 @@
         {
           "number": 3,
           "title": "Integracao com Calendarios",
-          "content": "Quando voce autoriza integracoes com Google Calendar ou Microsoft Outlook, acessamos apenas informacoes de disponibilidade para criar ou ajustar seu plano de estudos.",
+          "content": "Quando um instrutor conecta o Google Calendar ou o Microsoft Outlook no In Live, a SofLIA usa a permissão concedida para criar e cancelar convites de sessões no calendário principal da conta. A conexão é opcional.",
           "list": [
-            "Nao lemos nem armazenamos titulos, descricoes, participantes ou detalhes de eventos pessoais ou profissionais.",
-            "A informacao e usada apenas para verificar horarios disponiveis.",
-            "Voce pode revogar o acesso nas configuracoes da conta.",
-            "A integracao segue as politicas de dados do Google e da Microsoft e a lei aplicavel."
+            "Para criar o evento, a SofLIA envia ao provedor do calendário o título, a data, a duração e o link da sessão, além dos endereços de e-mail dos participantes autorizados. O provedor entrega os convites e os avisos de cancelamento.",
+            "A SofLIA mantém os tokens de autorização criptografados enquanto a conta está conectada e registra o identificador do evento para gerenciar o convite correspondente.",
+            "Os instrutores podem excluir os tokens armazenados desconectando o calendário no In Live. Também podem revogar a permissão na conta do provedor. Os eventos já criados podem ser gerenciados no calendário.",
+            "A SofLIA usa os dados do Google Calendar apenas para gerenciar convites do In Live e segue as restrições de Uso Limitado da política de dados de usuários e desenvolvedores do Google Workspace. Esses dados ficam fora dos sistemas de publicidade e de treinamento de modelos de IA."
           ]
         },
         {

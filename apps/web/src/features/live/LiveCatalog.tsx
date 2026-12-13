@@ -1,124 +1,99 @@
 "use client";
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import useSWR from "swr";
-import {
-  Radio,
-  CalendarDays,
-  ArrowUpRight,
-  GraduationCap,
-  ArrowLeft,
-} from "lucide-react";
-import { liveFetch, liveDate } from "./client";
-import { isSessionInPast, sessionStatusLabel } from "./session-presentation";
-import type { LiveCatalog as Catalog, LiveSession } from "./types";
+import { useTranslation } from "react-i18next";
+import { ArrowLeft, ArrowUpRight, CalendarDays, GraduationCap, Radio } from "lucide-react";
+import { cn } from "@/shared/utils/cn";
+import { liveFetch } from "./client";
+import { isSessionInPast } from "./session-presentation";
+import type { LiveCatalog as Catalog } from "./types";
 import { LiveTheme } from "./LiveTheme";
 import styles from "./Live.module.css";
 import { Pagination } from "./Pagination";
-import { HubSessionLaunch } from './HubSessionLaunch';
+import { LiveSessionCard } from "./in-live/LiveSessionCard";
+import { InLiveSurface } from "./in-live/InLiveSurface";
+import { useSessionClock } from "./in-live/useSessionClock";
+import widget from "./in-live/LiveWidget.module.css";
+import inLive from "./in-live/InLive.module.css";
 
-export function SessionCard({
-  session,
-  orgSlug,
-  detailsHref,
-}: {
-  session: LiveSession;
-  orgSlug: string;
-  detailsHref?: string;
-}) {
-  const { t } = useTranslation("instructor");
-  return (
-    <article className={`${styles.panel} ${styles.card}`}>
-      <span
-        className={`${styles.badge} ${session.status === "live" ? styles.live : ""}`}
-      >
-        <Radio size={12} />
-        {sessionStatusLabel(session)}
-      </span>
-      <h3>{session.title}</h3>
-      {session.session_instructor_name && <p className={styles.muted}>{t('sessionAdmin.sessionInstructor')}: {session.session_instructor_name}</p>}
-      {session.course_instructor_name && <p className={styles.muted}>{t('sessionAdmin.courseInstructor')}: {session.course_instructor_name}</p>}
-      <p className={styles.muted}>{session.description}</p>
-      <div className={styles.muted}>
-        <CalendarDays size={14} style={{ display: "inline", marginRight: 8 }} />
-        {liveDate(session.starts_at)} · {session.duration_minutes} min
-      </div>
-      <div className={styles.cardFooter}>
-        <span className={styles.muted}>{session.session_type === "webinar" ? "Webinar" : "Reunión"} · Soflia Hub</span>
-        {["scheduled", "live"].includes(session.status) && (
-          <HubSessionLaunch orgSlug={orgSlug} sessionId={session.id} title={session.title} compact />
-        )}
-      </div>
-      <Link className={styles.muted} href={detailsHref ?? `/${orgSlug}/live/${session.id}`}>Ver detalles</Link>
-    </article>
-  );
-}
+/** Sesiones visibles en el dashboard: una fila, como la cuadrícula de cursos. */
+const DASHBOARD_SESSION_LIMIT = 4;
+const DASHBOARD_REFRESH_MS = 60_000;
+const AGENDA_REFRESH_MS = 30_000;
+
 export function LiveSessionsWidget({ orgSlug }: { orgSlug: string }) {
-  const { data, error } = useSWR<Catalog>(
-    `/api/${orgSlug}/live?period=upcoming`,
-    liveFetch,
-    {
-      refreshInterval: 60000,
-    },
-  );
-  const sessions =
-    data?.sessions
-      .filter((s) => !isSessionInPast(s))
-      .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
-      .slice(0, 3) || [];
+  const { t } = useTranslation("instructor");
+  const now = useSessionClock();
+  const { data, error } = useSWR<Catalog>(`/api/${orgSlug}/live?period=upcoming`, liveFetch, {
+    refreshInterval: DASHBOARD_REFRESH_MS,
+  });
+  const sessions = (data?.sessions ?? [])
+    .filter((session) => !isSessionInPast(session))
+    // Las transmisiones activas primero; después, por fecha de inicio.
+    .sort((a, b) => Number(b.status === "live") - Number(a.status === "live") || a.starts_at.localeCompare(b.starts_at))
+    .slice(0, DASHBOARD_SESSION_LIMIT);
+  const broadcasting = sessions.filter((session) => session.status === "live").length;
+
   return (
-    <section className={styles.widget} aria-label="Sesiones en vivo">
-      <div className={styles.header}>
+    <section className={widget.widget} aria-label={t("inLive.widget.label", "Sesiones en vivo")}>
+      <div className={widget.header}>
         <div>
-          <div className={styles.eyebrow}>
-            <Radio size={15} /> In Live
-          </div>
-          <h2 className={styles.title}>Tus sesiones en Soflia Hub</h2>
+          <p className={cn(widget.eyebrow, broadcasting > 0 && widget.eyebrowLive)}>
+            <Radio aria-hidden="true" />
+            {broadcasting > 0 ? t("inLive.widget.liveNow", "Transmitiendo ahora") : t("inLive.widget.eyebrow", "In Live")}
+          </p>
+          <h2 className={widget.title}>{t("inLive.widget.title", "Tus sesiones en Soflia Hub")}</h2>
+          {data && !error && (
+            <p className={widget.meta}>
+              {t("inLive.widget.count", { count: sessions.length, defaultValue: "{{count}} sesiones próximas" })}
+            </p>
+          )}
         </div>
-        <div className={styles.actions}>
+        <div className={widget.actions}>
           {data?.canTeach && (
-            <Link className={styles.secondary} href={`/${orgSlug}/instructor`}>
-              Panel de instructor
+            <Link className={widget.action} href={`/${orgSlug}/instructor`}>
+              <GraduationCap aria-hidden="true" /> {t("inLive.widget.instructorPanel", "Panel de instructor")}
             </Link>
           )}
-          <Link className={styles.secondary} href={`/${orgSlug}/live`}>
-            Mi agenda e historial <ArrowUpRight size={15} />
+          <Link className={widget.action} href={`/${orgSlug}/live`}>
+            {t("inLive.widget.agenda", "Mi agenda e historial")} <ArrowUpRight aria-hidden="true" />
           </Link>
         </div>
       </div>
+
       {error ? (
-        <p className={styles.muted}>In Live aún no está disponible.</p>
+        <p className={widget.state}><Radio aria-hidden="true" /> {t("inLive.widget.unavailable", "In Live aún no está disponible.")}</p>
       ) : !data ? (
-        <p className={styles.muted}>Cargando sesiones…</p>
+        <p className={widget.state} role="status"><Radio aria-hidden="true" /> {t("inLive.widget.loading", "Cargando sesiones…")}</p>
       ) : sessions.length ? (
-        <div className={styles.grid}>
-          {sessions.map((s) => (
-            <SessionCard key={s.id} session={s} orgSlug={orgSlug} />
+        <div className={widget.grid}>
+          {sessions.map((session, index) => (
+            <LiveSessionCard key={session.id} session={session} orgSlug={orgSlug} now={now} index={index} />
           ))}
         </div>
       ) : (
-        <p className={styles.muted}>
-          Tus próximas sesiones aparecerán aquí cuando sean programadas.
+        <p className={widget.state}>
+          <CalendarDays aria-hidden="true" />
+          {t("inLive.widget.empty", "Tus próximas sesiones aparecerán aquí cuando sean programadas.")}
         </p>
       )}
     </section>
   );
 }
+
 export function LiveCatalogPage({ orgSlug }: { orgSlug: string }) {
-  const [tab, setTab] = useState("upcoming");
+  const { t } = useTranslation("instructor");
+  const now = useSessionClock();
+  const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const [page, setPage] = useState(0);
   const { data, error, mutate } = useSWR<Catalog>(
     `/api/${orgSlug}/live?period=${tab}&page=${page}`,
     liveFetch,
-    { refreshInterval: 30000 },
+    { refreshInterval: AGENDA_REFRESH_MS },
   );
   const sessions = (data?.sessions || [])
-    .filter((s) =>
-      tab === "upcoming"
-        ? !isSessionInPast(s)
-        : isSessionInPast(s),
-    )
+    .filter((s) => (tab === "upcoming" ? !isSessionInPast(s) : isSessionInPast(s)))
     .sort((a, b) =>
       tab === "upcoming"
         ? a.starts_at.localeCompare(b.starts_at)
@@ -127,83 +102,69 @@ export function LiveCatalogPage({ orgSlug }: { orgSlug: string }) {
   return (
     <LiveTheme>
       <div className={styles.shell}>
-        <Link
-          className={styles.secondary}
-          href={`/${orgSlug}/business-user/dashboard`}
-        >
-          <ArrowLeft size={15} /> Mi aprendizaje
+        <Link className={styles.secondary} href={`/${orgSlug}/business-user/dashboard`}>
+          <ArrowLeft size={15} /> {t("inLive.agenda.back", "Mi aprendizaje")}
         </Link>
-        <header className={styles.header} style={{ marginTop: 26 }}>
-          <div>
-            <div className={styles.eyebrow}>
-              <Radio size={16} /> Soflia In Live
+        <InLiveSurface className={inLive.stack}>
+          <section className={inLive.hero} style={{ marginTop: 22 }} aria-labelledby="live-agenda-title">
+            <div className={inLive.heroAtmosphere} aria-hidden="true" />
+            <div className={inLive.heroRingLarge} aria-hidden="true" />
+            <div className={inLive.heroRingSmall} aria-hidden="true" />
+            <div className={inLive.heroCopy}>
+              <p className={inLive.eyebrow}>{t("inLive.agenda.eyebrow", "Soflia In Live")}</p>
+              <h1 id="live-agenda-title" className={inLive.heroTitle}>{t("inLive.agenda.title", "Tus sesiones síncronas")}</h1>
+              <p className={inLive.heroDescription}>
+                {t("inLive.agenda.description", "Consulta tus reuniones y webinars y ábrelos en Soflia Hub de escritorio.")}
+              </p>
             </div>
-            <h1 className={styles.title}>
-              Tus sesiones síncronas
-            </h1>
-            <p className={styles.muted}>
-              Consulta tus reuniones y webinars y ábrelos en Soflia Hub de escritorio.
-            </p>
-          </div>
-          {data?.canTeach && (
-            <Link href={`/${orgSlug}/instructor`} className={styles.button}>
-              <GraduationCap size={17} /> Panel de instructor
-            </Link>
-          )}
-        </header>
-        <nav className={styles.tabs} aria-label="Filtrar sesiones">
-          {[
-            ["upcoming", "Próximas sesiones"],
-            ["past", "Historial"],
-          ].map(([key, label]) => (
-            <button
-              aria-pressed={tab === key}
-              className={`${styles.secondary} ${tab === key ? styles.activeTab : ""}`}
-              onClick={() => {
-                setTab(key);
-                setPage(0);
-              }}
-              key={key}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-        {error && (
-          <div className={styles.error} role="alert">
-            {error.message} <button onClick={() => mutate()}>Reintentar</button>
-          </div>
-        )}
-        {!data && !error ? (
-          <p>Cargando agenda…</p>
-        ) : (
-          <div className={styles.grid}>
-            {sessions.map((s) => (
-              <SessionCard key={s.id} orgSlug={orgSlug} session={s} />
+            {data?.canTeach && (
+              <Link href={`/${orgSlug}/instructor`} className={inLive.newSession}>
+                <GraduationCap aria-hidden="true" /> {t("inLive.widget.instructorPanel", "Panel de instructor")}
+              </Link>
+            )}
+          </section>
+
+          <div className={inLive.segmented} role="group" aria-label={t("inLive.filters.period", "Periodo")} style={{ width: "fit-content" }}>
+            {(["upcoming", "past"] as const).map((key) => (
+              <button
+                key={key} type="button" className={inLive.segment} aria-pressed={tab === key}
+                onClick={() => { setTab(key); setPage(0); }}
+              >
+                {key === "upcoming" ? t("inLive.agenda.upcoming", "Próximas sesiones") : t("inLive.filters.past", "Historial")}
+              </button>
             ))}
           </div>
-        )}
-        {data && (
-          <Pagination
-            page={page}
-            total={data.total}
-            pageSize={20}
-            onChange={setPage}
-            label="Páginas de sesiones"
-          />
-        )}
-        {data && !sessions.length && (
-          <div className={`${styles.panel} ${styles.empty}`}>
-            <CalendarDays size={32} style={{ margin: "0 auto 15px" }} />
-            {tab === "past"
-              ? "Aún no hay sesiones anteriores."
-              : "No tienes sesiones próximas."}
-          </div>
-        )}
-        <p className={styles.muted} style={{ marginTop: 20 }}>
-          Horarios en tu zona local:{" "}
-          {Intl.DateTimeFormat().resolvedOptions().timeZone}.
-        </p>
+
+          {error && (
+            <div className={inLive.banner} role="alert">
+              <span>{error.message}</span>
+              <button type="button" className={inLive.bannerAction} onClick={() => void mutate()}>{t("inLive.retry", "Reintentar")}</button>
+            </div>
+          )}
+          {!data && !error ? (
+            <p role="status">{t("inLive.agenda.loading", "Cargando agenda…")}</p>
+          ) : sessions.length > 0 && (
+            <div className={inLive.grid}>
+              {sessions.map((session, index) => (
+                <LiveSessionCard key={session.id} orgSlug={orgSlug} session={session} now={now} index={index} />
+              ))}
+            </div>
+          )}
+          {data && !sessions.length && (
+            <div className={inLive.emptyState}>
+              <div className={inLive.emptyContent}>
+                <span className={inLive.emptyIcon} aria-hidden="true"><CalendarDays /></span>
+                <h3>{tab === "past" ? t("inLive.agenda.emptyPast", "Aún no hay sesiones anteriores.") : t("inLive.agenda.emptyUpcoming", "No tienes sesiones próximas.")}</h3>
+              </div>
+            </div>
+          )}
+          {data && (
+            <Pagination page={page} total={data.total} pageSize={20} onChange={setPage} label={t("inLive.collection.pages", "Páginas de sesiones")} />
+          )}
+          <p className={inLive.collectionSummary}>
+            {t("inLive.agenda.timezone", { zone: Intl.DateTimeFormat().resolvedOptions().timeZone, defaultValue: "Horarios en tu zona local: {{zone}}." })}
+          </p>
+        </InLiveSurface>
       </div>
     </LiveTheme>
   );

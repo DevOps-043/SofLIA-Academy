@@ -68,6 +68,14 @@ type LiveTables = {
     answer: string;
     created_at: string;
   }>;
+  live_session_audiences: Table<{
+    session_id: string;
+    mode: "course" | "organization" | "selected";
+    user_ids: string[];
+    team_ids: string[];
+    revision: number;
+  }>;
+  hybrid_publication_live_sessions: Table<{ session_id: string; template_id: string; publication_id: string }>;
   live_scheduling_requests: Table<{
     id: string;
     organization_id: string;
@@ -81,6 +89,13 @@ type LiveTables = {
 type LiveFunctions = {
   live_repeat_source: { Args: { p_org: string; p_actor: string; p_source: string }; Returns: Json };
   live_finalize_repeat_video_session: { Args: { p_request: string; p_session: Json; p_remote: string; p_password: string; p_account: string; p_source: string; p_expected: number; p_assets: string[] }; Returns: LiveSession };
+  live_participant_allowed: { Args: { p_org: string; p_session: string; p_user: string }; Returns: boolean };
+  live_read_session_audience: { Args: { p_org: string; p_session: string; p_user: string; p_query: string; p_offset: number }; Returns: Json };
+  live_session_audience_members: { Args: { p_org: string; p_session: string; p_user: string; p_query: string; p_offset: number }; Returns: Json };
+  live_save_session_audience: {
+    Args: { p_org: string; p_session: string; p_user: string; p_revision: number; p_mode: string; p_users: string[]; p_teams: string[] };
+    Returns: number;
+  };
   live_apply_video_lifecycle: { Args: { p_session: string; p_account: string; p_name: string; p_instance: string; p_start: string; p_end?: string }; Returns: string };
   live_session_administration: { Args: { p_org: string; p_user: string; p_session: string; p_offset?: number }; Returns: Json };
   live_edit_session: { Args: { p_org: string; p_user: string; p_session: string; p_expected: number; p_action: string; p_instructor?: string; p_starts?: string; p_zone?: string }; Returns: LiveSession };

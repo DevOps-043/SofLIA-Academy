@@ -18,7 +18,7 @@ const sourceState = { ...emptyStudioState(), revision: 5,
   answers: [{ quiz_id: qaId(92), user_id: qa.learner, answer: 1 }],
   published_document_ids: ['documento-anterior'],
 };
-const sql = readFileSync(resolve(process.cwd(),'../../supabase/migrations/20261213010000_repeat_live_session.sql'),'utf8');
+const sql = readFileSync(resolve(process.cwd(),'../../supabase/migrations/20261213020000_repeat_live_session.sql'),'utf8');
 beforeAll(async () => {
   db = await administrationDatabase();
   await db.exec(`alter table hybrid_publication_live_sessions add column source_organization_id uuid, add column artifact_id uuid,
@@ -89,4 +89,22 @@ it('no concede lectura, escritura ni ejecución a authenticated',async()=>{
   await expect(db.query('select * from live_session_repetitions')).rejects.toThrow('permission denied');
   await expect(db.query('select public.live_repeat_source($1,$2,$3)',[qa.org,qa.next,qa.session])).rejects.toThrow('permission denied');
   await expect(finalize()).rejects.toThrow('permission denied');
+});
+it('conserva acceso seleccionado sin ampliarlo a todos los alumnos del curso',async()=>{
+  await db.exec('reset role');
+  await db.query("insert into live_session_audiences(session_id,mode,user_ids,revision) values($1,'selected',$2,1)",[qa.session,[qa.learner]]);
+  await db.query('insert into organization_course_assignments(organization_id,course_id,user_id) values($1,$2,$3)',[qa.org,qa.course,qa.teacher]);
+  await db.exec('set role service_role');
+  await finalize();
+  const audience=await db.query('select mode,user_ids,team_ids from live_session_audiences where session_id=$1',[target]);
+  expect(audience.rows).toEqual([{mode:'selected',user_ids:[qa.learner],team_ids:[]}]);
+  const canAccess=async(user:string)=>(await db.query<{allowed:boolean}>('select public.live_participant_allowed($1,$2,$3) allowed',[qa.org,target,user])).rows[0].allowed;
+  expect(await canAccess(qa.learner)).toBe(true);
+  expect(await canAccess(qa.teacher)).toBe(false);
+});
+it('mantiene el modo de acceso de organización sin arrastrar actividad',async()=>{
+  await db.query("insert into live_session_audiences(session_id,mode,revision) values($1,'organization',2)",[qa.session]);
+  await finalize();
+  expect((await db.query('select mode,revision,updated_by from live_session_audiences where session_id=$1',[target])).rows)
+    .toEqual([{mode:'organization',revision:1,updated_by:qa.next}]);
 });

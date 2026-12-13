@@ -22,14 +22,15 @@ La procedencia queda en `live_session_repetitions`; las ediciones híbridas
 conservan también su vínculo de publicación para la guía del curso.
 
 El chat, asistencia, respuestas, entregas, salas, publicaciones de documentos,
-consentimientos y grabaciones comienzan vacíos. Los alumnos acceden según las
-asignaciones del curso. Las notificaciones e invitaciones se gestionan después
+consentimientos y grabaciones comienzan vacíos. Se conserva atómicamente la
+configuración de acceso (curso, organización o selección) de la sesión original.
+Las notificaciones e invitaciones se gestionan después
 desde la nueva ficha. Un reintento usa el mismo ID y fecha y recupera el aula
 confirmada incluso si ya pasó su horario.
 
-Aplicar [la migración](../../supabase/migrations/20261213010000_repeat_live_session.sql)
-en SOFIA/Academy después de las migraciones de Video SDK, estudio, acuse y
-reutilización híbrida, antes de publicar Academy. Es aditiva y reejecutable; no
+Aplicar [la migración](../../supabase/migrations/20261213020000_repeat_live_session.sql)
+en SOFIA/Academy después de las migraciones de Video SDK, estudio, acuse,
+reutilización híbrida y audiencias, antes de publicar Academy. Es aditiva y reejecutable; no
 requiere cambios de IPC o runtime de Hub. Para revertir la aplicación, conservar
 el esquema y las aulas creadas. Las funciones y procedencia son privadas de
 `service_role`, con revalidación bajo bloqueo de membresía, tenant, autoría,
@@ -116,6 +117,76 @@ Regresiones locales: `session-administration-*.test.*` bajo features/live y
 contrato de agenda de Hub. La conexión audiovisual real no se acredita por emitir
 un token sintético: «Sesión conectada» frente a «Horario en curso · sin iniciar»
 sigue siendo el siguiente P0 y requiere una fase propia.
+
+## Participantes por sesión
+
+En **In Live → Ver detalles → Participantes de la sesión**, el instructor de la
+sesión o un administrador de la organización puede elegir el acceso por
+asignación de curso, para todos los miembros activos de la organización o para
+una selección de personas y equipos. El administrador lo necesita en sesiones
+programadas desde Architect, donde el curso suele no tener asignaciones y, con
+el modo por curso, nadie podría entrar; el panel lo advierte. La búsqueda de
+personas acepta nombre, usuario o correo y el selector conserva las selecciones
+al cambiar de página. Un equipo se resuelve con la membresía vigente dentro de
+su organización. El acceso a la sesión no crea una inscripción al curso.
+
+El panel muestra **Quién tiene acceso**: la lista efectiva según el acceso
+guardado (no el borrador), calculada con la misma regla que controla el ingreso
+y sin el instructor, que entra como anfitrión.
+
+La sesión de Academia determina al instructor que abre y conduce el aula. Los
+roles administrativos mantienen sus acciones en la ficha de Academy. Si otro
+administrador cumple la regla de audiencia, al abrir Hub entra con un token de
+participante. El mismo criterio se aplica a agenda, ingreso directo, operaciones
+del aula, grabaciones y destinatarios de nuevas invitaciones de esa sesión.
+
+`GET /api/{orgSlug}/live/{sessionId}/audience?q=&page=0` devuelve la configuración
+y un directorio paginado. `PUT` en la misma ruta guarda modo, identificadores
+y revisión observada. La escritura exige instructor asignado o administrador
+activo, revalida audiencia bajo bloqueo y rechaza sesiones cerradas o revisiones
+obsoletas. `GET .../audience/members?q=&page=0` devuelve quién tiene acceso
+(solo nombres; el correo sirve para buscar) y los totales por modo
+(`course_total`, `organization_total`). El listado de personas, equipos y
+accesos se mantiene privado.
+
+La [migración de gestión administrativa](../../supabase/migrations/20261212210000_live_session_audience_admin.sql)
+conserva firma y respuesta de lectura y guardado, por lo que se aplica antes del
+código. Sin ella, los administradores reciben 403 y la lista de acceso falla.
+
+La [migración de audiencia](../../supabase/migrations/20261212183649_live_session_audience.sql)
+se aplica antes de desplegar Academy compatible. Antes de editar audiencias,
+verificar que todas las instancias de la API usen la versión nueva. Conservar
+la tabla y las reglas al revertir la aplicación y pausar cambios de audiencia
+si hay servidores incompatibles. Para sesiones existentes sin configuración
+se mantiene el acceso por curso. La prueba de producción requiere dos cuentas
+autorizadas en la organización de la sesión. La revocación bloquea nuevas
+operaciones y el siguiente refresco de Hub, con tarjetas de calendario ya
+entregadas y credenciales del proveedor sujetas a su propio ciclo de vida.
+
+## Nuevas ediciones de una sesión
+
+En **Ver detalles → Programar nueva edición** se vuelve a dar una sesión
+(programada, en vivo, finalizada o cancelada) en hasta 10 fechas nuevas. Cada
+fecha crea una sesión **nueva** con su propia aula de Video SDK; no mueve la
+original (eso es "Reprogramar", solo para sesiones programadas sin actividad).
+
+- Se conservan curso, descripción, duración y formato. El título es editable.
+- Mensajes, grabaciones, asistencia y materiales del estudio no se copian: se
+  purgan tras la retención y sus rutas dependen del id de la sesión original.
+- El acceso personalizado se copia salvo que se desmarque. Se descartan usuarios
+  inactivos o bloqueados y equipos eliminados (la respuesta indica cuántos). La
+  copia ocurre antes de los avisos, cuyos destinatarios dependen del acceso.
+- Notificación en SofLIA e invitación de calendario opcional, como al programar.
+- Solo el autor del curso crea la edición, igual que en la programación normal
+  (`scheduleSession`). Administradores e instructores reasignados ven el panel
+  con esa explicación.
+- Talleres híbridos: el panel enlaza a "Programar una edición" de su plantilla
+  en la revisión aprobada vigente, que conserva la preparación de Architect.
+
+`GET /api/{orgSlug}/live/{sessionId}/rerun` devuelve las opciones y
+`POST` programa una fecha con `{request_id, starts_at, title?, copy_audience?,
+calendar?}`. `request_id` lo genera el cliente y se conserva entre reintentos;
+la idempotencia la da `live_scheduling_requests`. No requiere migración.
 
 ## Confirmación de inicio y cierre de Video SDK (QA fase 2)
 

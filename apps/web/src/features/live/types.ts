@@ -17,6 +17,9 @@ export interface LiveSession {
   zoom_webinar_id?: string | null;
   session_type?: "meeting" | "webinar";
   created_at: string;
+  /** Datos del curso vinculado, agregados por el servidor para la presentación. */
+  course_title?: string | null;
+  course_thumbnail_url?: string | null;
 }
 export interface LiveMessage {
   id: string;
@@ -42,6 +45,7 @@ export interface LiveCourse {
   id: string;
   title: string;
   instructor_id: string | null;
+  thumbnail_url?: string | null;
 }
 export interface LiveInstructor {
   user_id: string;

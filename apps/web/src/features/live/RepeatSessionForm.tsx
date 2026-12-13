@@ -52,7 +52,7 @@ export function RepeatSessionForm({ endpoint, orgSlug, title }: { endpoint: stri
   return <section ref={section} tabIndex={-1} aria-label="Nueva impartición" className={styles.panel}>
     <h2>Volver a impartir: {title}</h2>
     <p>Se creará otra aula con la preparación y los materiales guardados en esta sesión. Su historial de asistencia, chat, respuestas y grabaciones comenzará vacío.</p>
-    <p className={styles.muted}>Los alumnos asignados al curso podrán acceder a la nueva sesión. Las invitaciones y notificaciones se envían después desde su ficha.</p>
+    <p className={styles.muted}>Se conserva la configuración de acceso de la sesión original. Puedes revisar los participantes en la nueva ficha; las invitaciones y notificaciones se envían después.</p>
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {confirmed ? <div role="group" aria-label="Confirmar nueva impartición" className={styles.toolbar}>
       <p>{liveDate(request?.starts ?? new Date(startsAt).toISOString())} · {zone} ({offset(new Date(request?.starts ?? startsAt))}). La sesión anterior conservará su historial.</p>

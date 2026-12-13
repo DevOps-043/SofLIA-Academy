@@ -9,8 +9,9 @@ evolucionó: escenas, materiales, quizzes, prácticas y notas privadas. Los arch
 deben tener objetos independientes bajo el identificador nuevo.
 
 No copiar asistencia, respuestas, entregas, chat, consentimientos, salas,
-grabaciones, invitaciones ni publicaciones de documentos. La audiencia continúa
-determinada por las asignaciones del curso, igual que en una programación normal.
+grabaciones, invitaciones ni publicaciones de documentos. Tras integrar la gestión
+de participantes de main, se conserva atómicamente la configuración de acceso
+de la sesión original, sin ampliar una selección a todos los alumnos del curso.
 
 El actor debe poder gestionar la sesión histórica y ser el instructor actual del
 curso activo. Revalidar membresía, tenant, autoría, estado y revisión bajo bloqueo
@@ -27,11 +28,13 @@ los reintentos conservan esa clave y fecha. No reabrir estados terminales.
   reintento con la misma clave y enlace al aula nueva.
 - [x] Regresiones SQL, servidor y UI; revisión final y evidencia.
 
-Estado local: implementado y verificado. Regresión del área: 417 pruebas en 59
-archivos aprobadas. [Evidencia y límites](../reports/repeat-live-session/verification.md).
+Estado: implementado e integrado con main `91d5d7d42`. Regresión de integración:
+460 pruebas en 63 archivos aprobadas.
+[Evidencia y límites](../reports/repeat-live-session/verification.md).
 
 ## Entrega
 
 Aplicar la migración antes de publicar Academy. No requiere cambiar IPC o el
 runtime de Hub: la nueva sesión entra por el catálogo y estudio existentes.
-Este trabajo no autoriza migración remota, publicación ni cambios de datos reales.
+La autorización posterior cubre commits, integración de main y push al repositorio.
+La migración remota y los cambios de datos reales siguen fuera del alcance.

@@ -1,155 +1,211 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "next/navigation";
-import { Plus, X } from "lucide-react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import useSWR from "swr";
-import { useTranslation } from 'react-i18next';
+import { AlertCircle, CalendarPlus, CheckCircle2, Radio, X } from "lucide-react";
+import { cn } from "@/shared/utils/cn";
 import { liveFetch } from "./client";
-import { courseSchedulingGuideSchema, type CourseSchedulingGuide } from './scheduling-guide.contract';
-import { CourseSchedulingGuidance } from './CourseSchedulingGuidance';
+import { courseSchedulingGuideSchema, type CourseSchedulingGuide } from "./scheduling-guide.contract";
+import { CourseSchedulingGuidance } from "./CourseSchedulingGuidance";
+import { LIVE_SESSION_DESCRIPTION_MAX_LENGTH, LIVE_SESSION_TITLE_MAX_LENGTH } from "./schemas";
 import type { LiveCourse } from "./types";
-import styles from "./Live.module.css";
-import panel from "./InstructorPanel.module.css";
+import { CoursePicker } from "./in-live/new-session/CoursePicker";
+import { SessionTypePicker, type SessionKind } from "./in-live/new-session/SessionTypePicker";
+import { SessionScheduleFields } from "./in-live/new-session/SessionScheduleFields";
+import { CalendarDeliveryPicker, type CalendarChoice } from "./in-live/new-session/CalendarDeliveryPicker";
+import styles from "./in-live/new-session/NewSession.module.css";
 
-export function InstructorScheduleForm({ orgSlug, courses, busy, error, notice, schedule }: {
+const DEFAULT_DURATION = "60";
+
+interface InstructorScheduleFormProps {
   orgSlug: string;
   courses: LiveCourse[];
   busy: boolean;
   error: string;
-  notice: string;
-  schedule: (event: FormEvent<HTMLFormElement>) => Promise<void>;
-}) {
-  const { t } = useTranslation('instructor');
-  const [courseId, setCourseId] = useState('');
+  notice?: string;
+  /** Devuelve `true` cuando todas las fechas quedaron programadas. */
+  schedule: (event: FormEvent<HTMLFormElement>) => Promise<boolean | void>;
+  onScheduled?: () => void;
+  onClose?: () => void;
+}
+
+/** Formulario "Nueva sesión": curso → tipo → detalles → fechas → invitaciones. */
+export function InstructorScheduleForm({
+  orgSlug, courses, busy, error, notice, schedule, onScheduled, onClose,
+}: InstructorScheduleFormProps) {
+  const { t } = useTranslation("instructor");
+  const [courseId, setCourseId] = useState("");
+  const [sessionType, setSessionType] = useState<SessionKind>("meeting");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [duration, setDuration] = useState(DEFAULT_DURATION);
+  const [calendar, setCalendar] = useState<CalendarChoice | undefined>();
+  const [dateIds, setDateIds] = useState([0]);
+  const nextDateId = useRef(1);
+
   const guide = useSWR<CourseSchedulingGuide>(courseId
     ? `/api/${encodeURIComponent(orgSlug)}/instructor/courses/${courseId}/scheduling` : null,
     async (url: string) => courseSchedulingGuideSchema.parse(await liveFetch(url)));
   const currentGuide = guide.data?.courseId === courseId ? guide.data : undefined;
-  const standard = currentGuide?.kind === 'standard' && !guide.error;
-  const [dates, setDates] = useState([0]);
-  const nextDate = useRef(1);
-  const calendarUrl = `/api/${orgSlug}/instructor/calendar`;
-  const { data, mutate } = useSWR<{ connected: string[] }>(calendarUrl, liveFetch);
-  const connected = data?.connected ?? [];
-  const calendarStatus = useSearchParams()?.get("calendar");
-  const formRef = useRef<HTMLFormElement>(null);
-  const [calendarError, setCalendarError] = useState("");
-  const [calendar, setCalendar] = useState<string | undefined>();
-  const defaultCalendar = connected[0] ?? "";
+  const standard = currentGuide?.kind === "standard" && !guide.error;
+  const showSessionFields = !courseId || standard;
 
-  useEffect(() => {
-    if (window.location.hash === "#programar") formRef.current?.scrollIntoView();
-  }, []);
+  function resetFields() {
+    setCourseId("");
+    setSessionType("meeting");
+    setTitle("");
+    setDescription("");
+    setDuration(DEFAULT_DURATION);
+    setCalendar(undefined);
+    setDateIds([0]);
+  }
 
-  async function disconnect(provider: string) {
-    setCalendarError("");
-    try {
-      await liveFetch(`${calendarUrl}/${provider}`, {}, "DELETE");
-      setCalendar(undefined);
-      await mutate();
-    } catch (failure) {
-      setCalendarError(failure instanceof Error ? failure.message : "No se pudo desconectar el calendario.");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    if (!standard || busy) {
+      event.preventDefault();
+      return;
     }
+    const scheduled = await schedule(event);
+    if (scheduled === true) onScheduled?.();
   }
 
   return (
     <form
       id="programar"
-      ref={formRef}
       tabIndex={-1}
       aria-labelledby="instructor-schedule"
-      className={`${styles.panel} ${styles.form} ${panel.anchor}`}
-      onSubmit={event => { if (!standard || busy) { event.preventDefault(); return; } return schedule(event); }}
-      onReset={() => { setDates([0]); setCalendar(undefined); setCourseId(''); }}
+      className={styles.form}
+      onSubmit={submit}
+      onReset={resetFields}
     >
-      <h2 id="instructor-schedule" className={styles.sectionTitle}>Nueva sesión</h2>
-      {calendarStatus === "connected" && <p role="status" className={styles.notice}>Calendario conectado.</p>}
-      {calendarStatus === "error" && <p role="alert" className={styles.error}>No se pudo conectar el calendario.</p>}
-      {notice && <p role="status" className={styles.notice}>{notice}</p>}
-      {error && <p role="alert" className={styles.error}>{error}</p>}
-      {!courses.length && <p className={styles.muted}>Todavía no tienes cursos disponibles para programar una sesión.</p>}
-      <label>
-        Curso
-        <select name="course" className={styles.input} required value={courseId} disabled={busy}
-          onChange={event => setCourseId(event.target.value)}>
-          <option value="" disabled>Selecciona tu curso</option>
-          {courses.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}
-        </select>
-      </label>
-      {courseId && !currentGuide && !guide.error && <p role="status">{t('hybridScheduling.loading', 'Comprobando cómo programar este curso…')}</p>}
-      {guide.error && <div role="alert" className={styles.error}>
-        <p>{t('hybridScheduling.loadError', 'No se pudo comprobar la programación. Actualiza el estado antes de continuar.')}</p>
-        <button type="button" className={styles.secondary} onClick={() => void guide.mutate()}>{t('hybridScheduling.refresh', 'Actualizar estado')}</button>
-      </div>}
-      {!guide.error && currentGuide?.kind === 'hybrid' && <CourseSchedulingGuidance orgSlug={orgSlug} guide={currentGuide} />}
-      {(!courseId || standard) && <>
-      <label>
-        Tipo de sesión
-        <select name="session_type" className={styles.input} defaultValue="meeting">
-          <option value="meeting">Reunión</option>
-          <option value="webinar">Webinar</option>
-        </select>
-      </label>
-      <label>
-        Título
-        <input name="title" className={styles.input} maxLength={160} required />
-      </label>
-      <label>
-        Descripción
-        <textarea name="description" className={styles.input} maxLength={4000} rows={3} />
-      </label>
-      {dates.map((date, index) => (
-        <div key={date} className={panel.dateRow}>
-          <label>
-            {index === 0 ? "Fecha y hora local" : `Fecha y hora local ${index + 1}`}
-            <input name="starts" type="datetime-local" className={styles.input} required />
-          </label>
-          {index > 0 && (
-            <button
-              type="button" className={styles.secondary} aria-label={`Quitar fecha ${index + 1}`}
-              disabled={busy} onClick={() => setDates((current) => current.filter((item) => item !== date))}
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
+      <header className={styles.header}>
+        <p className={styles.headerEyebrow}><Radio aria-hidden="true" /> {t("inLive.form.eyebrow", "Programar en SofLIA Hub")}</p>
+        <h2 id="instructor-schedule" className={styles.headerTitle}>{t("inLive.form.title", "Nueva sesión")}</h2>
+        <p className={styles.headerDescription}>
+          {t("inLive.form.subtitle", "Elige el curso, el formato y las fechas. Tus alumnos recibirán el aviso en SofLIA y, si lo eliges, una invitación en su calendario.")}
+        </p>
+        {onClose && (
+          <button type="button" className={styles.close} onClick={onClose} aria-label={t("inLive.form.close", "Cerrar")}>
+            <X aria-hidden="true" />
+          </button>
+        )}
+      </header>
+
+      <div className={styles.content}>
+        {notice && (
+          <p role="status" className={cn(styles.message, styles.messageSuccess)}>
+            <CheckCircle2 aria-hidden="true" /> {notice}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className={cn(styles.message, styles.messageError)}>
+            <AlertCircle aria-hidden="true" /> {error}
+          </p>
+        )}
+
+        <FormSection step={1} title={t("inLive.form.course", "Curso")} hint={t("inLive.form.courseHint", "La sesión se vincula al curso y hereda su imagen.")}>
+          {courses.length ? (
+            <CoursePicker courses={courses} value={courseId} disabled={busy} onChange={setCourseId} />
+          ) : (
+            <p className={cn(styles.message, styles.messageInfo)}>
+              {t("inLive.form.noCourses", "Todavía no tienes cursos disponibles para programar una sesión.")}
+            </p>
           )}
-        </div>
-      ))}
-      <button
-        type="button" className={styles.secondary} disabled={busy || dates.length >= 12}
-        onClick={() => {
-          const id = nextDate.current++;
-          setDates((current) => [...current, id]);
-        }}
-      >
-        <Plus size={16} aria-hidden="true" /> Añadir fecha
-      </button>
-      <label>
-        Duración en minutos
-        <input name="duration" type="number" min={15} max={480} defaultValue={60} className={styles.input} required />
-      </label>
-      <label>
-        Calendario para enviar invitaciones
-        <select name="calendar" className={styles.input} value={calendar ?? defaultCalendar}
-          onChange={(event) => setCalendar(event.target.value)}>
-          <option value="">Solo notificación en SofLIA</option>
-          {connected.includes("google") && <option value="google">Google Calendar</option>}
-          {connected.includes("microsoft") && <option value="microsoft">Microsoft Outlook</option>}
-        </select>
-      </label>
-      <div className={styles.actions}>
-        {(["google", "microsoft"] as const).map((provider) => {
-          const name = provider === "google" ? "Google" : "Outlook";
-          return connected.includes(provider)
-            ? <button type="button" key={provider} disabled={busy} className={styles.secondary} onClick={() => void disconnect(provider)}>Desconectar {name}</button>
-            : <a key={provider} className={styles.secondary} href={`${calendarUrl}/${provider}`}>Conectar {name}</a>;
-        })}
+          {courseId && !currentGuide && !guide.error && (
+            <p role="status" className={cn(styles.message, styles.messageInfo)}>
+              {t("hybridScheduling.loading", "Comprobando cómo programar este curso…")}
+            </p>
+          )}
+          {guide.error && (
+            <div role="alert" className={cn(styles.message, styles.messageError)}>
+              <AlertCircle aria-hidden="true" />
+              <span>{t("hybridScheduling.loadError", "No se pudo comprobar la programación. Actualiza el estado antes de continuar.")}</span>
+              <button type="button" className={styles.messageAction} onClick={() => void guide.mutate()}>
+                {t("hybridScheduling.refresh", "Actualizar estado")}
+              </button>
+            </div>
+          )}
+          {!guide.error && currentGuide?.kind === "hybrid" && <CourseSchedulingGuidance orgSlug={orgSlug} guide={currentGuide} />}
+        </FormSection>
+
+        {showSessionFields && (
+          <>
+            <FormSection step={2} title={t("inLive.form.type", "Tipo de sesión")}>
+              <SessionTypePicker value={sessionType} onChange={setSessionType} />
+            </FormSection>
+
+            <FormSection step={3} title={t("inLive.form.details", "Detalles")}>
+              <label className={styles.field}>
+                <span className={styles.fieldRow}>
+                  {t("inLive.form.titleLabel", "Título")}
+                  <span className={styles.counter} aria-hidden="true">{title.length}/{LIVE_SESSION_TITLE_MAX_LENGTH}</span>
+                </span>
+                <input
+                  name="title" className={styles.input} maxLength={LIVE_SESSION_TITLE_MAX_LENGTH} required disabled={busy}
+                  value={title} onChange={(event) => setTitle(event.target.value)}
+                  placeholder={t("inLive.form.titlePlaceholder", "Ej. Sesión de dudas: módulo 2")}
+                />
+              </label>
+              <label className={styles.field}>
+                <span className={styles.fieldRow}>
+                  {t("inLive.form.description", "Descripción")}
+                  <span className={styles.counter} aria-hidden="true">{description.length}/{LIVE_SESSION_DESCRIPTION_MAX_LENGTH}</span>
+                </span>
+                <textarea
+                  name="description" className={styles.input} maxLength={LIVE_SESSION_DESCRIPTION_MAX_LENGTH} rows={3} disabled={busy}
+                  value={description} onChange={(event) => setDescription(event.target.value)}
+                  placeholder={t("inLive.form.descriptionPlaceholder", "¿Qué verán los alumnos y cómo deben prepararse?")}
+                />
+              </label>
+            </FormSection>
+
+            <FormSection step={4} title={t("inLive.form.schedule", "Fecha y duración")}>
+              <SessionScheduleFields
+                dateIds={dateIds} busy={busy} duration={duration} onDurationChange={setDuration}
+                onAddDate={() => setDateIds((current) => [...current, nextDateId.current++])}
+                onRemoveDate={(id) => setDateIds((current) => current.filter((item) => item !== id))}
+              />
+            </FormSection>
+
+            <FormSection
+              step={5} title={t("inLive.form.delivery", "Invitaciones")}
+              hint={t("inLive.form.deliveryHint", "Los alumnos siempre reciben la notificación en SofLIA. Conecta un calendario para enviarles además una invitación con recordatorio.")}
+            >
+              <CalendarDeliveryPicker orgSlug={orgSlug} busy={busy} value={calendar} onChange={setCalendar} />
+            </FormSection>
+          </>
+        )}
       </div>
-      {calendarError && <p role="alert" className={styles.error}>{calendarError}</p>}
-      <button className={styles.button} disabled={busy || !courses.length || !standard}>
-        <Plus size={16} aria-hidden="true" /> {busy ? "Programando…" : "Programar sesión en SofLIA Hub"}
-      </button>
-      </>}
+
+      {showSessionFields && (
+        <footer className={styles.footer}>
+          <ul className={styles.summary} aria-label={t("inLive.form.summary", "Resumen")}>
+            <li>{sessionType === "webinar" ? t("inLive.form.webinar", "Webinar") : t("inLive.form.meeting", "Reunión")}</li>
+            <li>{t("inLive.form.datesCount", { count: dateIds.length, defaultValue: "{{count}} fecha(s)" })}</li>
+            <li>{t("inLive.card.minutes", { count: Number(duration) || 0, defaultValue: "{{count}} min" })}</li>
+          </ul>
+          <button type="submit" className={styles.submit} disabled={busy || !courses.length || !standard}>
+            {busy ? <span className={styles.spinner} aria-hidden="true" /> : <CalendarPlus aria-hidden="true" />}
+            {busy ? t("inLive.form.submitting", "Programando…") : t("inLive.form.submit", "Programar sesión en SofLIA Hub")}
+          </button>
+        </footer>
+      )}
     </form>
+  );
+}
+
+function FormSection({ step, title, hint, children }: { step: number; title: string; hint?: string; children: ReactNode }) {
+  return (
+    <section className={styles.section} aria-label={title}>
+      <div className={styles.sectionHeader}>
+        <span className={styles.step} aria-hidden="true">{step}</span>
+        <div>
+          <h3 className={styles.sectionTitle}>{title}</h3>
+          {hint && <p className={styles.sectionHint}>{hint}</p>}
+        </div>
+      </div>
+      {children}
+    </section>
   );
 }

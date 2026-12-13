@@ -2,7 +2,8 @@
 
 Fecha: 12 dic 2026. Rama `codex/repeat-live-session`, base `9e77348c3`.
 Implementación aislada en un worktree de Academy; no se modificaron los cambios
-existentes del checkout principal. No hay commits, push, despliegue, migración
+existentes del checkout principal. Esta sección registra la validación inicial;
+la integración y publicación en Git se detallan al final. No se ejecutó migración
 remota ni creación de aulas reales.
 
 ## Comportamiento
@@ -11,7 +12,7 @@ La ficha de una sesión finalizada ofrece «Volver a impartir» al instructor
 actual del curso que también puede gestionarla. Una fecha futura y confirmación
 crean otra sesión con archivos independientes y la preparación que quedó
 guardada en el aula original. La nueva sesión conserva procedencia, sin
-copiar datos de participantes, publicaciones de documentos ni grabaciones.
+copiar actividad de participantes, publicaciones de documentos ni grabaciones.
 
 La fuente, sus permisos y la revisión se revalidan bajo bloqueo al finalizar.
 La creación de sesión, credenciales, estado, adjuntos y procedencia es atómica.
@@ -64,7 +65,7 @@ veces sobre la base sintética.
 
 ## Operación y límites
 
-Aplicar `20261213010000_repeat_live_session.sql` en SOFIA/Academy antes de
+Aplicar `20261213020000_repeat_live_session.sql` en SOFIA/Academy antes de
 publicar el código. La migración conserva los datos históricos y no requiere
 cambios en Hub. Revertir la aplicación conservando esquema, aulas y procedencia;
 no eliminar las nuevas sesiones como rollback.
@@ -76,3 +77,35 @@ Se mantienen los límites del estudio de 25 MB por archivo. El formulario retien
 la clave de reintento mientras permanece montado; tras recargar, comprobar el
 historial antes de iniciar otra solicitud. No se ejecutó build ni se afirma
 que una compuerta global de Academy o Hub esté aprobada.
+
+## Integración con main · 12 dic 2026
+
+Tras la autorización del usuario para integrar y subir a main, se guardó la
+implementación en `48335693d` y se incorporó main remoto `91d5d7d42`. Se
+conservaron los rediseños de In Live, panel del instructor y talleres híbridos,
+los permisos por sesión, la gestión de participantes y la acción de múltiples
+ediciones con entrega por calendario. Los conflictos en la ficha, API y tipos
+se resolvieron incorporando nuestros campos sobre la versión nueva de main.
+
+Las dos acciones tienen contratos distintos: «Programar nueva edición» conserva
+la configuración o usa la plantilla vigente; «Volver a impartir» copia la
+preparación guardada en el aula finalizada. La segunda conserva ahora también
+la audiencia de origen en la misma transacción, evitando ampliar una selección
+al curso completo. Hay regresiones de acceso seleccionado y organizacional.
+
+La migración nueva se renombró a `20261213020000_repeat_live_session.sql` para
+ordenarla después de `20261213011855_hybrid_preparation_after_insert.sql`,
+ya presente en main. No se modificó ninguna migración anterior ya publicada.
+
+Sobre la integración: 55 pruebas focalizadas aprobadas en 6 archivos (copias,
+ediciones y privacidad); tipos focalizados y ESLint de los 14 archivos afectados
+aprobados. La regresión ampliada de In Live, entrega/calendario y receptor híbrido
+aprobó **460 pruebas en 63 archivos**, en 233,32 s. La migración con su nombre
+definitivo pasó 18 pruebas y la ficha rediseñada pasó su regresión de ciclo de
+vida, incluyendo coexistencia de ambas acciones. Los conteos se solapan.
+
+El índice no contiene conflictos y el diff propio frente a main pasa
+`git diff origin/main --check`; el comprobador de conflictos del proyecto pasó
+después de registrar el renombrado de la migración en el índice. Se retiraron los
+archivos temporales de verificación. La entrega Git autorizada integra ambas
+historias, sin force push. No se aplicaron migraciones ni se operaron aulas reales.

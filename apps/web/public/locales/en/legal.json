@@ -83,7 +83,7 @@
         {
           "number": 8,
           "title": "Calendar and Third-Party Service Integrations",
-          "content": "The Platform may offer optional integrations with Google Calendar or Microsoft Outlook to improve study planning. By authorizing them, you agree that we access only availability information, not the content, titles, or details of your events. You can revoke access at any time from your account settings."
+          "content": "Instructors can optionally connect Google Calendar or Microsoft Outlook in In Live to send and cancel session invitations. The consent screen lists the permissions requested. Instructors can disconnect their calendar at any time."
         },
         {
           "number": 9,
@@ -157,12 +157,12 @@
         {
           "number": 3,
           "title": "Calendar Integration",
-          "content": "When you authorize Google Calendar or Microsoft Outlook integrations, we access only availability information to create or adjust your study plan.",
+          "content": "When an instructor connects Google Calendar or Microsoft Outlook in In Live, SofLIA uses the granted permission to create and cancel session invitations on the account’s primary calendar. Connecting a calendar is optional.",
           "list": [
-            "We do not read or store titles, descriptions, attendees, or event details from personal or work calendars.",
-            "The information is used only to verify available time slots.",
-            "You can revoke access from your account settings.",
-            "The integration follows Google and Microsoft data policies and applicable law."
+            "To create the event, SofLIA sends the calendar provider the session title, date, duration, and link, plus the email addresses of eligible participants. The provider delivers invitations and cancellation notices.",
+            "SofLIA keeps authorization tokens encrypted while the account is connected and stores the event ID to manage the corresponding invitation.",
+            "Instructors can remove stored tokens by disconnecting their calendar in In Live. They can also revoke permission through their account with the provider. Existing events can be managed in the calendar.",
+            "SofLIA uses data from Google Calendar only to manage In Live invitations and follows the Limited Use restrictions in the Google Workspace user data and developer policy. That data stays outside advertising and AI model training systems."
           ]
         },
         {

@@ -1,4 +1,5 @@
--- SOFIA / Academy. Requiere Video SDK, estudio y reutilización híbrida.
+-- SOFIA / Academy. Requiere Video SDK, estudio, reutilización híbrida y audiencias.
+-- Ordenada después de 20261213011855_hybrid_preparation_after_insert.
 -- Reejecutable; no modifica sesiones históricas. Aplicar antes de la aplicación.
 -- Recuperación: revertir aplicación conservando las aulas y su procedencia.
 begin;
@@ -116,6 +117,11 @@ begin
   insert into public.live_studio_revisions(session_id,revision) values(result.id,1);
   insert into public.live_session_repetitions(session_id,source_session_id,organization_id,actor_id)
     values(result.id,p_source,org,actor);
+  -- La audiencia personalizada no debe convertirse en acceso para todo el curso.
+  -- live_save_session_audience toma el mismo lock de live_sessions que la fuente.
+  insert into public.live_session_audiences(session_id,mode,user_ids,team_ids,revision,updated_by)
+    select result.id,mode,user_ids,team_ids,1,actor
+    from public.live_session_audiences where session_id=p_source;
   insert into public.hybrid_publication_live_sessions
     (source_organization_id,artifact_id,template_id,publication_id,session_id,prepared_at,source_revision,preparation_revision)
     select source_organization_id,artifact_id,template_id,publication_id,result.id,now(),source_revision,preparation_revision

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import type { PGlite } from '@electric-sql/pglite';
 import { NextRequest } from 'next/server';
-import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { administrationClient, administrationDatabase, future, preparation, qa, seedAdministration } from './session-administration.fixture';
 import { editSessionAdministration } from '../services/session-administration.service';
 import { administrationContext } from './session-administration.fixture';
@@ -11,6 +11,8 @@ import { POST as hubStudio } from '@/app/api/auth/live/studio/route';
 import { GET as academyDetail } from '@/app/api/[orgSlug]/live/[sessionId]/route';
 import { GET as assignmentRead } from '@/app/api/[orgSlug]/live/[sessionId]/assignment/route';
 import { GET as adminRead, PATCH as adminEdit } from '@/app/api/[orgSlug]/live/[sessionId]/administration/route';
+import { GET as audienceRead, PUT as audienceSave } from '@/app/api/[orgSlug]/live/[sessionId]/audience/route';
+import { GET as audienceMembers } from '@/app/api/[orgSlug]/live/[sessionId]/audience/members/route';
 import { liveActorContext } from '../server';
 import { SessionService } from '@/features/auth/services/session.service';
 
@@ -78,6 +80,29 @@ it('emite acceso Video SDK al nuevo instructor con el aula y rol conservados sin
   expect(claims).toMatchObject({session_key:qa.session,user_key:qa.next,role_type:1,tpc:'qa_aula'});
   expect((await studioRequest(qa.teacher,'zoom')).status).toBe(403);
 });
+it('concede ingreso audiovisual de participante a un administrador admitido por el instructor', async () => {
+  for (const [key, value] of Object.entries({
+    ZOOM_VIDEO_SDK_KEY: 'sdk_sintetica',
+    ZOOM_VIDEO_SDK_SECRET: 'secreto_sintetico',
+    ZOOM_VIDEO_ACCOUNT_ID: 'cuenta_sintetica',
+    ZOOM_VIDEO_API_KEY: 'api_sintetica',
+    ZOOM_VIDEO_RECORDING_PRIVACY_APPROVED: 'true',
+  })) vi.stubEnv(key, value);
+
+  expect((await studioRequest(qa.admin, 'zoom')).status).toBe(403);
+  await db.query(
+    "select public.live_save_session_audience($1,$2,$3,0,'organization','{}','{}')",
+    [qa.org, qa.teacher, qa.session],
+  );
+  const response = await studioRequest(qa.admin, 'zoom');
+  expect(response.status).toBe(200);
+  const { zoom } = await response.json();
+  expect(zoom).toMatchObject({ provider: 'zoom-video', sessionName: 'qa_aula' });
+  const claims = JSON.parse(Buffer.from(zoom.token.split('.')[1], 'base64url').toString());
+  expect(claims).toMatchObject({ session_key: qa.session, user_key: qa.admin, role_type: 0 });
+  expect((await studioRequest(qa.outsider, 'zoom')).status).toBe(403);
+});
+
 it('aplica denegación HTTP, validación estricta y 409 de versión sin publicar datos de auditoría',async()=>{
   vi.mocked(SessionService.getCurrentUser).mockResolvedValue({id:qa.teacher} as never);
   expect((await adminRead(request('/api/qa-escuela/live/'+qa.session+'/administration',qa.teacher),params)).status).toBe(403);
@@ -99,4 +124,52 @@ it('el instructor cancela la invitación desde producto sin cancelar la sesión 
   expect(outbound).toHaveBeenCalledWith('https://www.googleapis.com/calendar/v3/calendars/primary/events/evento_sintetico?sendUpdates=all',expect.objectContaining({method:'DELETE'}));
   const result=await editSessionAdministration(administrationContext(db),qa.session,{action:'reschedule',expected_revision:0,starts_at:future,time_zone:'America/Mexico_City'});
   expect(result.session).toMatchObject({id:qa.session,status:'scheduled'});
+});
+
+describe('acceso de participantes gestionado por un administrador', () => {
+  const audiencePath='/api/qa-escuela/live/'+qa.session+'/audience';
+  const as=(user:string)=>vi.mocked(SessionService.getCurrentUser).mockResolvedValue({id:user} as never);
+  const read=async(user:string,path=audiencePath)=>{as(user);return audienceRead(request(path,user),params);};
+  const members=async(user:string,query='')=>{as(user);return audienceMembers(request(audiencePath+'/members'+query,user),params);};
+  const save=async(user:string,body:unknown)=>{as(user);return audienceSave(new NextRequest('https://academy.test'+audiencePath,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),params);};
+
+  it('un administrador que no es el instructor consulta, guarda y ve el acceso efectivo', async () => {
+    const directory=await read(qa.admin);
+    expect(directory.status).toBe(200);
+    expect(await directory.json()).toMatchObject({mode:'course',revision:0,closed:false});
+
+    // Sin asignaciones del curso (caso Architect) nadie entra; los totales lo hacen visible.
+    const empty=await members(qa.admin);
+    expect(empty.status).toBe(200);
+    expect(await empty.json()).toEqual({total:0,matching:0,members:[],has_more:false,course_total:0,organization_total:3});
+
+    expect((await save(qa.admin,{mode:'selected',revision:0,user_ids:[qa.learner],team_ids:[]})).status).toBe(200);
+    const selected=await (await members(qa.admin)).json();
+    expect(selected).toMatchObject({total:1,members:[{id:qa.learner,name:'Alumno QA'}]});
+
+    expect((await save(qa.admin,{mode:'organization',revision:1,user_ids:[],team_ids:[]})).status).toBe(200);
+    const everyone=await (await members(qa.admin)).json();
+    // El instructor de la sesión entra como anfitrión y no se lista.
+    expect(everyone.total).toBe(3);
+    expect(everyone.members.map((member:{id:string})=>member.id)).not.toContain(qa.teacher);
+    expect(await (await members(qa.admin,'?q=alumno')).json()).toMatchObject({total:3,matching:1,members:[{id:qa.learner}]});
+  });
+
+  it('el instructor asignado conserva la gestión y los demás miembros no pueden consultarla', async () => {
+    expect((await read(qa.teacher)).status).toBe(200);
+    expect((await members(qa.teacher)).status).toBe(200);
+    for (const user of [qa.learner,qa.next]) {
+      expect((await read(user)).status).toBe(403);
+      expect((await members(user)).status).toBe(403);
+      expect((await save(user,{mode:'organization',revision:0,user_ids:[],team_ids:[]})).status).toBe(403);
+    }
+  });
+
+  it('rechaza versiones obsoletas y usuarios de otra organización', async () => {
+    expect((await save(qa.admin,{mode:'organization',revision:0,user_ids:[],team_ids:[]})).status).toBe(200);
+    const stale=await save(qa.admin,{mode:'course',revision:0,user_ids:[],team_ids:[]});
+    expect(stale.status).toBe(409);
+    const foreign=await save(qa.admin,{mode:'selected',revision:1,user_ids:[qa.outsider],team_ids:[]});
+    expect(foreign.status).toBe(400);
+  });
 });
