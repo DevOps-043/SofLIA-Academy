@@ -91,7 +91,74 @@
       "activity": "La sesión ya registra actividad. Requiere revisión antes de editarla.",
       "calendar": "El instructor debe cancelar primero las invitaciones de calendario desde esta sesión."
     },
-    "cancelInvitation": "Cancelar invitación de calendario"
+    "cancelInvitation": "Cancelar invitación de calendario",
+    "subtitle": "Cambia el instructor o el horario de esta sesión. Cada cambio queda auditado.",
+    "current": "Situación actual",
+    "duration": "Duración",
+    "minutes": "{{count}} min",
+    "reassignTitle": "Instructor de la sesión",
+    "reassignHint": "Solo aparecen instructores activos y habilitados en esta organización.",
+    "rescheduleTitle": "Fecha y hora",
+    "rescheduleHint": "Se conservan la duración, la preparación y la configuración del aula.",
+    "historyBy": "por {{name}}"
+  },
+  "sessionAudience": {
+    "title": "Participantes de la sesión",
+    "subtitle": "Define quién puede entrar con su propia cuenta y revisa quién tiene acceso hoy.",
+    "loading": "Cargando participantes…",
+    "retry": "Reintentar",
+    "incompatible": "Academy devolvió una lista de participantes incompatible.",
+    "closed": "La sesión está cerrada. El acceso ya no se puede cambiar.",
+    "modeLegend": "¿Quién puede entrar?",
+    "modes": {
+      "course": {
+        "title": "Usuarios con el curso asignado",
+        "hint": "Entran quienes tienen asignado el curso de esta sesión."
+      },
+      "organization": {
+        "title": "Toda la organización",
+        "hint": "Entran todos los miembros activos de la organización."
+      },
+      "selected": {
+        "title": "Usuarios y equipos elegidos",
+        "hint": "Solo entran las personas y los miembros de los equipos que elijas."
+      }
+    },
+    "people_one": "{{count}} persona",
+    "people_other": "{{count}} personas",
+    "selections_one": "{{count}} elegido",
+    "selections_other": "{{count}} elegidos",
+    "courseEmpty": "Nadie tiene asignado este curso todavía, así que nadie podrá entrar. Elige la organización o selecciona usuarios y equipos.",
+    "pickerTitle": "Elige usuarios y equipos",
+    "searchLabel": "Buscar usuarios o equipos",
+    "searchPlaceholder": "Nombre, usuario o correo",
+    "search": "Buscar",
+    "users": "Usuarios",
+    "teams": "Equipos",
+    "selectedTitle": "Seleccionados",
+    "noneSelected": "Aún no has elegido usuarios ni equipos.",
+    "noResults": "Sin resultados.",
+    "remove": "Quitar {{name}}",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "pages": "Páginas del directorio",
+    "unavailableUser": "Usuario no disponible",
+    "unavailableTeam": "Equipo no disponible",
+    "unsaved": "Tienes cambios sin guardar. La lista de acceso se actualiza al guardar.",
+    "save": "Guardar acceso",
+    "saving": "Guardando…",
+    "discard": "Descartar cambios",
+    "saved": "Acceso a la sesión actualizado.",
+    "saveFailed": "No se pudo guardar el acceso.",
+    "members": {
+      "title": "Quién tiene acceso",
+      "hint": "Según el acceso guardado. El instructor de la sesión entra como anfitrión y no aparece aquí.",
+      "searchLabel": "Buscar entre quienes tienen acceso",
+      "empty": "Nadie puede entrar a esta sesión con el acceso guardado.",
+      "noMatches": "Nadie con acceso coincide con la búsqueda.",
+      "pages": "Páginas de participantes",
+      "showing": "Mostrando {{shown}} de {{total}}"
+    }
   },
   "hybridScheduling": {
     "heading": "Programación del taller híbrido",

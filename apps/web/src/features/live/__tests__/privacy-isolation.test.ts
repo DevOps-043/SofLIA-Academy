@@ -78,9 +78,13 @@ it('configura la audiencia de esta sesión, valida equipos y respeta los cambios
     method: 'PUT', body: JSON.stringify({ mode: 'selected', user_ids, team_ids, revision }),
   }), params);
 
-  vi.mocked(SessionService.getCurrentUser).mockResolvedValue({ id: qa.admin } as never);
+  // Un miembro sin rol administrativo ni la sesión asignada no consulta ni cambia el acceso.
+  vi.mocked(SessionService.getCurrentUser).mockResolvedValue({ id: qa.learner } as never);
   expect((await readAudience(new NextRequest(endpoint), params)).status).toBe(403);
-  expect((await update([qa.admin], [ownTeam])).status).toBe(403);
+  expect((await update([qa.learner], [ownTeam])).status).toBe(403);
+  // El administrador de la organización sí gestiona el acceso de sesiones ajenas (p. ej. de Architect).
+  vi.mocked(SessionService.getCurrentUser).mockResolvedValue({ id: qa.admin } as never);
+  expect((await readAudience(new NextRequest(endpoint), params)).status).toBe(200);
   vi.mocked(SessionService.getCurrentUser).mockResolvedValue({ id: qa.teacher } as never);
   const directory = await readAudience(new NextRequest(endpoint + '?q=equipo'), params);
   expect(directory.status).toBe(200);

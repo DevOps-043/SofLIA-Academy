@@ -80,6 +80,7 @@ type LiveTables = {
 type LiveFunctions = {
   live_participant_allowed: { Args: { p_org: string; p_session: string; p_user: string }; Returns: boolean };
   live_read_session_audience: { Args: { p_org: string; p_session: string; p_user: string; p_query: string; p_offset: number }; Returns: Json };
+  live_session_audience_members: { Args: { p_org: string; p_session: string; p_user: string; p_query: string; p_offset: number }; Returns: Json };
   live_save_session_audience: {
     Args: { p_org: string; p_session: string; p_user: string; p_revision: number; p_mode: string; p_users: string[]; p_teams: string[] };
     Returns: number;

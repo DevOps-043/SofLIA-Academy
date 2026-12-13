@@ -89,12 +89,19 @@ sigue siendo el siguiente P0 y requiere una fase propia.
 
 ## Participantes por sesión
 
-En **In Live → Ver detalles → Quién puede ingresar**, el instructor de la sesión
-puede elegir el acceso por asignación de curso, para todos los miembros activos
-de la organización o para una selección de personas y equipos. La búsqueda de
+En **In Live → Ver detalles → Participantes de la sesión**, el instructor de la
+sesión o un administrador de la organización puede elegir el acceso por
+asignación de curso, para todos los miembros activos de la organización o para
+una selección de personas y equipos. El administrador lo necesita en sesiones
+programadas desde Architect, donde el curso suele no tener asignaciones y, con
+el modo por curso, nadie podría entrar; el panel lo advierte. La búsqueda de
 personas acepta nombre, usuario o correo y el selector conserva las selecciones
 al cambiar de página. Un equipo se resuelve con la membresía vigente dentro de
 su organización. El acceso a la sesión no crea una inscripción al curso.
+
+El panel muestra **Quién tiene acceso**: la lista efectiva según el acceso
+guardado (no el borrador), calculada con la misma regla que controla el ingreso
+y sin el instructor, que entra como anfitrión.
 
 La sesión de Academia determina al instructor que abre y conduce el aula. Los
 roles administrativos mantienen sus acciones en la ficha de Academy. Si otro
@@ -104,9 +111,16 @@ del aula, grabaciones y destinatarios de nuevas invitaciones de esa sesión.
 
 `GET /api/{orgSlug}/live/{sessionId}/audience?q=&page=0` devuelve la configuración
 y un directorio paginado. `PUT` en la misma ruta guarda modo, identificadores
-y revisión observada. La escritura exige instructor asignado, revalida audiencia
-bajo bloqueo y rechaza sesiones cerradas o revisiones obsoletas. El listado de
-personas, equipos y accesos se mantiene privado.
+y revisión observada. La escritura exige instructor asignado o administrador
+activo, revalida audiencia bajo bloqueo y rechaza sesiones cerradas o revisiones
+obsoletas. `GET .../audience/members?q=&page=0` devuelve quién tiene acceso
+(solo nombres; el correo sirve para buscar) y los totales por modo
+(`course_total`, `organization_total`). El listado de personas, equipos y
+accesos se mantiene privado.
+
+La [migración de gestión administrativa](../../supabase/migrations/20261212210000_live_session_audience_admin.sql)
+conserva firma y respuesta de lectura y guardado, por lo que se aplica antes del
+código. Sin ella, los administradores reciben 403 y la lista de acceso falla.
 
 La [migración de audiencia](../../supabase/migrations/20261212183649_live_session_audience.sql)
 se aplica antes de desplegar Academy compatible. Antes de editar audiencias,

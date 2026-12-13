@@ -3,12 +3,15 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { SWRConfig } from 'swr';
 import es from '../../../../public/locales/es/instructor.json';
 import { LiveSessionDetails } from '../LiveSessionDetails';
-import { SessionAudiencePanel } from "../SessionAudiencePanel";
-import { SessionAdministrationPanel } from '../SessionAdministrationPanel';
+import { SessionAdministrationPanel, SessionAudiencePanel } from "../session-management";
 import { sessionAdministrationSchema, sessionLocalInstant, type SessionAdministration } from '../session-administration.contract';
 
 vi.mock('../recordings/RecordingPanel',()=>({RecordingPanel:()=>null}));
-vi.mock('react-i18next',()=>({useTranslation:()=>({t:(key:string)=>key.split('.').reduce<unknown>((node,part)=>(node as Record<string,unknown>)?.[part],es) || key,i18n:{language:'es'}})}));
+// Resuelve claves de es.json e interpola {{valor}} como i18next.
+vi.mock('react-i18next',()=>({useTranslation:()=>({t:(key:string,options?:Record<string,unknown>)=>{
+  const value=key.split('.').reduce<unknown>((node,part)=>(node as Record<string,unknown>)?.[part],es) || key;
+  return typeof value==='string' ? value.replace(/\{\{(\w+)\}\}/g,(match,name:string)=>options?.[name]===undefined ? match : String(options[name])) : value;
+},i18n:{language:'es'}})}));
 const endpoint='/api/qa/live/51000000-0000-4000-8000-000000000009';
 const next='51000000-0000-4000-8000-000000000005';
 const original='51000000-0000-4000-8000-000000000004';
@@ -83,21 +86,79 @@ it('ofrece cancelar invitaciones al instructor sin cancelar la sesión programad
 });
 
 
-it('selecciona usuarios y equipos y guarda la audiencia de esta sesión', async () => {
-  const base = { mode: 'course', revision: 2, closed: false, user_ids: [], team_ids: [],
-    users: [{ id: next, name: 'Persona QA' }], teams: [{ id: original, name: 'Equipo QA' }],
-    selected_users: [], selected_teams: [], has_more: false };
-  const api = vi.fn(async (_url: string, request?: RequestInit) => ({
-    ok: true, json: async () => request?.method === 'PUT' ? { revision: 3 } : base,
+const audienceBase = { mode: 'course', revision: 2, closed: false, user_ids: [] as string[], team_ids: [] as string[],
+  users: [{ id: next, name: 'Persona QA' }], teams: [{ id: original, name: 'Equipo QA' }],
+  selected_users: [] as { id: string; name: string }[], selected_teams: [] as { id: string; name: string }[], has_more: false };
+const membersBase = { total: 0, matching: 0, members: [] as { id: string; name: string }[], has_more: false, course_total: 0, organization_total: 4 };
+function audienceApi(directory = audienceBase, members = membersBase) {
+  const api = vi.fn(async (url: string, request?: RequestInit) => ({
+    ok: true,
+    json: async () => request?.method === 'PUT' ? { revision: directory.revision + 1 }
+      : String(url).includes('/audience/members') ? members : directory,
   }));
-  vi.stubGlobal('fetch',api);
-  render(<SWRConfig value={{provider:()=>new Map(),dedupingInterval:0}}><SessionAudiencePanel endpoint={endpoint}/></SWRConfig>);
-  fireEvent.change(await screen.findByLabelText('Acceso a la sesión'), { target: { value: 'selected' } });
+  vi.stubGlobal('fetch', api);
+  return api;
+}
+const audiencePanel = () => render(<SWRConfig value={{provider:()=>new Map(),dedupingInterval:0}}><SessionAudiencePanel endpoint={endpoint}/></SWRConfig>);
+
+it('selecciona usuarios y equipos y guarda la audiencia de esta sesión', async () => {
+  const api = audienceApi();
+  audiencePanel();
+  fireEvent.click(await screen.findByRole('radio', { name: /Usuarios y equipos elegidos/ }));
   fireEvent.click(screen.getByRole('checkbox',{ name: 'Persona QA' }));
   fireEvent.click(screen.getByRole('checkbox',{ name: 'Equipo QA' }));
+  expect(screen.getByRole('button', { name: 'Quitar Persona QA' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{ name: 'Guardar acceso' }));
   expect(await screen.findByText('Acceso a la sesión actualizado.')).toBeInTheDocument();
   const put = api.mock.calls.find(([,request])=>request?.method==='PUT');
   expect(put?.[0]).toBe(endpoint+'/audience');
   expect(JSON.parse(String(put?.[1]?.body))).toEqual({ mode: 'selected', revision:2, user_ids:[next], team_ids:[original] });
+  // La lista de acceso efectivo se vuelve a consultar tras guardar.
+  expect(api.mock.calls.filter(([url]) => String(url).includes('/audience/members')).length).toBeGreaterThan(1);
+});
+
+it('quita una selección guardada desde su etiqueta y guarda la lista sin ella', async () => {
+  const api = audienceApi({ ...audienceBase, mode: 'selected', user_ids: [next], selected_users: [{ id: next, name: 'Persona QA' }] });
+  audiencePanel();
+  fireEvent.click(await screen.findByRole('button', { name: 'Quitar Persona QA' }));
+  expect(screen.getByText(es.sessionAudience.noneSelected)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar acceso' }));
+  await screen.findByText('Acceso a la sesión actualizado.');
+  const put = api.mock.calls.find(([,request])=>request?.method==='PUT');
+  expect(JSON.parse(String(put?.[1]?.body))).toEqual({ mode: 'selected', revision: 2, user_ids: [], team_ids: [] });
+});
+
+it('advierte cuando nadie tiene el curso asignado y nadie puede entrar', async () => {
+  audienceApi();
+  audiencePanel();
+  expect(await screen.findByText(es.sessionAudience.courseEmpty)).toBeInTheDocument();
+  expect(await screen.findByText(es.sessionAudience.members.empty)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Guardar acceso' })).toBeDisabled();
+});
+
+it('muestra quién tiene acceso según la configuración guardada', async () => {
+  audienceApi({ ...audienceBase, mode: 'organization' }, { ...membersBase, total: 2, matching: 2, organization_total: 2,
+    members: [{ id: next, name: 'Persona QA' }, { id: original, name: 'Ana Lucía Pérez' }] });
+  audiencePanel();
+  const list = await screen.findByRole('heading', { name: es.sessionAudience.members.title });
+  expect(list).toBeInTheDocument();
+  expect(await screen.findByText('Ana Lucía Pérez')).toBeInTheDocument();
+  expect(screen.getByText('AL')).toBeInTheDocument();
+  expect(screen.queryByText(es.sessionAudience.courseEmpty)).not.toBeInTheDocument();
+  expect(screen.getByRole('radio', { name: /Toda la organización/ })).toBeChecked();
+});
+
+it('muestra a un administrador la gestión de participantes aunque no sea el instructor', async () => {
+  const session={id:'51000000-0000-4000-8000-000000000009',organization_id:'org',course_id:'curso',instructor_id:original,title:'Taller Architect',description:'',starts_at:'2099-12-10T14:43:00Z',duration_minutes:90,status:'scheduled',created_at:'2026-12-10T00:00:00Z',zoom_meeting_id:null,course_instructor_name:'Anterior QA',session_instructor_name:'Anterior QA'};
+  vi.stubGlobal('fetch', vi.fn(async (url: unknown) => ({ ok: true, json: async () => {
+    const path = String(url);
+    if (path.includes('/administration')) return data;
+    if (path.includes('/audience/members')) return membersBase;
+    if (path.includes('/audience')) return audienceBase;
+    return { session, canManage: false, canJoin: true, isAdmin: true, isInstructor: false, hub_url: 'soflia://learning-session' };
+  } })));
+  render(<SWRConfig value={{provider:()=>new Map(),dedupingInterval:0}}><LiveSessionDetails orgSlug="qa" sessionId={session.id} instructor/></SWRConfig>);
+  expect(await screen.findByRole('heading', { name: es.sessionAudience.title })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Administrar esta sesión' })).toBeInTheDocument();
+  expect(await screen.findByText(es.sessionAudience.courseEmpty)).toBeInTheDocument();
 });

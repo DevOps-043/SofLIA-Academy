@@ -91,7 +91,74 @@
       "activity": "This session already has activity. Review it before editing.",
       "calendar": "The instructor must first cancel calendar invitations from this session."
     },
-    "cancelInvitation": "Cancel calendar invitation"
+    "cancelInvitation": "Cancel calendar invitation",
+    "subtitle": "Change the instructor or the time of this session. Every change is audited.",
+    "current": "Current details",
+    "duration": "Duration",
+    "minutes": "{{count}} min",
+    "reassignTitle": "Session instructor",
+    "reassignHint": "Only active instructors enabled in this organization are listed.",
+    "rescheduleTitle": "Date and time",
+    "rescheduleHint": "The duration, preparation and classroom settings are kept.",
+    "historyBy": "by {{name}}"
+  },
+  "sessionAudience": {
+    "title": "Session participants",
+    "subtitle": "Decide who can join with their own account and check who has access today.",
+    "loading": "Loading participants…",
+    "retry": "Retry",
+    "incompatible": "Academy returned an incompatible participant list.",
+    "closed": "This session is closed. Access can no longer be changed.",
+    "modeLegend": "Who can join?",
+    "modes": {
+      "course": {
+        "title": "Users assigned to the course",
+        "hint": "People who have this session's course assigned can join."
+      },
+      "organization": {
+        "title": "Entire organization",
+        "hint": "Every active member of the organization can join."
+      },
+      "selected": {
+        "title": "Selected users and teams",
+        "hint": "Only the people and team members you choose can join."
+      }
+    },
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "selections_one": "{{count}} selected",
+    "selections_other": "{{count}} selected",
+    "courseEmpty": "Nobody has this course assigned yet, so nobody will be able to join. Choose the organization or select users and teams.",
+    "pickerTitle": "Choose users and teams",
+    "searchLabel": "Search users or teams",
+    "searchPlaceholder": "Name, username or email",
+    "search": "Search",
+    "users": "Users",
+    "teams": "Teams",
+    "selectedTitle": "Selected",
+    "noneSelected": "You have not chosen any users or teams yet.",
+    "noResults": "No results.",
+    "remove": "Remove {{name}}",
+    "previous": "Previous",
+    "next": "Next",
+    "pages": "Directory pages",
+    "unavailableUser": "User unavailable",
+    "unavailableTeam": "Team unavailable",
+    "unsaved": "You have unsaved changes. The access list updates when you save.",
+    "save": "Save access",
+    "saving": "Saving…",
+    "discard": "Discard changes",
+    "saved": "Session access updated.",
+    "saveFailed": "Access could not be saved.",
+    "members": {
+      "title": "Who has access",
+      "hint": "Based on the saved access. The session instructor joins as host and is not listed here.",
+      "searchLabel": "Search people with access",
+      "empty": "Nobody can join this session with the saved access.",
+      "noMatches": "Nobody with access matches your search.",
+      "pages": "Participant pages",
+      "showing": "Showing {{shown}} of {{total}}"
+    }
   },
   "hybridScheduling": {
     "heading": "Hybrid workshop scheduling",

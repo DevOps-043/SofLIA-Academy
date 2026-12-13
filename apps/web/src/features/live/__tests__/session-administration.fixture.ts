@@ -22,7 +22,7 @@ export async function administrationDatabase() {
     create table instructor_calendar_events(session_id uuid primary key references live_sessions(id),provider text,remote_id text);
     create table hybrid_publication_live_sessions(session_id uuid unique references live_sessions(id),template_id uuid,publication_id uuid);
   `);
-  for (const file of ['20261019120000_live_video_sdk.sql','20261210120000_live_session_administration.sql','20261210120100_live_catalog_assignment_names.sql','20261210120000_live_session_administration.sql','20261210120100_live_catalog_assignment_names.sql','20261212183649_live_session_audience.sql','20261212183649_live_session_audience.sql'])
+  for (const file of ['20261019120000_live_video_sdk.sql','20261210120000_live_session_administration.sql','20261210120100_live_catalog_assignment_names.sql','20261210120000_live_session_administration.sql','20261210120100_live_catalog_assignment_names.sql','20261212183649_live_session_audience.sql','20261212183649_live_session_audience.sql','20261212210000_live_session_audience_admin.sql','20261212210000_live_session_audience_admin.sql'])
     await db.exec(readFileSync(resolve(process.cwd(),'../../supabase/migrations',file),'utf8'));
   await db.exec('grant select,insert,update,delete on all tables in schema public to service_role; revoke update,delete on live_session_admin_audit from service_role');
   return db;

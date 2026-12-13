@@ -22,5 +22,23 @@ export const audienceDirectorySchema = z.object({
   has_more: z.boolean(),
 }).strict();
 
+const count = z.number().int().min(0);
+
+/** Personas que hoy pueden ingresar según el acceso guardado, con totales por modo. */
+export const audienceMembersSchema = z.object({
+  total: count, matching: count, members: z.array(item).max(50), has_more: z.boolean(),
+  course_total: count, organization_total: count,
+}).strict();
+
+export const audienceQuerySchema = z.object({
+  q: z.string().trim().max(120).default(""),
+  page: z.coerce.number().int().min(0).max(10000).default(0),
+});
+
+export const AUDIENCE_PAGE_SIZE = 50;
+
+export type AudienceMode = z.infer<typeof mode>;
 export type AudienceUpdate = z.infer<typeof audienceUpdateSchema>;
 export type AudienceDirectory = z.infer<typeof audienceDirectorySchema>;
+export type AudienceMembers = z.infer<typeof audienceMembersSchema>;
+export type AudienceQuery = z.infer<typeof audienceQuerySchema>;

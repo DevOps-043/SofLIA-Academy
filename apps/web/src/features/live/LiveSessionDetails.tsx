@@ -1,8 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
-import { SessionAudiencePanel } from "./SessionAudiencePanel";
-import { SessionAdministrationPanel } from "./SessionAdministrationPanel";
+import { SessionAdministrationPanel, SessionAudiencePanel } from "./session-management";
 import { useState } from "react";
 import useSWR,{mutate as revalidate} from "swr";
 import { ArrowLeft, CircleStop, Settings2, UserRound, XCircle } from "lucide-react";
@@ -49,6 +48,9 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
   const session = data?.session;
   const closed = session && ["ended", "cancelled"].includes(session.status);
   const instructorTools = instructor && data?.isInstructor && session && ["scheduled", "cancelled"].includes(session.status);
+  // El administrador gestiona el acceso de cualquier sesión, incluidas las programadas desde Architect.
+  const canManageAudience = !error && (!!data?.isAdmin || (instructor && !!data?.isInstructor));
+  const administrator = !error && !!data?.isAdmin;
   const content = <InLiveSurface className={inLive.stack}>
     <Link href={`/${orgSlug}/${instructor ? "instructor/in-live" : "live"}`} className={details.back}>
       <ArrowLeft aria-hidden="true" /> {instructor ? t("inLive.details.backInstructor", "Volver a In Live") : t("inLive.details.backAgenda", "Mi agenda")}
@@ -71,11 +73,14 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
             <span className={details.panelIcon} aria-hidden="true"><UserRound /></span>
             <h2 id="session-overview-title" className={details.panelTitle}>{t("inLive.details.overview", "Resumen de la sesión")}</h2>
           </div>
-          <dl className={details.facts}>
-            <div><dt>{t('sessionAdmin.sessionInstructor')}</dt><dd>{session.session_instructor_name}</dd></div>
-            <div><dt>{t('sessionAdmin.courseInstructor')}</dt><dd>{session.course_instructor_name}</dd></div>
-          </dl>
-          <p className={details.panelText}>{t('sessionAdmin.independent')}</p>
+          {/* El panel de administración ya muestra la asignación con más detalle. */}
+          {!administrator && <>
+            <dl className={details.facts}>
+              <div><dt>{t('sessionAdmin.sessionInstructor')}</dt><dd>{session.session_instructor_name}</dd></div>
+              <div><dt>{t('sessionAdmin.courseInstructor')}</dt><dd>{session.course_instructor_name}</dd></div>
+            </dl>
+            <p className={details.panelText}>{t('sessionAdmin.independent')}</p>
+          </>}
           {session.description && <p className={details.panelText}>{session.description}</p>}
           {!closed
             ? <p className={details.panelText}>{t("inLive.details.hubNote", "La reunión, el audio, el video y el chat se abren en Soflia Hub de escritorio.")}</p>
@@ -109,9 +114,11 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
         )}
       </div>
     </>}
+    {(administrator || canManageAudience) && <div className={details.management}>
+      {administrator && <SessionAdministrationPanel endpoint={endpoint} onSaved={mutate} />}
+      {canManageAudience && <SessionAudiencePanel key={endpoint} endpoint={endpoint} />}
+    </div>}
     <div className={details.extraPanels}>
-      {instructor && data?.isInstructor && !error && <SessionAudiencePanel key={endpoint} endpoint={endpoint} />}
-      {data?.isAdmin && <SessionAdministrationPanel endpoint={endpoint} onSaved={mutate} />}
       {session && <RecordingPanel orgSlug={orgSlug} sessionId={sessionId} />}
     </div>
   </InLiveSurface>;
