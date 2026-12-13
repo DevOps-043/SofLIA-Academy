@@ -6,6 +6,37 @@ La arquitectura y el contrato vigente se documentan en [Sesiones de Learning en 
 
 La ruta /{orgSlug}/live/{sessionId} es ahora una ficha administrativa. Las tarjetas del dashboard y agenda ofrecen Abrir Soflia Hub. Los endpoints de interacción del aula anterior responden 410 para clientes antiguos autorizados.
 
+## Volver a impartir una sesión finalizada
+
+Desde In Live → Historial → Ver detalles, el instructor actual del curso puede
+elegir **Volver a impartir**, indicar una fecha futura y confirmar la creación.
+Debe tener también permiso de gestión sobre la sesión original y acceso vigente
+al curso activo de la misma organización. El estado de la sesión anterior sigue
+siendo Finalizada; se crea otra aula con credenciales nuevas de Video SDK.
+
+Se copia la preparación guardada en esa aula, con sus escenas, archivos,
+quizzes, prácticas y notas privadas, sin regenerar contenido ni depender de una
+plantilla posterior. Los archivos se copian bajo el ID nuevo, se verifican por
+tamaño, formato y SHA-256, y se adjuntan con la creación en una transacción.
+La procedencia queda en `live_session_repetitions`; las ediciones híbridas
+conservan también su vínculo de publicación para la guía del curso.
+
+El chat, asistencia, respuestas, entregas, salas, publicaciones de documentos,
+consentimientos y grabaciones comienzan vacíos. Se conserva atómicamente la
+configuración de acceso (curso, organización o selección) de la sesión original.
+Las notificaciones e invitaciones se gestionan después
+desde la nueva ficha. Un reintento usa el mismo ID y fecha y recupera el aula
+confirmada incluso si ya pasó su horario.
+
+Aplicar [la migración](../../supabase/migrations/20261213020000_repeat_live_session.sql)
+en SOFIA/Academy después de las migraciones de Video SDK, estudio, acuse,
+reutilización híbrida y audiencias, antes de publicar Academy. Es aditiva y reejecutable; no
+requiere cambios de IPC o runtime de Hub. Para revertir la aplicación, conservar
+el esquema y las aulas creadas. Las funciones y procedencia son privadas de
+`service_role`, con revalidación bajo bloqueo de membresía, tenant, autoría,
+estado y revisión del contenido. Las escrituras de la sesión histórica no se
+reabren. [Validación y límites](../reports/repeat-live-session/verification.md).
+
 ## Apertura y autenticación (QA fase 5 · local, 2026-12-11)
 
 Las tarjetas y la ficha usan `HubSessionLaunch`: un enlace nativo explícito con

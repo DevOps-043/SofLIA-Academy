@@ -7,6 +7,7 @@ import {
   liveContext,
   liveSession,
   canAttendLiveSession,
+  checked,
 } from "@/features/live/server";
 import { buildHubSessionLink } from "@/features/live/hub-link";
 import { readPreparationDelivery } from '@/features/live/preparation-delivery.server';
@@ -25,8 +26,12 @@ export async function GET(request: NextRequest, { params }: Context) {
       throw new LiveError(404, "Sesión no encontrada");
     }
     const canJoin = canManage || !administrativeView || await canAttendLiveSession(context, sessionId);
+    const course = (canManage || context.isAdmin) && session.status === 'ended' ? checked(await context.db.from('courses')
+      .select('instructor_id,is_active,hybrid_organization_id,hybrid_activated_at').eq('id', session.course_id).maybeSingle()) : null;
     const payload = {
       session: { ...await attachSessionCourseMedia(context, session), ...await sessionAssignmentNames(context, session) }, canManage, canJoin, isAdmin: context.isAdmin, isInstructor: canManage,
+      canRepeat: Boolean(context.canTeach && course?.instructor_id === context.userId && course.is_active &&
+        (!course.hybrid_organization_id || (course.hybrid_organization_id === context.orgId && course.hybrid_activated_at))),
       hub_url: buildHubSessionLink(orgSlug, session.id),
       ...(canManage ? { preparation_delivery: await readPreparationDelivery(context, session, canManage) } : {}),
     };

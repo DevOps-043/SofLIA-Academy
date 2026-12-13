@@ -14,6 +14,7 @@ import styles from "./Live.module.css";
 import { RecordingPanel } from './recordings/RecordingPanel';
 import { PreparationDeliveryNotice } from './PreparationDeliveryNotice';
 import type { PreparationDelivery } from './preparation-delivery.contract';
+import { RepeatSessionForm } from './RepeatSessionForm';
 import { InLiveSurface } from "./in-live/InLiveSurface";
 import { SessionDetailsHero } from "./in-live/SessionDetailsHero";
 import { SessionDeliveryPanel } from "./in-live/SessionDeliveryPanel";
@@ -21,7 +22,7 @@ import { useSessionClock } from "./in-live/useSessionClock";
 import details from "./in-live/SessionDetails.module.css";
 import inLive from "./in-live/InLive.module.css";
 
-interface SessionDetails { session: LiveSession; canManage: boolean; canJoin?: boolean; isAdmin?: boolean; isInstructor: boolean; hub_url: string; preparation_delivery?: PreparationDelivery }
+interface SessionDetails { session: LiveSession; canManage: boolean; canRepeat?: boolean; canJoin?: boolean; isAdmin?: boolean; isInstructor: boolean; hub_url: string; preparation_delivery?: PreparationDelivery }
 
 /** Ficha administrativa y acceso al escritorio. El aula se ejecuta en Hub. */
 export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: { orgSlug: string; sessionId: string; instructor?: boolean }) {
@@ -118,7 +119,9 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
         )}
       </div>
     </>}
-    {(administrator || canManageAudience || canSeeRerun) && <div className={details.management}>
+    {(administrator || canManageAudience || canSeeRerun || data?.canRepeat) && <div className={details.management}>
+      {!error && data?.canRepeat && session?.status === 'ended' && <RepeatSessionForm
+        key={`${orgSlug}:${sessionId}:repeat`} endpoint={endpoint} orgSlug={orgSlug} title={session.title} />}
       {closed && rerunPanel}
       {administrator && <SessionAdministrationPanel endpoint={endpoint} onSaved={mutate} />}
       {canManageAudience && <SessionAudiencePanel key={endpoint} endpoint={endpoint} />}
