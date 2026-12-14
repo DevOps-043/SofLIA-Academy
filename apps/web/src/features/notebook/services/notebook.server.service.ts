@@ -111,7 +111,8 @@ const DETAIL_SELECT = `
   compendium_course:courses!user_lesson_notes_course_id_fkey( id, title, slug )
 `
 
-function sanitizeContent(content: string | undefined): string {
+/** Saneamiento enriquecido del libro de apuntes (anti-XSS + límite de 50k). */
+export function sanitizeNotebookContent(content: string | undefined): string {
   const sanitized = sanitizeHtml(content ?? '', {
     level: 'rich',
     maxLength: NOTEBOOK_MAX_CONTENT_LENGTH,
@@ -329,13 +330,32 @@ async function assertLessonBelongsToCourse(
 }
 
 /**
+ * Acceso al curso ya verificado por otro módulo del servidor con una regla
+ * equivalente a la del libro de apuntes. Nunca se construye con datos del
+ * cliente: ninguna ruta del cuaderno lo recibe.
+ *
+ * `live_session_attendee`: In Live comprobó que el usuario puede asistir a una
+ * sesión de este curso en esta organización (`live_participant_allowed` o
+ * instructor de la sesión). La asistencia permite guardar apuntes del curso,
+ * pero NO concede el curso: sin inscripción legítima la nota se guarda sin
+ * `enrollment_id` en lugar de crear una inscripción, que daría acceso a las
+ * lecciones, a "Mis cursos" y contaría en las métricas de inscripción.
+ */
+export interface NotebookVerifiedCourseAccess {
+  reason: 'live_session_attendee'
+  courseId: string
+}
+
+/**
  * Creates a note tied to a lesson, scoped to the user's organization.
- * Requires a valid enrollment in that org (otherwise 403).
+ * Requires a valid enrollment in that org (otherwise 403), unless the caller
+ * passes a server-verified course access for the same course.
  */
 export async function createNotebookNote(params: {
   userId: string
   organizationId: string
   input: CreateNotebookNoteInput
+  verifiedCourseAccess?: NotebookVerifiedCourseAccess
 }): Promise<NotebookNoteDetail> {
   const supabase = createAdminClient()
   const { courseId, lessonId } = params.input
@@ -353,21 +373,25 @@ export async function createNotebookNote(params: {
       params.organizationId,
     ),
   ])
-  if (!enrollment) {
+  const attendsCourse =
+    params.verifiedCourseAccess?.reason === 'live_session_attendee' &&
+    params.verifiedCourseAccess.courseId === courseId
+  // La procedencia de chat se ancla a una conversación de la inscripción.
+  if (!enrollment && (!attendsCourse || params.input.source === 'chat')) {
     throw new NotebookError(
       'No tienes acceso a este curso en tu organización.',
       403,
     )
   }
 
-  const content = sanitizeContent(params.input.content)
+  const content = sanitizeNotebookContent(params.input.content)
   const title = params.input.title?.trim() || 'Nueva nota'
   const tags = (params.input.tags ?? [])
     .map((tag) => tag.trim())
     .filter((tag) => tag.length > 0)
 
   const chatProvenance =
-    params.input.source === 'chat' && params.input.chatProvenance
+    params.input.source === 'chat' && params.input.chatProvenance && enrollment
       ? await resolveChatNoteProvenance({
           client: supabase,
           courseId,
@@ -387,16 +411,16 @@ export async function createNotebookNote(params: {
   const created = await NoteService.createNote(params.userId, lessonId, {
     note_title: title,
     note_content: chatProvenance
-      ? sanitizeContent(chatProvenance.canonicalContentHtml)
+      ? sanitizeNotebookContent(chatProvenance.canonicalContentHtml)
       : content,
     note_tags: tags,
     organization_id: params.organizationId,
-    enrollment_id: enrollment.enrollment_id,
+    enrollment_id: enrollment?.enrollment_id ?? null,
     source_type: params.input.source || 'manual',
   })
 
-  try {
-    if (chatProvenance) {
+  if (chatProvenance && enrollment) {
+    try {
       await persistChatNoteProvenance({
         client: supabase,
         noteId: created.note_id,
@@ -404,14 +428,14 @@ export async function createNotebookNote(params: {
         provenance: chatProvenance,
         userId: params.userId,
       })
+    } catch (error) {
+      await NoteService.deleteNote(params.userId, created.note_id, {
+        enrollmentId: enrollment.enrollment_id,
+        lessonId,
+        organizationId: params.organizationId,
+      })
+      throw error
     }
-  } catch (error) {
-    await NoteService.deleteNote(params.userId, created.note_id, {
-      enrollmentId: enrollment.enrollment_id,
-      lessonId,
-      organizationId: params.organizationId,
-    })
-    throw error
   }
 
   return fetchNotebookNote({
@@ -448,9 +472,6 @@ export async function updateNotebookNote(params: {
   if (!existing) {
     throw new NotebookError('Nota no encontrada.', 404)
   }
-  if (!existing.enrollment_id) {
-    throw new NotebookError('Nota no encontrada.', 404)
-  }
 
   const isCompendium = existing.source_type === 'course_compendium'
   // El compendio no tiene lesson_id (agrupa el curso completo); las demás notas sí.
@@ -465,6 +486,14 @@ export async function updateNotebookNote(params: {
     existing.is_auto_generated || isCompendium ||
     existing.source_type === 'lesson_auto_note'
 
+  // Lo generado por SofLIA siempre pertenece a una inscripción. Una nota escrita
+  // por el usuario puede no tenerla (apunte de una clase en vivo sin inscripción
+  // al curso, o inscripción eliminada): sigue siendo suya y se acota con
+  // enrollment_id IS NULL, siempre por usuario, organización y lección.
+  if (!existing.enrollment_id && isGenerated) {
+    throw new NotebookError('Nota no encontrada.', 404)
+  }
+
   const updateData: TablesUpdate<'user_lesson_notes'> = {
     updated_at: new Date().toISOString(),
   }
@@ -472,7 +501,7 @@ export async function updateNotebookNote(params: {
     updateData.note_title = params.input.title.trim() || 'Nueva nota'
   }
   if (params.input.content !== undefined) {
-    updateData.note_content = sanitizeContent(params.input.content)
+    updateData.note_content = sanitizeNotebookContent(params.input.content)
   }
   if (params.input.tags !== undefined) {
     updateData.note_tags = params.input.tags
@@ -491,13 +520,21 @@ export async function updateNotebookNote(params: {
     .eq('note_id', params.noteId)
     .eq('user_id', params.userId)
     .eq('organization_id', params.organizationId)
-    .eq('enrollment_id', existing.enrollment_id)
+
+  updateQuery = existing.enrollment_id
+    ? updateQuery.eq('enrollment_id', existing.enrollment_id)
+    : updateQuery.is('enrollment_id', null)
 
   updateQuery = isCompendium
     ? updateQuery.eq('source_type', 'course_compendium')
     : updateQuery
         .eq('lesson_id', existing.lesson_id as string)
-        .in('source_type', ['manual', 'chat', 'import', 'lesson_auto_note'])
+        .in(
+          'source_type',
+          existing.enrollment_id
+            ? ['manual', 'chat', 'import', 'lesson_auto_note']
+            : ['manual', 'chat', 'import'],
+        )
 
   const { data, error } = await updateQuery.select('note_id').maybeSingle()
 
@@ -548,18 +585,23 @@ export async function deleteNotebookNote(params: {
       422,
     )
   }
-  if (!existing.lesson_id || !existing.enrollment_id) {
+  if (!existing.lesson_id) {
     throw new NotebookError('Nota no encontrada.', 404)
   }
 
-  const { data, error } = await supabase
+  // Igual que al editar: una nota propia sin inscripción (apunte de una clase en
+  // vivo) se acota con enrollment_id IS NULL.
+  const deleteQuery = supabase
     .from('user_lesson_notes')
     .delete()
     .eq('note_id', params.noteId)
     .eq('user_id', params.userId)
     .eq('organization_id', params.organizationId)
     .eq('lesson_id', existing.lesson_id)
-    .eq('enrollment_id', existing.enrollment_id)
+
+  const { data, error } = await (existing.enrollment_id
+    ? deleteQuery.eq('enrollment_id', existing.enrollment_id)
+    : deleteQuery.is('enrollment_id', null))
     .in('source_type', ['manual', 'chat', 'import'])
     .eq('is_auto_generated', false)
     .select('note_id')

@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
         starts_at: session.starts_at, duration_minutes: session.duration_minutes,
         status: session.status, session_type: session.session_type || 'meeting',
         course_title: catalog.courses.find((course) => course.id === session.course_id)?.title || 'Curso asignado',
-        instructor_name: catalog.instructors.find((instructor) => instructor.user_id === session.instructor_id)?.name || 'Instructor del curso',
+        instructor_name: session.session_instructor_name || catalog.instructors.find((instructor) => instructor.user_id === session.instructor_id)?.name || 'Instructor del curso',
       })),
     });
   });

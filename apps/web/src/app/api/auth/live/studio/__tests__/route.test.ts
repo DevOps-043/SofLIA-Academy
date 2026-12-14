@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach,describe,expect,it,vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { STUDIO_RECORDING_NOTICE_HEADER, STUDIO_RECORDING_NOTICE_VERSION, STUDIO_TUTOR_HEADER } from '@/features/live/live-studio.contract';
+import { STUDIO_RATING_HEADER, STUDIO_RECORDING_NOTICE_HEADER, STUDIO_RECORDING_NOTICE_VERSION, STUDIO_TUTOR_HEADER, STUDIO_TUTOR_SETTINGS_HEADER } from '@/features/live/live-studio.contract';
 import { LiveError } from '@/features/live/errors';
 const mocks=vi.hoisted(()=>({getUser:vi.fn(),org:vi.fn(),actor:vi.fn(),execute:vi.fn()}));
 vi.mock('@/lib/supabase/admin',()=>({createAdminClient:()=>({auth:{getUser:mocks.getUser},from:()=>({select:()=>({eq:()=>({maybeSingle:mocks.org})})})})}));
@@ -10,7 +10,7 @@ vi.mock('@/features/live/server',async()=>({...await vi.importActual<typeof impo
 vi.mock('@/features/live/studio.service',()=>({executeStudio:mocks.execute}));
 import { POST } from '../route';
 const session='00000000-0000-4000-8000-000000000031';
-const legacy = { participation: false, preparation: false, documents: false, rooms: false, tutor: false };
+const legacy = { participation: false, preparation: false, documents: false, rooms: false, tutor: false, lifecycle: false };
 const input={organization_slug:'acme',session_id:session,operation:{type:'snapshot'}};
 const testBearer = [
   Buffer.from(JSON.stringify({ alg: 'HS256' })).toString('base64url'),
@@ -81,5 +81,43 @@ it('combina salas, tutor y documentos sin activar participación ni preparación
   expect((await POST(req)).status).toBe(200);
   expect(mocks.execute).toHaveBeenCalledWith(expect.objectContaining({ userId: 'teacher' }), session, { type: 'snapshot' }, {
     ...legacy, documents: true, rooms: true, tutor: true,
+  });
+});
+
+describe('estado académico negociado por HTTP', () => {
+  it.each([[undefined, false], ['1', true], ['99', false]] as const)('interpreta lifecycle %s sin aceptar estado en el cuerpo', async (version, expected) => {
+    const req = request();
+    if (version) req.headers.set('X-Soflia-Studio-Lifecycle', version);
+    expect((await POST(req)).status).toBe(200);
+    expect(mocks.execute).toHaveBeenCalledWith(expect.objectContaining({userId: 'teacher'}), session, {type: 'snapshot'}, {...legacy, lifecycle: expected});
+    expect((await POST(request(undefined, {...input, status: 'live'}))).status).toBe(400);
+  });
+});
+
+describe('ajustes del tutor negociados por HTTP', () => {
+  it.each([[undefined, false], ['1', true], ['2', false]] as const)('solo proyecta el interruptor de SofLIA con la cabecera %s', async (version, expected) => {
+    const req = request();
+    if (version) req.headers.set(STUDIO_TUTOR_SETTINGS_HEADER, version);
+    expect((await POST(req)).status).toBe(200);
+    expect(mocks.execute).toHaveBeenCalledWith(expect.objectContaining({ userId: 'teacher' }), session, { type: 'snapshot' },
+      expected ? { ...legacy, tutorSettings: true } : legacy);
+  });
+});
+
+describe('calificación negociada por HTTP', () => {
+  it.each([[undefined, false], ['1', true], ['2', false]] as const)('solo proyecta my_rating con la cabecera %s', async (version, expected) => {
+    const req = request();
+    if (version) req.headers.set(STUDIO_RATING_HEADER, version);
+    expect((await POST(req)).status).toBe(200);
+    expect(mocks.execute).toHaveBeenCalledWith(expect.objectContaining({ userId: 'teacher' }), session, { type: 'snapshot' },
+      expected ? { ...legacy, rating: true } : legacy);
+  });
+  it('entrega la operación rate validada y rechaza calificaciones fuera de rango o con identidad en el cuerpo', async () => {
+    expect((await POST(request(undefined, { ...input, operation: { type: 'rate', rating: 5, comment: ' Excelente ' } }))).status).toBe(200);
+    expect(mocks.execute).toHaveBeenCalledWith(expect.anything(), session, { type: 'rate', rating: 5, comment: 'Excelente' }, legacy);
+    mocks.execute.mockClear();
+    for (const operation of [{ type: 'rate', rating: 0 }, { type: 'rate', rating: 6 }, { type: 'rate', rating: 4, user_id: session }])
+      expect((await POST(request(undefined, { ...input, operation }))).status).toBe(400);
+    expect(mocks.execute).not.toHaveBeenCalled();
   });
 });

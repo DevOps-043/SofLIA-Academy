@@ -2,9 +2,11 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useBusinessAssignCourseModal } from '../useBusinessAssignCourseModal'
 
-vi.mock('../../../hooks/useBusinessUsers', () => ({ useBusinessUsers: () => ({
-  users: [{ id: 'diana', display_name: 'Diana Coto', email: 'diana@example.com', org_status: 'active' }, { id: 'israel', display_name: 'Israel', email: 'israel@example.com', org_status: 'active' }],
-  isLoading: false, syncOrgData: vi.fn(),
+vi.mock('../../../hooks/useBusinessUsers', () => ({ useBusinessUsers: (_orgSlug: string, { searchTerm }: { searchTerm: string }) => ({
+  users: searchTerm === 'cuenta-admin'
+    ? [{ id: 'admin', username: 'cuenta-admin', display_name: 'Administración', email: 'admin@example.test', org_status: 'active' }]
+    : [{ id: 'diana', display_name: 'Diana Coto', email: 'diana@example.com', org_status: 'active' }, { id: 'israel', display_name: 'Israel', email: 'israel@example.com', org_status: 'active' }],
+  stats: { active: 30 }, isLoading: false, syncOrgData: vi.fn(),
 }) }))
 
 const fetchMock = vi.fn()
@@ -58,6 +60,23 @@ describe('assignment modal state', () => {
     expect(result.current.error).not.toContain('COURSE_ALREADY_ASSIGNED')
     expect(result.current.selectedUserIds.size).toBe(0)
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('busca por usuario fuera de la primera página y conserva las selecciones', async () => {
+    fetchMock.mockImplementation((url: string) => Promise.resolve(
+      url.endsWith('/assigned-users') ? response(assigned(['israel'])) : response({ hierarchyNodes: [] }),
+    ))
+    const { result } = renderHook(() => useBusinessAssignCourseModal(params))
+    await waitFor(() => expect(result.current.assignmentsReady).toBe(true))
+    expect(result.current.availableUsers.map(user => user.id)).not.toContain('admin')
+    act(() => result.current.handleToggleUser('diana'))
+    act(() => result.current.setSearchTerm('cuenta-admin'))
+    await waitFor(() => expect(result.current.availableUsers.map(user => user.id)).toEqual(['admin']))
+    expect(result.current.activeUserCount).toBe(30)
+    act(() => result.current.handleSelectAllUsers())
+    expect(result.current.selectedUsers.map(user => user.id)).toEqual(['diana', 'admin'])
+    act(() => result.current.handleSelectAllUsers())
+    expect(result.current.selectedUsers.map(user => user.id)).toEqual(['diana'])
   })
 
   it('blocks assignment while the assignment list is unavailable', async () => {

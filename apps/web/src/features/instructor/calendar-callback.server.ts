@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { calendarCookie, calendarState, connectCalendar, type CalendarProvider } from "./calendar-auth.server";
 import { isCalendarOAuthState } from "./calendar-oauth-state";
 import { handleLive, LiveError, liveContext } from "@/features/live/server";
+import { logger } from "@/lib/utils/logger";
 
 export function completeCalendarOAuth(request: NextRequest, provider: CalendarProvider) {
   return handleLive(async () => {
@@ -30,8 +31,11 @@ export function completeCalendarOAuth(request: NextRequest, provider: CalendarPr
       if (!code) throw new LiveError(400, "No se autorizó el calendario.");
       await connectCalendar(context, provider, code, state.data.verifier);
       redirect.searchParams.set("calendar", "connected");
-    } catch {
+    } catch (error) {
+      const reason = error instanceof LiveError && error.code ? error.code : "connection_failed";
+      logger.warn("No se pudo conectar el calendario del instructor", { provider, reason });
       redirect.searchParams.set("calendar", "error");
+      redirect.searchParams.set("calendar_reason", reason);
     }
     const response = NextResponse.redirect(redirect);
     response.headers.set("Cache-Control", "no-store");

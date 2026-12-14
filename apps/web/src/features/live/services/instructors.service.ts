@@ -49,14 +49,15 @@ export async function updateInstructor(context: LiveContext, body: unknown) {
         .eq("user_id", member.user_id),
     );
   else {
-    const zoomUser = input.zoom_user_id ? await configuredZoomHost(input.zoom_user_id) : null;
-    checked(
-      await context.db.from("organization_instructors").upsert({
-        organization_id: context.orgId,
-        user_id: member.user_id,
-        zoom_user_id: zoomUser?.id||null,
-      }),
-    );
+    const instructors = context.db.from("organization_instructors");
+    const identity = { organization_id: context.orgId, user_id: member.user_id };
+    if (input.zoom_user_id === undefined) {
+      // Habilitar de nuevo no debe borrar un anfitrión de Zoom ya vinculado.
+      checked(await instructors.upsert(identity, { onConflict: "organization_id,user_id", ignoreDuplicates: true }));
+    } else {
+      const zoomUser = input.zoom_user_id ? await configuredZoomHost(input.zoom_user_id) : null;
+      checked(await instructors.upsert({ ...identity, zoom_user_id: zoomUser?.id ?? null }));
+    }
   }
   return { success: true };
 }

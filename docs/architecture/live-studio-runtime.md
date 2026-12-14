@@ -112,3 +112,62 @@ Para activar las respuestas públicas debe existir la migración
 Es aditiva y aplica después del aula y sus tablas de política y revisiones.
 El chat sigue disponible si la tabla todavía no existe. Para revertir, dejar
 de ofrecer el tutor y conservar los turnos guardados.
+
+El instructor habilita a SofLIA en el chat grupal con `moderation.soflia`
+(comando `moderation` con `soflia` opcional; si se omite se conserva el valor).
+Sin el ajuste, solo el instructor puede mencionarla en público; el tutor
+individual no depende de él. Se revalida tras la generación y no requiere
+migración: la función SQL del turno solo la invoca el servidor. El campo solo
+se proyecta a clientes que envían `X-Soflia-Studio-Tutor-Settings: 1`, porque
+Hub anteriores validan `moderation` de forma estricta.
+
+El tutor individual recibe además el curso de la sesión (título, descripción y
+hasta 40 lecciones) y, si existe preparación, solo su orientación: objetivo,
+duración y prácticas de cada bloque. Nunca recibe guion, notas del ponente,
+criterios ni claves. Hub puede agregar a la consulta una descripción automática
+de la transmisión tras `[Transmisión actual — descripción automática]`; el
+servidor la separa y la trata como dato no confiable.
+
+`POST /api/auth/live/notes` (contrato v2) da a Hub el libro de apuntes del curso
+de la sesión reutilizando sus servicios: `context` (curso, lecciones y
+`notebook_url`), `list` (filtros de lección, texto y etiqueta), `get` (HTML saneado
+y estado del enriquecimiento), `create` (`content_html` o `text`), `update`,
+`delete` y `assist` (asistente SofLIA del cuaderno: resumen, explicación,
+preguntas de estudio o mejora de redacción). El curso siempre es el de la sesión
+y la ruta exige bearer, membresía y asistencia ([contrato](../../apps/web/src/features/live/live-notes.contract.ts)).
+Quien puede asistir (audiencia de curso, organización o seleccionada, o el
+instructor) guarda apuntes aunque no esté inscrito: la nota queda sin
+`enrollment_id` y nunca se crea una inscripción, que concedería el curso. El
+cuerpo admite 128 KiB y `assist` usa el presupuesto de generación con IA.
+
+## QA local de privacidad · 11 dic 2026
+
+La proyección de participante limita quizzes al activo sin clave y conserva solo
+respuestas/entregas propias. Notas, guía, preparación, hash y acuse son privados.
+Los documentos publicados contienen solo participant_sections; el contrato
+rechaza sus tipos exclusivos del instructor. Añadir archivos al material del
+grupo los publica; los archivos staged no se incluyen.
+
+Tras firmar assets se revalidan membresía, organización, rol y bloqueo; una
+revisión de publicación cambiada produce 409. La ficha revalida tras consultar
+el acuse. Rutas reales con Auth/Storage simulados y PostgreSQL PGlite cubren dos
+tenants, publicación/retiro y revocación. Sin migración nueva ni despliegue.
+Las URLs ya autorizadas duran hasta 15 minutos; no se revocan descargas previas.
+El QA con perfiles y cuentas reales sigue pendiente.
+
+## Alcance del P2 de reproducción · 11 dic 2026
+
+El reproductor de lecciones de Academy es independiente del SDK audiovisual del
+estudio. Su estado se reinicia al cambiar proveedor o identificador, y la
+activación de un embebido pertenece a la fuente exacta. La prueba de navegador
+reproduce un MP4 sintético de dos segundos con el componente nativo real y
+simula las respuestas de YouTube/Vimeo. La ruta privada de medios tiene cobertura
+de Auth/Storage simulados: actor desde sesión, denegación antes de firma,
+redirección sin caché y URL de 300 segundos. No demuestra acceso a Storage real ni
+reproducción de los cuatro videos del taller. No interviene en el webhook Zoom.
+
+## Quizzes mixtos
+
+El comando `quiz` admite el formato histórico y colecciones ordenadas de hasta 20 preguntas identificadas por UUID. Hub negocia `X-Soflia-Studio-Quiz: 1`. El servidor omite las colecciones y sus respuestas para clientes anteriores. En `answer_quiz`, la clave de unicidad es sesión, quiz, pregunta y usuario autenticado. El estado JSONB se escribe mediante `live_studio_commit` con el control de revisión habitual. Un quiz activo o con respuestas queda protegido contra reemplazos.
+
+El informe de sesión utiliza la misma fuente privada y su retención. Agrupa por quiz y pregunta, excluye preguntas abiertas del cálculo de aciertos y aplica el umbral de anonimato antes de mostrar texto filtrado. Los comentarios abiertos no forman parte del contexto de análisis automático.

@@ -1,4 +1,5 @@
 import "server-only";
+import { trashArchivedVideo } from "./zoom-trash.server";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { LiveDatabase } from "../database.types";
@@ -30,7 +31,7 @@ export function parseVideoRecording(value: unknown) {
     .map(f => zoomRecordingFileSchema.parse(f));
   return { ...meta, recording_files: files };
 }
-export async function ingestVideoRecording(db: SupabaseClient<LiveDatabase>, value: unknown) {
+export async function ingestVideoRecording(db: SupabaseClient<LiveDatabase>, value: unknown, onIngest?: (id: string, meta: ReturnType<typeof parseVideoRecording>) => void) {
   const meta = parseVideoRecording(value);
   const credentials = checked(await db.from("live_video_credentials").select("session_id,session_name,account_id").eq("session_id", meta.session_key).maybeSingle());
   if (!credentials) return false;
@@ -40,10 +41,11 @@ export async function ingestVideoRecording(db: SupabaseClient<LiveDatabase>, val
   if (session?.video_provider !== "zoom-video") throw new LiveError(403, "El proveedor de la grabación no coincide con el aula.");
   const files = selectRecordingFiles(meta.recording_files).map(file => ({ provider_file_id: file.id,
     layout: file.recording_type, starts_at: file.recording_start, ends_at: file.recording_end, expected_bytes: file.file_size }));
-  checked(await recordingDb(db).rpc("live_recording_ingest", {
+  const runId = checked(await recordingDb(db).rpc("live_recording_ingest", {
     p_session: credentials.session_id, p_account: `video:${credentials.account_id}`, p_host: `video:${credentials.account_id}`,
     p_uuid: meta.session_id, p_event: "recording.completed", p_start: meta.start_time, p_files: files as unknown as Json,
   }));
+  if (runId) onIngest?.(runId, meta);
   return true;
 }
 export async function loadVideoRecording(db: SupabaseClient<LiveDatabase>, run: RecordingRun) {
@@ -83,6 +85,7 @@ export async function reconcileVideoRecordings(db: SupabaseClient<LiveDatabase>,
     "reclamo",
   )?.[0];
   if (!cursor?.lease_id) return 0;
+  const pending = new Map<string, ReturnType<typeof parseVideoRecording>>();
   let token = cursor.next_page_token || "", imported = 0;
   const save = async (next: string, complete: boolean) => {
     const row = checkedCursor(await store.from("live_recording_cursors").update({ next_page_token: next, window_complete: complete,
@@ -107,7 +110,7 @@ export async function reconcileVideoRecordings(db: SupabaseClient<LiveDatabase>,
         const key = z.object({ session_key: z.string().optional() }).parse(item).session_key;
         if (!key || !z.string().uuid().safeParse(key).success) continue;
         await save(token, false);
-        if (await ingestVideoRecording(db, item)) imported++;
+        if (await ingestVideoRecording(db, item, (id, meta) => pending.set(id, meta))) imported++;
       }
       token = result.next_page_token || "";
       await save(token, !token);
@@ -115,6 +118,11 @@ export async function reconcileVideoRecordings(db: SupabaseClient<LiveDatabase>,
     }
   } finally {
     checkedCursor(await store.from("live_recording_cursors").update({ lease_id: null, lease_until: null }).eq("host_id", host).eq("lease_id", cursor.lease_id), "liberación");
+  }
+  // Liberar el cursor antes de descargar contenido o cambiar el listado de Zoom.
+  for (const [id, meta] of pending) {
+    signal?.throwIfAborted();
+    await trashArchivedVideo(db, id, meta, signal ?? new AbortController().signal);
   }
   return imported;
 }

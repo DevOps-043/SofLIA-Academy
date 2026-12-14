@@ -10,9 +10,10 @@ El cambio `migrate-zoom-video-sdk` del Hub añade Video SDK 2.6.0. Learning mant
 
 La agenda separa el estado persistido de la fecha prevista: una sesión `scheduled`
 cuyo inicio más duración ya venció aparece en Historial con «Sin cierre registrado».
-Durante el horario previsto muestra «Horario en curso · sin iniciar». Esto no inicia
-ni finaliza el aula, ni cambia asistencia, permisos o grabaciones. Las sesiones `live`
-permanecen vigentes aunque excedan su duración; Learning requiere un cierre explícito.
+Durante el horario previsto muestra «Horario en curso · sin iniciar». La fecha prevista
+por sí sola no cambia el estado ni la asistencia, permisos o grabaciones. Las sesiones
+`live` permanecen vigentes aunque excedan su duración, hasta que Zoom confirme el fin
+de la instancia vigente o un instructor autorizado finalice el aula.
 
 1. En Learning principal se aplicó con aprobación `supabase/migrations/20261019120000_live_video_sdk.sql` con versión remota 20261103184110; participación tiene versión 20261103184120. Consultar el [reporte de ejecución](reports/live-activation-2026-11-03/execution.md). En otros entornos, revisar y aplicar después de las migraciones del estudio y grabaciones. Es aditiva e idempotente; crea credenciales privadas con RLS y una función accesible exclusivamente por service_role. Revisar el historial remoto antes de usar db push, porque sus versiones difieren de los prefijos locales.
 2. Habilitar Video SDK y grabación cloud en Zoom Build Platform. Configurar en el servidor `ZOOM_VIDEO_SDK_KEY`, `ZOOM_VIDEO_SDK_SECRET` y `ZOOM_VIDEO_ACCOUNT_ID`. Para REST, configurar `ZOOM_VIDEO_API_KEY` si la cuenta admite claves S2S en los endpoints usados. Si requiere JWT, configurar `ZOOM_VIDEO_API_JWT_ISSUER` y `ZOOM_VIDEO_API_JWT_SECRET` con el par de **API credentials** de Platform Studio. El par tiene prioridad y firma JWT de 15 minutos. El importador solicita a Zoom un token temporal distinto para descargar cada grabación. Las claves SDK firman exclusivamente el ingreso. No usar prefijos públicos ni distribuir credenciales administrativas al Hub.
@@ -29,6 +30,13 @@ La clave API necesita permisos para crear/borrar configuración de sesiones, con
 El grant `zoom` acepta Meeting histórico o `{provider:"zoom-video",sessionName,token,userName,password,recording_required:true}`. Learning deriva nombre, usuario, rol y clave de sesión. Video no utiliza ZAK. El JWT dura trece horas y expone solo identificadores y permisos de ingreso. Como credencial bearer puede reutilizarse hasta caducar: cerrar el aula impide nuevas emisiones y termina instancias vivas, pero no revoca criptográficamente un token ya entregado. No almacenar grants ni registrarlos en logs.
 
 Programar crea una configuración REST con nombre `soflia_<request_id>`, contraseña aleatoria y `auto_recording=cloud`; sin confirmación de esa opción no se entrega el aula. La primera unión inicia la instancia multimedia. Si todos salen y vuelven, Zoom puede generar otra instancia: se conserva cada grabación por su ID real, comprobando nombre y clave antes de importar. Cuenta y anfitrión internos llevan prefijo `video:` para no mezclarse con Meeting.
+
+Los eventos firmados `session.started` y `session.ended` se reciben en
+`/api/internal/jobs/zoom-video`, con `ZOOM_VIDEO_WEBHOOK_SECRET_TOKEN` en Functions.
+Si Zoom omite `session_key`, Academy busca el nombre exacto registrado para la cuenta
+autorizada. Si el evento trae una clave, el nombre debe coincidir con la sesión que
+identifica esa clave. La persistencia valida la organización y el proveedor antes de
+actualizar la sesión por instancia. [Formato de eventos de Zoom](https://developers.zoom.us/docs/api/video-sdk/events/).
 
 Ante una programación `uncertain`, no generar automáticamente otro request_id. Comprobar el nombre en Platform Studio y reconciliar la solicitud antes de repetir: una respuesta perdida puede ocultar creación o transacción confirmada. Los logs conservan IDs de solicitudes y nunca contraseñas o URLs de descarga.
 

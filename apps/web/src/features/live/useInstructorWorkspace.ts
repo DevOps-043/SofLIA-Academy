@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 import useSWR from "swr";
 import { liveFetch } from "./client";
 import { scheduleSchema } from "./schemas";
@@ -12,24 +12,34 @@ const scheduleInputSchema = scheduleSchema.omit({ request_id: true });
 export function useInstructorWorkspace(orgSlug: string, sessionView: boolean) {
   const requests = useRef(new Map<string, string>());
   const scheduled = useRef(new Set<string>());
+  const [organizationSessions, setOrganizationSessions] = useState(false);
   const [page, setPage] = useState(0);
   const [coursePage, setCoursePage] = useState(0);
   const [period, setPeriod] = useState<"upcoming" | "past">("upcoming");
   const [scheduleError, setScheduleError] = useState("");
+  const [deliveryWarning, setDeliveryWarning] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const { data, error: loadError, mutate } = useSWR<LiveCatalog>(
-    `/api/${orgSlug}/live?view=instructor&scope=mine&page=${page}&coursePage=${coursePage}&period=${sessionView ? period : "all"}`,
+    `/api/${orgSlug}/live?view=instructor&${organizationSessions ? "" : "scope=mine&"}page=${page}&coursePage=${coursePage}&period=${sessionView ? period : "all"}`,
     liveFetch,
     { keepPreviousData: true },
   );
 
-  async function schedule(event: FormEvent<HTMLFormElement>) {
+  const clearFeedback = useCallback(() => {
+    setNotice("");
+    setDeliveryWarning("");
+    setScheduleError("");
+  }, []);
+
+  /** Devuelve `true` cuando todas las fechas quedaron programadas (aunque falle una invitación). */
+  async function schedule(event: FormEvent<HTMLFormElement>): Promise<boolean> {
     event.preventDefault();
     const form = event.currentTarget;
     const values = new FormData(form);
     setBusy(true);
     setScheduleError("");
+    setDeliveryWarning("");
     setNotice("");
     let completed = 0;
     try {
@@ -71,11 +81,13 @@ export function useInstructorWorkspace(orgSlug: string, sessionView: boolean) {
       setPeriod("upcoming");
       setPage(0);
       setNotice(completed === 1 ? "Sesión programada." : `${completed} sesiones programadas.`);
-      if (failedDeliveries.length) setScheduleError([...new Set(failedDeliveries)].join(" "));
+      if (failedDeliveries.length) setDeliveryWarning([...new Set(failedDeliveries)].join(" "));
+      return true;
     } catch (error) {
       const message = error instanceof Error ? error.message : "No se pudo programar la sesión.";
       const partial = completed === 1 ? "Una fecha ya quedó programada." : `${completed} fechas ya quedaron programadas.`;
       setScheduleError(completed ? `${partial} ${message}` : message);
+      return false;
     } finally {
       if (completed) void mutate();
       setBusy(false);
@@ -83,7 +95,8 @@ export function useInstructorWorkspace(orgSlug: string, sessionView: boolean) {
   }
 
   return {
-    data, loadError, scheduleError, busy, notice, page, setPage, coursePage, setCoursePage,
-    period, setPeriod, reload: mutate, schedule,
+    data, loadError, scheduleError, deliveryWarning, busy, notice, page, setPage, coursePage, setCoursePage,
+    clearFeedback,
+    period, setPeriod, organizationSessions, setOrganizationSessions, reload: mutate, schedule,
   };
 }

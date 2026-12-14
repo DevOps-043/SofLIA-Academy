@@ -4,6 +4,7 @@ import { z } from "zod";
 import { GOOGLE_OAUTH_CONFIG, GOOGLE_OAUTH_URLS } from "@/lib/oauth/google";
 import { getMicrosoftRedirectUri } from "@/lib/oauth/microsoft";
 import { checked, LiveError, type LiveContext } from "@/features/live/server";
+import { missingScopeFailure } from "./calendar-provider-error";
 
 export const calendarProvider = z.enum(["google", "microsoft"]);
 export type CalendarProvider = z.infer<typeof calendarProvider>;
@@ -17,8 +18,15 @@ const tokenResponse = z.object({
   access_token: z.string().min(1),
   refresh_token: z.string().min(1).optional(),
   expires_in: z.coerce.number().positive(),
+  scope: z.string().optional(),
 });
-const storedToken = tokenResponse.omit({ expires_in: true }).extend({ expiresAt: z.number() });
+const storedToken = tokenResponse.omit({ expires_in: true, scope: true }).extend({ expiresAt: z.number() });
+
+/** Permiso mínimo que cada proveedor debe conceder para crear eventos con invitados. */
+const REQUIRED_CALENDAR_SCOPE: Record<CalendarProvider, string> = {
+  google: "https://www.googleapis.com/auth/calendar.events.owned",
+  microsoft: "calendars.readwrite",
+};
 
 function providerConfig(provider: CalendarProvider) {
   const google = provider === "google";
@@ -33,7 +41,7 @@ function providerConfig(provider: CalendarProvider) {
     token: google ? GOOGLE_OAUTH_URLS.token : `${microsoft}/token`,
     redirect: google ? GOOGLE_OAUTH_CONFIG.redirectUri : getMicrosoftRedirectUri(),
     scope: google
-      ? "https://www.googleapis.com/auth/calendar.events.owned"
+      ? REQUIRED_CALENDAR_SCOPE.google
       : "offline_access https://graph.microsoft.com/Calendars.ReadWrite",
   };
 }
@@ -60,12 +68,14 @@ export function calendarAuthorization(provider: CalendarProvider, state: string,
 
 async function exchange(provider: CalendarProvider, body: Record<string, string>) {
   const config = providerConfig(provider);
+  // Microsoft exige repetir los scopes al canjear y renovar en el endpoint v2.0; Google los ignora.
+  const scope: Record<string, string> = provider === "microsoft" ? { scope: config.scope } : {};
   const response = await fetch(config.token, {
     method: "POST",
-    body: new URLSearchParams({ client_id: config.clientId, client_secret: config.clientSecret, ...body }),
+    body: new URLSearchParams({ client_id: config.clientId, client_secret: config.clientSecret, ...scope, ...body }),
     cache: "no-store", signal: AbortSignal.timeout(12000),
   });
-  if (!response.ok) throw new LiveError(409, "Vuelve a conectar tu calendario para continuar.");
+  if (!response.ok) throw new LiveError(409, "Vuelve a conectar tu calendario para continuar.", "calendar_reconnect_required");
   return tokenResponse.parse(await response.json());
 }
 
@@ -108,14 +118,38 @@ export async function connectCalendar(context: LiveContext, provider: CalendarPr
   const tokens = await exchange(provider, {
     grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: redirect,
   });
+  if (!grantsCalendarScope(provider, tokens.scope)) {
+    const failure = missingScopeFailure(provider);
+    throw new LiveError(failure.status, failure.message, failure.code);
+  }
   await saveTokens(context, provider, tokens);
+}
+
+/**
+ * Con el consentimiento granular de Google la persona puede desmarcar el permiso de calendario:
+ * el canje funciona, pero cada evento falla después con 403. Se rechaza la conexión desde el inicio.
+ * Si el proveedor no informa los scopes concedidos, se confía en el canje.
+ */
+export function grantsCalendarScope(provider: CalendarProvider, grantedScope: string | undefined): boolean {
+  if (!grantedScope) return true;
+  const granted = grantedScope.toLowerCase().split(/\s+/);
+  const required = REQUIRED_CALENDAR_SCOPE[provider];
+  return granted.some((scope) => scope === required || scope.endsWith(`/${required}`)
+    || (provider === "google" && scope === "https://www.googleapis.com/auth/calendar")
+    || (provider === "google" && scope === "https://www.googleapis.com/auth/calendar.events"));
 }
 
 export async function calendarAccessToken(context: LiveContext, provider: CalendarProvider) {
   const connection = checked(await context.db.from("instructor_calendar_connections")
     .select("encrypted_tokens").eq("user_id", context.userId).eq("provider", provider).maybeSingle());
   if (!connection) throw new LiveError(409, "Conecta tu calendario para enviar invitaciones.");
-  const tokens = decrypt(connection.encrypted_tokens, `${context.userId}:${provider}`);
+  let tokens: z.infer<typeof storedToken>;
+  try {
+    tokens = decrypt(connection.encrypted_tokens, `${context.userId}:${provider}`);
+  } catch {
+    // Ocurre si INSTRUCTOR_CALENDAR_TOKEN_KEY cambió o difiere entre entornos: la conexión es irrecuperable.
+    throw new LiveError(409, "La conexión del calendario ya no es válida. Desconéctalo y vuelve a conectarlo.", "calendar_reconnect_required");
+  }
   if (tokens.expiresAt - Date.now() > 60000) return tokens.access_token;
   if (!tokens.refresh_token) throw new LiveError(409, "Vuelve a conectar tu calendario para continuar.");
   const refreshed = await exchange(provider, { grant_type: "refresh_token", refresh_token: tokens.refresh_token });

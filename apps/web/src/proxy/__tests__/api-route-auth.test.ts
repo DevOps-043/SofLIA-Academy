@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getApiRouteAuthRequirement } from '../api-route-auth'
 
 describe('getApiRouteAuthRequirement', () => {
-  it.each(['access', 'workspace', 'catalog'])('delega %s a la verificación bearer del handler sin exigir cookies web', (action) => {
+  it.each(['access', 'workspace', 'catalog', 'studio', 'notes'])('delega %s a la verificación bearer del handler sin exigir cookies web', (action) => {
     expect(getApiRouteAuthRequirement(`/api/auth/live/${action}`, 'POST')).toMatchObject({ kind: 'public' })
     expect(getApiRouteAuthRequirement(`/api/auth/live/${action}/otra-ruta`, 'POST')).toMatchObject({ kind: 'authenticated' })
   })
@@ -137,3 +137,8 @@ describe('getApiRouteAuthRequirement', () => {
     })
   })
 })
+
+
+it('delega Video SDK al HMAC del handler sin exigir cookies web',()=>{
+  expect(getApiRouteAuthRequirement('/api/internal/jobs/zoom-video','POST')).toMatchObject({kind:'internal'});
+});

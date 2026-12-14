@@ -1,0 +1,580 @@
+/*
+ * Tarjeta con imagen del panel del instructor (sesiones In Live y cursos). Replica la tarjeta
+ * de curso del dashboard del alumno (BusinessUserDashboard.module.css: .courseCard) con --content-*.
+ * El rojo de transmisión es --color-error del design system.
+ */
+
+.card {
+  --live-signal: var(--color-error);
+  --card-radius: 1.55rem;
+
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex-direction: column;
+  border: 1px solid color-mix(in srgb, var(--content-text) 9%, transparent);
+  border-radius: var(--card-radius);
+  color: var(--content-text);
+  background: color-mix(in srgb, var(--content-card) 92%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--content-text) 3%, transparent),
+    0 1.25rem 3rem color-mix(in srgb, var(--content-action) 6%, transparent);
+  isolation: isolate;
+  animation: cardEnter 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--card-delay, 0ms);
+  transition:
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 360ms ease;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--content-action) 26%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--content-text) 4%, transparent),
+    0 2.2rem 5rem color-mix(in srgb, var(--content-action) 14%, transparent);
+  transform: translateY(-0.45rem);
+}
+
+.card:hover .ctaIcon {
+  transform: translate(0.12rem, -0.12rem);
+}
+
+.card:hover .image {
+  filter: saturate(1.05) contrast(1.02);
+}
+
+.isClosed .image {
+  filter: saturate(0.55);
+}
+
+/* Toda la tarjeta abre el detalle; el botón de Hub queda por encima. */
+.clickTarget {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.clickTarget:focus-visible {
+  outline: 2px solid var(--content-accent);
+  outline-offset: -4px;
+}
+
+/* ─── Imagen ────────────────────────────────────────────────────────── */
+
+.media {
+  position: relative;
+  overflow: hidden;
+  width: calc(100% - 1rem);
+  margin: 0.5rem 0.5rem 0;
+  aspect-ratio: 16 / 9;
+  border-radius: 1.1rem;
+  background: var(--color-gray-900);
+}
+
+.image {
+  object-fit: contain;
+  object-position: center;
+  transition: filter 500ms ease;
+}
+
+.mediaFallback {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: var(--content-accent);
+  background:
+    radial-gradient(circle at 80% 20%, color-mix(in srgb, var(--content-accent) 22%, transparent), transparent 9rem),
+    color-mix(in srgb, var(--content-action) 35%, var(--color-gray-900));
+}
+
+.mediaFallback svg {
+  width: 2rem;
+  height: 2rem;
+}
+
+.mediaShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(2 12 23 / 0.7), transparent 58%);
+  pointer-events: none;
+}
+
+.scanline {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--live-signal) 26%, transparent) 50%, transparent 70%);
+  mix-blend-mode: screen;
+  transform: translateX(-100%);
+  animation: scan 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.status,
+.typePill {
+  position: absolute;
+  z-index: 1;
+  top: 0.85rem;
+  display: inline-flex;
+  min-height: 1.8rem;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 999px;
+  padding: 0.3rem 0.65rem;
+  color: var(--color-bg-light);
+  background: rgb(4 17 31 / 0.58);
+  font-family: var(--font-system-label);
+  font-size: 0.56rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-transform: uppercase;
+  backdrop-filter: blur(0.8rem);
+}
+
+.status {
+  left: 0.85rem;
+}
+
+.typePill {
+  right: 0.85rem;
+}
+
+.status svg,
+.typePill svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  stroke-width: 2;
+}
+
+.statusLive {
+  border-color: color-mix(in srgb, var(--live-signal) 60%, transparent);
+  background: var(--live-signal);
+  box-shadow: 0 0 1.4rem color-mix(in srgb, var(--live-signal) 55%, transparent);
+  font-weight: 700;
+}
+
+.statusStarting {
+  border-color: color-mix(in srgb, var(--content-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--content-accent) 70%, rgb(4 17 31));
+}
+
+.statusMuted {
+  opacity: 0.8;
+}
+
+.liveDot,
+.startDot {
+  position: relative;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--color-bg-light);
+}
+
+.liveDot::after,
+.startDot::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  animation: ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  content: "";
+}
+
+.startDot::after {
+  animation-duration: 2.2s;
+}
+
+.equalizer {
+  display: inline-flex;
+  height: 0.7rem;
+  align-items: flex-end;
+  gap: 0.1rem;
+}
+
+.equalizer i {
+  display: block;
+  width: 0.14rem;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--color-bg-light);
+  transform-origin: bottom;
+  animation: equalize 900ms ease-in-out infinite;
+}
+
+.equalizer i:nth-child(2) {
+  animation-delay: -300ms;
+}
+
+.equalizer i:nth-child(3) {
+  animation-delay: -600ms;
+}
+
+/* ─── Contenido ─────────────────────────────────────────────────────── */
+
+.content {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 1rem 1.1rem 1.05rem;
+}
+
+.course {
+  overflow: hidden;
+  margin: 0 0 0.7rem;
+  color: var(--content-action);
+  font-family: var(--font-system-label);
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.title {
+  display: -webkit-box;
+  min-height: 3.4em;
+  overflow: hidden;
+  margin: 0;
+  color: var(--content-text);
+  font-family: var(--font-system-display);
+  font-size: clamp(1.05rem, 1.25vw, 1.28rem);
+  font-weight: 300;
+  letter-spacing: -0.018em;
+  line-height: 1.13;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.instructor {
+  overflow: hidden;
+  margin: 0.5rem 0 0;
+  color: var(--content-subtext);
+  font-size: 0.73rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.footer {
+  margin-top: auto;
+  padding-top: 1rem;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.55rem;
+  color: var(--content-subtext);
+  font-family: var(--font-system-label);
+  font-size: 0.59rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.meta span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.metaValue {
+  flex: 0 0 auto;
+  color: var(--content-action);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.track {
+  height: 0.26rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--content-text) 10%, transparent);
+}
+
+.bar {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--content-action), var(--content-accent));
+  box-shadow: 0 0 1rem color-mix(in srgb, var(--content-accent) 32%, transparent);
+  transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.isClosed .bar {
+  background: color-mix(in srgb, var(--content-text) 22%, transparent);
+  box-shadow: none;
+}
+
+.bottomLine {
+  display: flex;
+  min-height: 2.4rem;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.secondaryInfo {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.35rem;
+  overflow: hidden;
+  color: var(--content-subtext);
+  font-size: 0.66rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.secondaryInfo svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  flex: 0 0 auto;
+  color: var(--content-accent);
+}
+
+.cta {
+  position: relative;
+  z-index: 4;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  border-radius: 0.7rem;
+  color: var(--content-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  transition:
+    background 200ms ease,
+    box-shadow 200ms ease;
+}
+
+span.cta {
+  pointer-events: none;
+}
+
+.cta svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.ctaIcon {
+  transition: transform 220ms ease;
+}
+
+.ctaHot {
+  padding: 0.5rem 0.75rem;
+  color: var(--content-on-action);
+  background: var(--content-action);
+  box-shadow: 0 0.5rem 1.2rem color-mix(in srgb, var(--content-action) 24%, transparent);
+}
+
+.isLive .ctaHot {
+  color: var(--color-bg-light);
+  background: var(--live-signal);
+  animation: ctaPulse 2s ease-out infinite;
+}
+
+.cta:focus-visible {
+  outline: 2px solid var(--content-accent);
+  outline-offset: 3px;
+}
+
+/* ─── Estado en vivo ────────────────────────────────────────────────── */
+
+.isLive {
+  border-color: color-mix(in srgb, var(--live-signal) 40%, transparent);
+  box-shadow: 0 1.5rem 3.5rem color-mix(in srgb, var(--live-signal) 16%, transparent);
+}
+
+.isLive .course,
+.isLive .metaValue {
+  color: var(--live-signal);
+}
+
+.isLive .bar {
+  background:
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.22) 0 0.35rem, transparent 0.35rem 0.7rem),
+    linear-gradient(90deg, color-mix(in srgb, var(--live-signal) 70%, var(--content-action)), var(--live-signal));
+  background-size: 1rem 100%, 100% 100%;
+  box-shadow: 0 0 1rem color-mix(in srgb, var(--live-signal) 45%, transparent);
+  animation: stripes 900ms linear infinite;
+}
+
+.liveHalo {
+  position: absolute;
+  z-index: -1;
+  inset: -2px;
+  overflow: hidden;
+  border-radius: calc(var(--card-radius) + 2px);
+  pointer-events: none;
+}
+
+.liveHalo::before {
+  position: absolute;
+  inset: -60%;
+  background: conic-gradient(from 0deg, transparent 0deg, color-mix(in srgb, var(--live-signal) 85%, transparent) 60deg, transparent 130deg, transparent 360deg);
+  animation: spin 4s linear infinite;
+  content: "";
+}
+
+.liveHalo::after {
+  position: absolute;
+  inset: 2px;
+  border-radius: var(--card-radius);
+  background: var(--content-card);
+  content: "";
+}
+
+.isStarting {
+  border-color: color-mix(in srgb, var(--content-accent) 38%, transparent);
+}
+
+/* ─── Variante lista ────────────────────────────────────────────────── */
+
+.list {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  min-height: 0;
+  --card-radius: 1.25rem;
+}
+
+.list:hover {
+  transform: translateY(-2px);
+}
+
+.list .media {
+  width: auto;
+  height: calc(100% - 1rem);
+  min-height: 6.2rem;
+  margin: 0.5rem;
+  aspect-ratio: auto;
+  border-radius: 0.85rem;
+}
+
+.list .status {
+  top: 0.5rem;
+  left: 0.5rem;
+}
+
+.list .content {
+  padding: 0.85rem 1.1rem 0.85rem 0.35rem;
+}
+
+.list .title {
+  min-height: 0;
+  -webkit-line-clamp: 1;
+}
+
+.list .course {
+  margin-bottom: 0.35rem;
+}
+
+.list .footer {
+  padding-top: 0.75rem;
+}
+
+/* ─── Animaciones ───────────────────────────────────────────────────── */
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ping {
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+@keyframes equalize {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes scan {
+  0% {
+    transform: translateX(-100%);
+  }
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes stripes {
+  to {
+    background-position: 1rem 0, 0 0;
+  }
+}
+
+@keyframes ctaPulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--live-signal) 45%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 0.75rem transparent;
+  }
+}
+
+@media (max-width: 40rem) {
+  .list {
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+  }
+
+  .list .secondaryInfo {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .scanline,
+  .liveHalo::before,
+  .liveDot::after,
+  .startDot::after,
+  .equalizer i,
+  .isLive .ctaHot,
+  .isLive .bar {
+    animation: none;
+  }
+
+  .card:hover {
+    transform: none;
+  }
+
+  .scanline {
+    display: none;
+  }
+}

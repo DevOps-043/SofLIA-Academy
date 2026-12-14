@@ -277,7 +277,13 @@
         {
           "number": 11,
           "title": "Calendarios e Integraciones",
-          "content": "Si el Usuario conecta Google Calendar, Microsoft Outlook u otro servicio, la pantalla de autorización mostrará los permisos solicitados. SofLIA utiliza la información estrictamente necesaria para detectar disponibilidad, proponer horarios o crear actividades autorizadas; no utilizará detalles de eventos para publicidad. El Usuario puede revocar la integración desde SofLIA o desde el proveedor externo. La revocación detiene accesos futuros, pero no elimina registros que deban conservarse legalmente."
+          "content": "Cuando un instructor conecta Google Calendar o Microsoft Outlook en In Live, SofLIA usa el permiso concedido para crear y cancelar invitaciones de sesiones en el calendario principal de esa cuenta. Conectar un calendario es opcional.",
+          "list": [
+            "Para crear el evento, SofLIA envía al proveedor del calendario el título, la fecha, la duración y el enlace de la sesión, así como las direcciones de correo de los participantes autorizados. El proveedor entrega las invitaciones y los avisos de cancelación.",
+            "SofLIA conserva los tokens de autorización cifrados mientras la cuenta esté conectada y registra el identificador del evento para gestionar la invitación correspondiente.",
+            "El instructor puede eliminar los tokens guardados al desconectar el calendario en In Live. También puede revocar el permiso desde su cuenta con el proveedor. Los eventos ya creados se pueden gestionar desde el calendario.",
+            "El uso de los datos obtenidos de Google Calendar se limita a la gestión de invitaciones de In Live y cumple las restricciones de Uso Limitado de la política de datos de usuarios y desarrolladores de Google Workspace. Esos datos se mantienen fuera de los sistemas de publicidad y de entrenamiento de modelos de IA."
+          ]
         },
         {
           "number": 12,

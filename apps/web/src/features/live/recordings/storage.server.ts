@@ -1,5 +1,6 @@
 import "server-only";
-import { S3Client, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { createHash } from "node:crypto";
+import { S3Client, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import { createReadStream } from "node:fs";
 import { RECORDING_BUCKET } from "./config";
@@ -57,6 +58,35 @@ export async function removeRecording(key: string) {
     await client.send(
       new DeleteObjectCommand({ Bucket: RECORDING_BUCKET, Key: key }),
     );
+  } finally {
+    client.destroy();
+  }
+}
+
+/** Verifica los bytes persistidos sin almacenar otra copia ni confiar en el ETag multipart. */
+export async function verifyRecording(
+  key: string,
+  bytes: number,
+  sha256: string,
+  signal: AbortSignal,
+) {
+  const client = configuration();
+  try {
+    const { Body, ContentLength } = await client.send(
+      new GetObjectCommand({ Bucket: RECORDING_BUCKET, Key: key }),
+      { abortSignal: signal },
+    );
+    if (!Body || ContentLength !== bytes) throw new Error("Tamaño privado inesperado.");
+    const hash = createHash("sha256");
+    let received = 0;
+    for await (const chunk of Body as AsyncIterable<Uint8Array>) {
+      signal.throwIfAborted();
+      received += chunk.byteLength;
+      if (received > bytes) throw new Error("Se excedió el tamaño esperado.");
+      hash.update(chunk);
+    }
+    if (received !== bytes || hash.digest("hex") !== sha256)
+      throw new Error("La copia privada no coincide con el original.");
   } finally {
     client.destroy();
   }

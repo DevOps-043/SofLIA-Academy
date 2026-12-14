@@ -89,25 +89,24 @@ export async function liveSession(
       .maybeSingle(),
   );
   if (!session) throw new LiveError(404, "Sesión no encontrada");
-  const canManage =
-    ctx.isAdmin || (ctx.canTeach && session.instructor_id === ctx.userId);
-  if (manage && !canManage)
-    throw new LiveError(403, "Esta sesión pertenece a otro instructor");
-  if (!canManage) {
-    const assigned = checked(
-      await ctx.db
-        .from("organization_course_assignments")
-        .select("id")
-        .eq("organization_id", ctx.orgId)
-        .eq("course_id", session.course_id)
-        .eq("user_id", ctx.userId)
-        .or("status.is.null,status.neq.cancelled")
-        .limit(1),
-    );
-    if (!assigned?.length)
-      throw new LiveError(403, "No tienes asignado este curso");
+  const canManage = ctx.canTeach && session.instructor_id === ctx.userId;
+  if (manage) {
+    if (!ctx.isAdmin && !canManage)
+      throw new LiveError(403, "Esta sesión pertenece a otro instructor");
+    return { session, canManage };
   }
+
+  if (!canManage && !await canAttendLiveSession(ctx, id))
+    throw new LiveError(403, ctx.canTeach
+      ? "Esta sesión está asignada a otro instructor. Solicítale acceso como participante."
+      : "No tienes acceso a esta sesión. Solicita acceso al instructor.");
   return { session, canManage };
+}
+
+export async function canAttendLiveSession(ctx: LiveContext, sessionId: string) {
+  return checked(await ctx.db.rpc("live_participant_allowed", {
+    p_org: ctx.orgId, p_session: sessionId, p_user: ctx.userId,
+  })) === true;
 }
 export function json(data: unknown, status = 200) {
   return NextResponse.json(data, {
@@ -124,7 +123,7 @@ export async function handleLive(work: () => Promise<NextResponse>) {
         incrementCounter("live_request_errors_total", { status: error.status });
         logger.error("Live dependency failure", { status: error.status });
       }
-      return json({ error: error.message }, error.status);
+      return json({ error: error.message, ...(error.code ? { code: error.code } : {}) }, error.status);
     }
     if (error instanceof z.ZodError)
       return json({ error: liveValidationMessage(error) }, 400);

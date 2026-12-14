@@ -18,12 +18,13 @@ import { createAdminSupabase } from '@/lib/course-import/admin-client';
 import type { StudioState } from '../live-studio.contract';
 
 type HybridTemplate = { publicationId: string; templateId: string; state: StudioState; stageAssets: () => Promise<string[]> };
-export async function scheduleSession(context: LiveContext, body: unknown, hybrid?: HybridTemplate) {
+type RepeatedSession = { sourceId: string; sourceRevision: number; stageAssets: () => Promise<string[]> };
+export async function scheduleSession(context: LiveContext, body: unknown, hybrid?: HybridTemplate, repeat?: RepeatedSession) {
   if (!context.canTeach)
     throw new LiveError(403, "Necesitas el rol de instructor");
   const { request_id: requestId, ...input } = scheduleSchema.parse(body);
   const provider = videoProviderForNewSession();
-  if (hybrid && provider !== "zoom-video") throw new LiveError(409, "Programa la plantilla con Video SDK habilitado");
+  if ((hybrid || repeat) && provider !== "zoom-video") throw new LiveError(409, "Programa la preparación con Video SDK habilitado");
   const course = checked(
     await context.db
       .from("courses")
@@ -33,10 +34,11 @@ export async function scheduleSession(context: LiveContext, body: unknown, hybri
   );
   if (!course || course.instructor_id !== context.userId)
     throw new LiveError(403, "Solo puedes programar los cursos de tu autoría");
-  if (course.hybrid_organization_id && !hybrid)
+  if (course.hybrid_organization_id && !hybrid && !repeat)
     throw new LiveError(409, "Selecciona una plantilla aprobada en Talleres híbridos");
   const payloadHash = createHash("sha256")
-    .update(JSON.stringify(hybrid ? { ...input, publication: hybrid.publicationId, template: hybrid.templateId } : input))
+    .update(JSON.stringify(hybrid ? { ...input, publication: hybrid.publicationId, template: hybrid.templateId }
+      : repeat ? { ...input, repeat_source: repeat.sourceId } : input))
     .digest("hex");
   const reservation = await context.db.from("live_scheduling_requests").insert({
     id: requestId,
@@ -84,8 +86,13 @@ export async function scheduleSession(context: LiveContext, body: unknown, hybri
       await verifyAutomaticRecording(session, credentials.host_id);
       return { session };
     }
-    if (!hybrid || previous.state !== "failed")
-      throw new LiveError(409, "La programación está pendiente o requiere revisión. No reintentes con una nueva solicitud hasta verificar Zoom.");
+    // Solo una solicitud `failed` (sin sesión de video o ya compensada) se reintenta con el mismo
+    // identificador. Plantillas híbridas y reimparticiones copian archivos antes de crear el video
+    // y piden al usuario «reintenta la misma solicitud»; antes la reimpartición quedaba bloqueada aquí.
+    if (!(hybrid || repeat) || previous.state !== "failed")
+      throw new LiveError(409, previous.state === "pending"
+        ? "La programación de esta solicitud sigue en curso. Espera unos segundos y vuelve a consultar; si continúa así, solicita revisión."
+        : "La programación está pendiente o requiere revisión. No reintentes con una nueva solicitud hasta verificar Zoom.");
     const retried = checked(await context.db.from("live_scheduling_requests")
       .update({ state: "pending" }).eq("id", requestId)
       .eq("organization_id", context.orgId).eq("user_id", context.userId)
@@ -101,7 +108,7 @@ export async function scheduleSession(context: LiveContext, body: unknown, hybri
   const resource = input.session_type === "webinar" ? "webinars" : "meetings";
   try {
     if (provider === "zoom-video") {
-      const paths = hybrid ? await hybrid.stageAssets() : [];
+      const paths = hybrid ? await hybrid.stageAssets() : repeat ? await repeat.stageAssets() : [];
       videoRequested = true;
       const prepared = await prepareVideoSession(requestId);
       videoRemoteId = prepared.remoteId;
@@ -109,9 +116,22 @@ export async function scheduleSession(context: LiveContext, body: unknown, hybri
         p_request: requestId, p_remote: prepared.remoteId, p_password: prepared.password, p_account: prepared.account,
         p_session: { ...input, organization_id: context.orgId, instructor_id: context.userId },
       };
-      const session = hybrid ? checked(await createAdminSupabase().rpc("finalize_hybrid_video_session", {
+      const finalized = hybrid ? await createAdminSupabase().rpc("finalize_hybrid_video_session", {
         ...request, p_publication: hybrid.publicationId, p_template: hybrid.templateId, p_state: hybrid.state, p_assets: paths,
-      })) : checked(await context.db.rpc("live_finalize_video_session", request));
+      }) : repeat ? await context.db.rpc("live_finalize_repeat_video_session", {
+        ...request, p_source: repeat.sourceId, p_expected: repeat.sourceRevision, p_assets: paths,
+      }) : await context.db.rpc("live_finalize_video_session", request);
+      if (repeat && finalized.error) {
+        const { repeatFailure } = await import('./repeat-session.service');
+        throw repeatFailure(finalized.error.message);
+      }
+      if (hybrid && finalized.error?.message === 'HYBRID_SCHEDULING_SLOT_TAKEN') {
+        throw new LiveError(409, 'Ya hay una sesión de esta plantilla a esa hora. Actualiza el estado de la programación.');
+      }
+      if (hybrid && finalized.error?.message === 'HYBRID_PREPARATION_INVALID') {
+        throw new LiveError(409, 'No se confirmó la preparación de la plantilla. Se conserva la solicitud; actualiza su estado antes de reintentar.');
+      }
+      const session = checked(finalized);
       return { session };
     }
     host = await claimPlatformHost(

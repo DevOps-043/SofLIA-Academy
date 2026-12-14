@@ -35,6 +35,8 @@ export interface LooseQueryChain<T> extends Promise<LooseQueryResult<T>> {
   neq(column: string, value: LoosePrimitive): LooseQueryChain<T>
   ilike(column: string, value: string): LooseQueryChain<T>
   in(column: string, values: readonly LoosePrimitive[]): LooseQueryChain<T>
+  /** jsonb/array `@>`; para jsonb pasar el JSON serializado (p. ej. `'["tag"]'`). */
+  contains(column: string, value: string): LooseQueryChain<T>
   gt(column: string, value: string | number): LooseQueryChain<T>
   lt(column: string, value: string | number): LooseQueryChain<T>
   gte(column: string, value: string | number): LooseQueryChain<T>

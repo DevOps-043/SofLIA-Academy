@@ -1,30 +1,42 @@
 "use client";
 import Link from "next/link";
+import { useTranslation } from "react-i18next";
+import { SessionAdministrationPanel, SessionAudiencePanel, SessionMetricsPanel, SessionRerunPanel } from "./session-management";
 import { useState } from "react";
 import useSWR,{mutate as revalidate} from "swr";
-import { ArrowLeft, ArrowUpRight, CalendarDays } from "lucide-react";
-import { liveDate, liveFetch } from "./client";
-import { sessionStatusLabel } from "./session-presentation";
+import { ArrowLeft, CircleStop, Settings2, UserRound, XCircle } from "lucide-react";
+import { cn } from "@/shared/utils/cn";
+import { HubSessionLaunch } from './HubSessionLaunch';
+import { liveFetch } from "./client";
 import { LiveTheme } from "./LiveTheme";
 import type { LiveSession } from "./types";
 import styles from "./Live.module.css";
 import { RecordingPanel } from './recordings/RecordingPanel';
+import { PreparationDeliveryNotice } from './PreparationDeliveryNotice';
+import type { PreparationDelivery } from './preparation-delivery.contract';
+import { RepeatSessionForm } from './RepeatSessionForm';
+import { InLiveSurface } from "./in-live/InLiveSurface";
+import { SessionDetailsHero } from "./in-live/SessionDetailsHero";
+import { SessionDeliveryPanel } from "./in-live/SessionDeliveryPanel";
+import { useSessionClock } from "./in-live/useSessionClock";
+import details from "./in-live/SessionDetails.module.css";
+import inLive from "./in-live/InLive.module.css";
 
-interface SessionDetails { session: LiveSession; canManage: boolean; isInstructor: boolean; hub_url: string }
+interface SessionDetails { session: LiveSession; canManage: boolean; canRepeat?: boolean; canJoin?: boolean; isAdmin?: boolean; isInstructor: boolean; hub_url: string; preparation_delivery?: PreparationDelivery }
 
 /** Ficha administrativa y acceso al escritorio. El aula se ejecuta en Hub. */
 export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: { orgSlug: string; sessionId: string; instructor?: boolean }) {
+  const { t } = useTranslation("instructor");
+  const now = useSessionClock();
   const endpoint = `/api/${orgSlug}/live/${sessionId}`;
   const { data, error, mutate } = useSWR<SessionDetails>(instructor ? `${endpoint}?scope=mine` : endpoint, liveFetch, { refreshInterval: 30000,onSuccess:()=>{void revalidate(key=>Array.isArray(key)&&key[0]===endpoint+"/recordings");} });
-  const { data: calendars } = useSWR<{ connected: string[] }>(
-    instructor && data?.isInstructor ? `/api/${orgSlug}/instructor/calendar` : null, liveFetch,
+  const { data: assignment } = useSWR<{ course_instructor_name: string; session_instructor_name: string }>(
+    error ? `${endpoint}/assignment` : null, liveFetch,
   );
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [calendar, setCalendar] = useState("");
   async function changeStatus(status: "ended" | "cancelled") {
-    setBusy(true); setActionError(""); setNotice("");
+    setBusy(true); setActionError("");
     try {
       const result = await liveFetch<{ deliveryError?: string }>(endpoint, { status }, "PATCH");
       if (result.deliveryError) setActionError(result.deliveryError);
@@ -34,72 +46,92 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
     finally { setBusy(false); }
   }
 
-  async function deliver(type: "notify" | "invite" | "cancel-invitation") {
-    setBusy(true);
-    setActionError("");
-    setNotice("");
-    try {
-      await liveFetch(`/api/${orgSlug}/instructor/sessions/${sessionId}/delivery`,
-        type === "invite" ? { type, provider: calendar } : { type });
-      setNotice(type === "notify" ? "Notificaciones entregadas en SofLIA."
-        : type === "invite" ? "La sesión tiene invitaciones de calendario."
-        : "Invitación de calendario cancelada.");
-    } catch (failure) {
-      setActionError(failure instanceof Error ? failure.message : "No se pudo completar el envío.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const session = data?.session;
   const closed = session && ["ended", "cancelled"].includes(session.status);
-  const content = <>
-    <Link href={`/${orgSlug}/${instructor ? "instructor/in-live" : "live"}`} className={styles.secondary}>
-      <ArrowLeft size={16} /> {instructor ? "Volver a In Live" : "Mi agenda"}
+  const instructorTools = instructor && data?.isInstructor && session && ["scheduled", "cancelled"].includes(session.status);
+  // El administrador gestiona el acceso de cualquier sesión, incluidas las programadas desde Architect.
+  const canManageAudience = !error && (!!data?.isAdmin || (instructor && !!data?.isInstructor));
+  const administrator = !error && !!data?.isAdmin;
+  // Nueva edición: el servidor decide si el visitante es el autor del curso o si es un taller híbrido.
+  const canSeeRerun = !error && !!session && (instructor || administrator);
+  const sessionHref = (id: string) => `/${orgSlug}/${instructor ? "instructor/in-live" : "live"}/${id}`;
+  const rerunPanel = canSeeRerun && <SessionRerunPanel key={`${endpoint}:rerun`} endpoint={endpoint} orgSlug={orgSlug} sessionHref={sessionHref} />;
+  const content = <InLiveSurface className={inLive.stack}>
+    <Link href={`/${orgSlug}/${instructor ? "instructor/in-live" : "live"}`} className={details.back}>
+      <ArrowLeft aria-hidden="true" /> {instructor ? t("inLive.details.backInstructor", "Volver a In Live") : t("inLive.details.backAgenda", "Mi agenda")}
     </Link>
-    <header className={styles.header} style={{ marginTop: 26 }}><div>
-      <span className={styles.eyebrow}>Sesión síncrona · Soflia Hub</span>
-      <h1 className={styles.title}>{session?.title || "Sesión síncrona"}</h1>
-    </div></header>
-    {(error || actionError) && <p role="alert" className={styles.error}>{actionError || error.message}</p>}
-    {notice && <p role="status" className={styles.notice}>{notice}</p>}
-    {!data && !error && <p>Cargando sesión…</p>}
-    {session && <section className={styles.panel}>
-      <span className={styles.badge}>{session.session_type === "webinar" ? "Webinar" : "Reunión"} · {sessionStatusLabel(session)}</span>
-      <p style={{ marginTop: 18 }}>{session.description}</p>
-      <p className={styles.muted}><CalendarDays size={14} /> {liveDate(session.starts_at)} · {session.duration_minutes} min</p>
-      {!closed ? <>
-        <p>La reunión, el audio, el video y el chat se abren en Soflia Hub de escritorio.</p>
-        <a href={data.hub_url} className={styles.button}>Abrir Soflia Hub <ArrowUpRight size={16} /></a>
-        <p className={styles.muted} style={{ marginTop: 14 }}>Permite al navegador abrir la aplicación. Si Hub solicita inicio de sesión, usa tu cuenta de SofLIA Academy. Puedes volver a pulsar el botón si la aplicación aún no estaba instalada.</p>
-      </> : <p>Esta sesión está {session.status === "ended" ? "finalizada" : "cancelada"}.</p>}
-      {data.canManage && !closed && <div className={styles.actions} style={{ marginTop: 22 }}>
-        {session.status === "scheduled" && <button disabled={busy} className={styles.secondary} onClick={() => changeStatus("cancelled")}>Cancelar sesión</button>}
-        {session.status === "live" && <button disabled={busy} className={styles.secondary} onClick={() => changeStatus("ended")}>Finalizar sesión</button>}
-      </div>}
-      {instructor && data.isInstructor && session.status === "scheduled" && Date.parse(session.starts_at) > Date.now() && (
-        <div className={styles.toolbar}>
-          <button type="button" disabled={busy} className={styles.secondary} onClick={() => void deliver("notify")}>Notificar a los alumnos</button>
-          {!!calendars?.connected.length && (
-            <>
-              <select className={styles.input} value={calendar} aria-label="Calendario" onChange={(event) => setCalendar(event.target.value)}>
-                <option value="">Selecciona un calendario</option>
-                {calendars.connected.map((provider) => (
-                  <option key={provider} value={provider}>{provider === "google" ? "Google Calendar" : "Microsoft Outlook"}</option>
-                ))}
-              </select>
-              <button type="button" disabled={busy || !calendar} className={styles.secondary} onClick={() => void deliver("invite")}>Añadir al calendario e invitar</button>
-            </>
-          )}
-        </div>
-      )}
-      {instructor && data.isInstructor && session.status === "cancelled" && (
-        <div className={styles.toolbar}>
-          <button type="button" disabled={busy} className={styles.secondary} onClick={() => void deliver("cancel-invitation")}>Cancelar invitación de calendario</button>
-        </div>
-      )}
+    {(error || actionError) && <p role="alert" className={cn(details.message, details.messageError)}>{actionError || error.message}</p>}
+    {error && assignment && <section className={details.panel}>
+      <p>{t('sessionAdmin.courseInstructor')}: {assignment.course_instructor_name}</p>
+      <p>{t('sessionAdmin.sessionInstructor')}: {assignment.session_instructor_name}</p>
+      <p className={details.panelText}>{t('sessionAdmin.independent')}</p>
     </section>}
-    {session&&<RecordingPanel orgSlug={orgSlug} sessionId={sessionId}/>}
-  </>;
+    {!data && !error && <p role="status">{t("inLive.details.loading", "Cargando sesión…")}</p>}
+    {session && <>
+      <SessionDetailsHero session={session} now={now}>
+        {!closed && data.canJoin !== false && <HubSessionLaunch orgSlug={orgSlug} sessionId={session.id} title={session.title} />}
+      </SessionDetailsHero>
+
+      <div className={details.panels}>
+        <section className={details.panel} aria-labelledby="session-overview-title">
+          <div className={details.panelHeader}>
+            <span className={details.panelIcon} aria-hidden="true"><UserRound /></span>
+            <h2 id="session-overview-title" className={details.panelTitle}>{t("inLive.details.overview", "Resumen de la sesión")}</h2>
+          </div>
+          {/* El panel de administración ya muestra la asignación con más detalle. */}
+          {!administrator && <dl className={details.facts}>
+            <div><dt>{t('sessionAdmin.sessionInstructor')}</dt><dd>{session.session_instructor_name}</dd></div>
+            <div><dt>{t('sessionAdmin.courseInstructor')}</dt><dd>{session.course_instructor_name}</dd></div>
+          </dl>}
+          <div className={details.panelCopy}>
+            {!administrator && <p className={details.panelText}>{t('sessionAdmin.independent')}</p>}
+            {session.description && <p className={details.panelText}>{session.description}</p>}
+            {!closed
+              ? <p className={details.panelText}>{t("inLive.details.hubNote", "La reunión, el audio, el video y el chat se abren en Soflia Hub de escritorio.")}</p>
+              : <p className={details.statusNote}>{session.status === "ended" ? t("inLive.details.ended", "Esta sesión está finalizada.") : t("inLive.details.cancelled", "Esta sesión está cancelada.")}</p>}
+          </div>
+          {data.canManage && !error && <PreparationDeliveryNotice delivery={data.preparation_delivery} refresh={() => void mutate()} />}
+        </section>
+
+        {data.canManage && !closed && (
+          <section className={details.panel} aria-labelledby="session-actions-title">
+            <div className={details.panelHeader}>
+              <span className={details.panelIcon} aria-hidden="true"><Settings2 /></span>
+              <h2 id="session-actions-title" className={details.panelTitle}>{t("inLive.details.actions", "Estado de la sesión")}</h2>
+            </div>
+            <p className={details.panelText}>
+              {session.status === "live"
+                ? t("inLive.details.endHint", "Finaliza la sesión cuando termine la transmisión en Hub.")
+                : t("inLive.details.cancelHint", "Cancelar avisa a los alumnos y libera el aula programada.")}
+            </p>
+            <div className={details.buttons}>
+              {session.status === "scheduled" && <button type="button" disabled={busy} className={cn(details.button, details.buttonDanger)} onClick={() => changeStatus("cancelled")}><XCircle aria-hidden="true" /> {t("inLive.details.cancelSession", "Cancelar sesión")}</button>}
+              {session.status === "live" && <button type="button" disabled={busy} className={cn(details.button, details.buttonPrimary)} onClick={() => changeStatus("ended")}><CircleStop aria-hidden="true" /> {t("inLive.details.endSession", "Finalizar sesión")}</button>}
+            </div>
+          </section>
+        )}
+
+        {instructorTools && (
+          <SessionDeliveryPanel
+            orgSlug={orgSlug} sessionId={session.id}
+            canSend={session.status === "scheduled" && Date.parse(session.starts_at) > now}
+          />
+        )}
+      </div>
+    </>}
+    {(administrator || canManageAudience || canSeeRerun || data?.canRepeat) && <div className={details.management}>
+      {!error && data?.canRepeat && session?.status === 'ended' && <RepeatSessionForm
+        key={`${orgSlug}:${sessionId}:repeat`} endpoint={endpoint} orgSlug={orgSlug} title={session.title} />}
+      {closed && rerunPanel}
+      {administrator && <SessionAdministrationPanel endpoint={endpoint} onSaved={mutate} />}
+      {canManageAudience && <SessionAudiencePanel key={endpoint} endpoint={endpoint} />}
+      {/* Mismo permiso que la audiencia: instructor asignado o administrador de la organización. */}
+      {canManageAudience && session && <SessionMetricsPanel key={`${endpoint}:metrics`} endpoint={endpoint} />}
+      {!closed && rerunPanel}
+    </div>}
+    <div className={details.extraPanels}>
+      {session && <RecordingPanel orgSlug={orgSlug} sessionId={sessionId} />}
+    </div>
+  </InLiveSurface>;
   return instructor ? <div>{content}</div> : <LiveTheme><main className={styles.shell}>{content}</main></LiveTheme>;
 }

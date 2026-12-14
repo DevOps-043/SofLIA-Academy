@@ -245,6 +245,58 @@
 .widget .badge {
   --live-accent: var(--dashboard-accent, #39d7b0);
 }
+/* ─── Grabaciones (RecordingPanel) ─────────────────────────────────── */
+.recordings {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+.recordings .sectionTitle {
+  margin: 0;
+}
+.recordings p {
+  margin: 0;
+}
+.recordingPublish {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--content-border, color-mix(in srgb, var(--live-text) 12%, transparent));
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: var(--content-input, var(--live-input));
+}
+.recordingOption {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.recordingOption input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--content-action, var(--live-accent));
+  cursor: inherit;
+}
+.recordingOption:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+/* Alinea la nota con el texto de la casilla. */
+.recordingNote {
+  padding-left: 28px;
+  line-height: 1.55;
+}
+.recordingRun {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--content-divider, color-mix(in srgb, var(--live-text) 10%, transparent));
+  padding-top: 16px;
+}
 @media (max-width: 760px) {
   .page {
     padding: 16px;
@@ -256,3 +308,4 @@
     padding: 18px;
   }
 }
+
