@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { rateLimitMiddleware, RateLimitTier } from '@/lib/rate-limit/advanced-rate-limit';
 import { handleLive, json } from '@/features/live/server';
 import { verifiedHubUser, hubActorContext, readWorkspaceBody } from '@/features/live/hub-auth.server';
-import { STUDIO_RECORDING_NOTICE_HEADER, STUDIO_RECORDING_NOTICE_VERSION, STUDIO_TUTOR_HEADER, STUDIO_TUTOR_SETTINGS_HEADER, STUDIO_CLOCK_ALARM_HEADER, studioRequestSchema } from '@/features/live/live-studio.contract';
+import { STUDIO_QUIZ_HEADER, STUDIO_RECORDING_NOTICE_HEADER, STUDIO_RECORDING_NOTICE_VERSION, STUDIO_TUTOR_HEADER, STUDIO_TUTOR_SETTINGS_HEADER, STUDIO_CLOCK_ALARM_HEADER, STUDIO_RATING_HEADER, studioRequestSchema } from '@/features/live/live-studio.contract';
 import { executeStudio } from '@/features/live/studio.service';
 
 export async function POST(request: NextRequest) {
@@ -21,6 +21,8 @@ export async function POST(request: NextRequest) {
       ...(request.headers.get('X-Soflia-Studio-Preparation-Receipt') === '1' ? { preparationReceipt: true } : {}),
       ...(request.headers.get(STUDIO_TUTOR_SETTINGS_HEADER) === '1' ? { tutorSettings: true } : {}),
       ...(request.headers.get(STUDIO_CLOCK_ALARM_HEADER) === '1' ? { clockAlarm: true } : {}),
+      ...(request.headers.get(STUDIO_QUIZ_HEADER) === '1' ? { quizSets: true } : {}),
+      ...(request.headers.get(STUDIO_RATING_HEADER) === '1' ? { rating: true } : {}),
       lifecycle: request.headers.get('X-Soflia-Studio-Lifecycle') === '1',
       participation: request.headers.get('X-Soflia-Studio-Participation') === '1' || input.participation_version === 1,
       preparation: request.headers.get('X-Soflia-Studio-Preparation') === '1',

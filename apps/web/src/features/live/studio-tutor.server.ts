@@ -1,3 +1,4 @@
+import { quizQuestions } from './live-studio.contract';
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { generateAiText } from '@/lib/ai/providers/ai-text-gateway.server';
@@ -12,6 +13,7 @@ import type { LiveSession } from './types';
 import { readWorkspace } from './workspace.service';
 import { readTutorAssets } from './studio-tutor-assets.server';
 import { readLiveCourseOutline, type LiveCourseOutline } from './live-course-outline.server';
+import { recordPrivateTutorTurn } from './studio-analytics.server';
 
 type TutorRequest = { type: 'soflia_public'; post_id: string } | {
   type: 'soflia_private'; question: string; practice_id?: string;
@@ -90,7 +92,9 @@ export function studioTutorAcademicContext(session: LiveSession, state: StudioSt
       título: item.title, instrucciones: item.instructions, modalidad: item.collaboration?.mode, abierta: item.id === practiceId,
     })),
     materiales: state.materials.map(item => ({ nombre: item.name, tipo: item.kind })),
-    quizActivo: activeQuiz ? { pregunta: activeQuiz.question, opciones: activeQuiz.options } : null,
+    quizActivo: !activeQuiz ? null : 'questions' in activeQuiz
+      ? activeQuiz.questions.map(item => ({ pregunta: item.question, opciones: item.kind === 'choice' ? item.options : [] }))
+      : { pregunta: activeQuiz.question, opciones: activeQuiz.options },
     ...(guide ? { guíaDelInstructor: guide } : {}),
   };
 }
@@ -143,7 +147,7 @@ async function consentedAuthors(context: LiveContext, sessionId: string, users: 
 
 const messageKey = (message: {id: string; user_id: string}) => JSON.stringify([message.user_id, message.id]);
 const resourceKey = (state: StudioState) => JSON.stringify([state.scenes, state.active_scene_id, state.materials, state.practices,
-  state.active_quiz_id, state.quizzes.filter(item => item.id === state.active_quiz_id).map(({question, options}) => [question, options])]);
+  state.active_quiz_id, state.quizzes.filter(item => item.id === state.active_quiz_id).flatMap(quiz => quizQuestions(quiz).map(item => [item.question, item.kind === 'choice' ? item.options : []]))]);
 
 export async function readStudioTutorReplies(context: LiveContext, sessionId: string, messages: StudioSnapshot['state']['messages']) {
   const query = context.db.from('live_studio_tutor_turns').select('post_id,user_id,answer').eq('session_id', sessionId).not('answer', 'is', null);
@@ -257,6 +261,8 @@ export async function runStudioTutor(context: LiveContext, session: LiveSession,
       await mutatePublicTurn(context, session.id, post, attempt, policy, 'complete', { answer, sources });
       return undefined;
     }
+    // Solo para métricas agregadas y anónimas; un fallo no impide entregar la respuesta.
+    await recordPrivateTutorTurn(context, session.id, { question, answer, practiceId });
     return answer;
   } catch (error) {
     if (post) await mutatePublicTurn(context, session.id, post, attempt, policy, 'release').catch(() => undefined);

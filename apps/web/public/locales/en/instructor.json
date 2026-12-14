@@ -706,5 +706,102 @@
       "title": "Hybrid workshops",
       "description": "Review approved publications and schedule their sessions in Soflia Hub."
     }
+  },
+  "sessionMetrics": {
+    "title": "Metrics",
+    "subtitle": "Attendance, activities, rating, chat and SofLIA usage to improve your next classes.",
+    "show": "View metrics",
+    "hide": "Hide metrics",
+    "reload": "Refresh metrics",
+    "loading": "Calculating metrics…",
+    "incompatible": "Academy returned incompatible metrics. Reload the page.",
+    "empty": "—",
+    "retention": "Classroom details (chat, SofLIA questions and recommendations) are kept for {{days}} days after the session.",
+    "attendance": {
+      "title": "Attendance",
+      "attendees": "Attendees",
+      "enrolled": "of {{count}} enrolled",
+      "enrolledUnknown": "Enrollment unavailable",
+      "rate": "Attendance",
+      "peak": "Peak connected",
+      "average": "Average time",
+      "minutes": "{{value}} min",
+      "notRecorded": "Not recorded",
+      "estimated": "Attendance estimated from retained activity: this session predates presence tracking."
+    },
+    "rating": {
+      "title": "Session rating",
+      "average": "Average",
+      "responses": "Responses",
+      "distribution": "Rating distribution",
+      "stars": "{{value}} ★",
+      "comments": "Recent comments",
+      "none": "No ratings yet. Participants rate the session from Soflia Hub.",
+      "commentsHidden": "There are comments: they will appear once at least 3 people rate, to protect anonymity.",
+      "anonymous": "Ratings and comments are anonymous."
+    },
+    "notes": {
+      "title": "Notes",
+      "created": "Notes created",
+      "participants": "People",
+      "fromSoflia": "From SofLIA",
+      "privacy": "Only the course notes tagged «Clase en vivo» during the session are counted; their content stays private."
+    },
+    "practices": {
+      "title": "Practices",
+      "empty": "This session had no practices.",
+      "submitted": "{{submitted}} of {{expected}}",
+      "teams": "Team activity: one person per team may submit.",
+      "missing": "No submission ({{count}})",
+      "more": "and {{count}} more",
+      "allSubmitted": "Every attendee submitted."
+    },
+    "quizzes": {
+      "title": "Quizzes",
+      "empty": "This session had no quizzes.",
+      "responses": "{{count}} responses",
+      "open": "Open-ended · ungraded",
+      "review": "View responses",
+      "private": "Text is hidden for privacy until enough responses are collected.",
+      "correctRate": "{{value}} correct",
+      "correct": "correct"
+    },
+    "chat": {
+      "title": "Chat",
+      "messages": "Messages",
+      "participants": "Active participants",
+      "questions": "Questions",
+      "coverageRecent": "The classroom only kept the last 100 messages: chat figures are partial.",
+      "topQuestions": "Most common questions",
+      "keywords": "Frequent topics",
+      "summary": "Conversation summary",
+      "summaryHint": "Generate recommendations to get a chat summary."
+    },
+    "soflia": {
+      "title": "SofLIA",
+      "mentions": "Public mentions",
+      "answered": "{{count}} answered",
+      "privateQuestions": "Private questions",
+      "privateAskers": "People who asked",
+      "publicRecent": "Recent chat mentions",
+      "noAnswer": "No answer kept.",
+      "privacy": "Private questions are anonymous: who asked and their conversations are never shown.",
+      "hidden": "Topics and examples appear once at least 3 different people ask SofLIA privately.",
+      "topics": "Frequent private topics",
+      "examples": "Anonymous examples"
+    },
+    "insights": {
+      "title": "How to improve",
+      "subtitle": "SofLIA analyzes the metrics, the retained chat and anonymous topics to suggest improvements.",
+      "generate": "Generate recommendations",
+      "regenerate": "Generate again",
+      "generating": "Generating…",
+      "strengths": "Strengths",
+      "difficulties": "Difficulties detected",
+      "recommendations": "Recommendations",
+      "generatedAt": "Generated: {{date}}",
+      "failed": "Recommendations could not be generated.",
+      "privacy": "The AI only receives aggregated data and text without names."
+    }
   }
 }

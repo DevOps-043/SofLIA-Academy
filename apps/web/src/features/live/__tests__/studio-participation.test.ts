@@ -1,6 +1,7 @@
 import { describe,expect,it } from 'vitest';
 import { applyStudioCommand,emptyStudioState,projectStudioState,type StudioActor } from '../live-studio-domain';
-import { studioCommandSchema,studioStateSchema,type StudioCommand } from '../live-studio.contract';
+import { projectStudioResponse } from '../studio-response';
+import { studioSnapshotSchema, studioCommandSchema,studioStateSchema,type StudioCommand } from '../live-studio.contract';
 
 const id=(n:number)=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const teacher:StudioActor={id:id(1),name:'Docente',canManage:true,courseId:id(99),status:'live'};
@@ -9,6 +10,27 @@ const now='2026-10-24T18:00:00.000Z';
 const at=(seconds:number)=>new Date(Date.parse(now)+seconds*1000).toISOString();
 const apply=(state:ReturnType<typeof emptyStudioState>,command:StudioCommand,actor=teacher,seconds=0)=>applyStudioCommand(state,command,actor,crypto.randomUUID(),at(seconds),()=>crypto.randomUUID());
 const post={type:'post' as const,content:'Mensaje',question:false,room_id:null};
+
+it('recupera el quiz mixto sin exponer claves ni romper clientes anteriores', () => {
+  const quiz = { id: id(10), title: 'Repaso', questions: [
+    { id: id(11), kind: 'choice' as const, question: 'Elige', options: ['A', 'B'], correct: 1 },
+    { id: id(12), kind: 'open' as const, question: 'Explica' },
+  ] };
+  let state = apply(emptyStudioState(), { type: 'quiz', quiz });
+  state = apply(state, { type: 'publish_quiz', quiz_id: quiz.id });
+  state = apply(state, { type: 'answer_quiz', quiz_id: quiz.id, question_id: id(12), answer: 'Mi opinión' }, pupil);
+  state = studioStateSchema.parse(JSON.parse(JSON.stringify(state)));
+  const snapshot = studioSnapshotSchema.parse({
+    session_id: id(5), user_id: pupil.id, can_manage: false, title: 'Clase', server_time: now,
+    state: projectStudioState(state, pupil, now), asset_urls: {},
+  });
+  expect(studioSnapshotSchema.safeParse({ ...snapshot, state: { ...snapshot.state, quizzes: [quiz] } }).success).toBe(false);
+  const legacy = projectStudioResponse({ snapshot }, { participation: true }).snapshot!;
+  expect(legacy.state).toMatchObject({ quizzes: [], active_quiz_id: null, answers: [] });
+  const current = projectStudioResponse({ snapshot }, { participation: true, quizSets: true }).snapshot!;
+  expect(current.state.answers[0].answer).toBe('Mi opinión');
+  expect(projectStudioState(state, other, now).answers).toEqual([]);
+});
 
 describe('reacciones y ritmo de participación',()=>{
   it('solo el instructor define un intervalo entero de 0 a 300 segundos',()=>{

@@ -706,5 +706,102 @@
       "title": "Talleres híbridos",
       "description": "Revisa las publicaciones aprobadas y programa sus sesiones en Soflia Hub."
     }
+  },
+  "sessionMetrics": {
+    "title": "Métricas",
+    "subtitle": "Asistencia, actividades, calificación, chat y uso de SofLIA para mejorar tus próximas clases.",
+    "show": "Ver métricas",
+    "hide": "Ocultar métricas",
+    "reload": "Actualizar métricas",
+    "loading": "Calculando métricas…",
+    "incompatible": "Academy devolvió métricas incompatibles. Recarga la página.",
+    "empty": "—",
+    "retention": "El detalle del aula (chat, consultas a SofLIA y recomendaciones) se conserva {{days}} días después de la sesión.",
+    "attendance": {
+      "title": "Asistencia",
+      "attendees": "Asistentes",
+      "enrolled": "de {{count}} inscritos",
+      "enrolledUnknown": "Inscritos no disponibles",
+      "rate": "Asistencia",
+      "peak": "Pico de conectados",
+      "average": "Tiempo medio",
+      "minutes": "{{value}} min",
+      "notRecorded": "Sin registro",
+      "estimated": "Asistencia estimada por la actividad conservada: esta sesión es anterior al registro de presencia."
+    },
+    "rating": {
+      "title": "Calificación de la sesión",
+      "average": "Promedio",
+      "responses": "Respuestas",
+      "distribution": "Distribución de calificaciones",
+      "stars": "{{value}} ★",
+      "comments": "Comentarios recientes",
+      "none": "Aún no hay calificaciones. Los participantes califican la sesión desde Soflia Hub.",
+      "commentsHidden": "Hay comentarios: se mostrarán cuando al menos 3 personas califiquen, para proteger el anonimato.",
+      "anonymous": "Las calificaciones y los comentarios son anónimos."
+    },
+    "notes": {
+      "title": "Apuntes",
+      "created": "Apuntes creados",
+      "participants": "Personas",
+      "fromSoflia": "Desde SofLIA",
+      "privacy": "Solo se cuentan los apuntes «Clase en vivo» del curso durante la sesión; su contenido es privado."
+    },
+    "practices": {
+      "title": "Prácticas",
+      "empty": "La sesión no tuvo prácticas.",
+      "submitted": "{{submitted}} de {{expected}}",
+      "teams": "Actividad en equipos: puede entregar una persona por equipo.",
+      "missing": "Sin entrega ({{count}})",
+      "more": "y {{count}} más",
+      "allSubmitted": "Todos los asistentes entregaron."
+    },
+    "quizzes": {
+      "title": "Quizzes",
+      "empty": "La sesión no tuvo quizzes.",
+      "responses": "{{count}} respuestas",
+      "open": "Abierta · sin calificación",
+      "review": "Ver respuestas",
+      "private": "Se oculta el texto por privacidad hasta reunir suficientes respuestas.",
+      "correctRate": "{{value}} de acierto",
+      "correct": "correcta"
+    },
+    "chat": {
+      "title": "Chat",
+      "messages": "Mensajes",
+      "participants": "Participantes activos",
+      "questions": "Preguntas",
+      "coverageRecent": "El aula solo conservó los últimos 100 mensajes: las cifras del chat son parciales.",
+      "topQuestions": "Preguntas más comunes",
+      "keywords": "Temas frecuentes",
+      "summary": "Resumen de lo conversado",
+      "summaryHint": "Genera recomendaciones para obtener un resumen del chat."
+    },
+    "soflia": {
+      "title": "SofLIA",
+      "mentions": "Menciones públicas",
+      "answered": "{{count}} respondidas",
+      "privateQuestions": "Consultas privadas",
+      "privateAskers": "Personas que consultaron",
+      "publicRecent": "Menciones recientes en el chat",
+      "noAnswer": "Sin respuesta conservada.",
+      "privacy": "Las consultas privadas son anónimas: nunca se muestra quién preguntó ni sus conversaciones.",
+      "hidden": "Los temas y ejemplos aparecen cuando al menos 3 personas distintas consultan a SofLIA en privado.",
+      "topics": "Temas frecuentes en consultas privadas",
+      "examples": "Ejemplos anónimos"
+    },
+    "insights": {
+      "title": "Cómo mejorar",
+      "subtitle": "SofLIA analiza las métricas, el chat conservado y los temas anónimos para proponerte mejoras.",
+      "generate": "Generar recomendaciones",
+      "regenerate": "Generar de nuevo",
+      "generating": "Generando…",
+      "strengths": "Fortalezas",
+      "difficulties": "Dificultades detectadas",
+      "recommendations": "Recomendaciones",
+      "generatedAt": "Generado: {{date}}",
+      "failed": "No se pudieron generar las recomendaciones.",
+      "privacy": "La IA recibe solo datos agregados y texto sin nombres."
+    }
   }
 }

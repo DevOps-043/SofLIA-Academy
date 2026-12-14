@@ -11,6 +11,8 @@ import { recordingOperation } from './recordings/service.server';
 import { projectStudioResponse, type StudioCapabilities } from './studio-response';
 import { readStudioTutorReplies, runStudioTutor } from './studio-tutor.server';
 import { readPreparationDelivery } from './preparation-delivery.server';
+import { rateStudioSession, readStudioRating } from './session-rating.server';
+import { markStudioAttendance } from './studio-analytics.server';
 
 const bucket = STUDIO_ASSET_BUCKET;
 function projectStudioState(...args: Parameters<typeof projectDomainState>) {
@@ -44,6 +46,11 @@ export async function executeStudio(
   const row = checked(await context.db.from('live_studio_state').select('state').eq('session_id', sessionId).maybeSingle());
   const state = row ? studioStateSchema.parse(row.state) : emptyStudioState();
   projectStudioState(state, actor, new Date().toISOString());
+  if (operation.type === 'rate') {
+    const { type, ...input } = operation;
+    void type;
+    return studioResponseSchema.parse({ rating: await rateStudioSession(context, session, canManage, input) });
+  }
   if (operation.type === 'zoom') {
     const zoom = await createZoomStudioJoin(context, session, actor, operation.recording_notice_version);
     const finalAccess = await revalidateStudioAccess(context, sessionId);
@@ -105,6 +112,8 @@ export async function executeStudio(
     const latest = checked(await context.db.from('live_studio_state').select('state').eq('session_id', sessionId).maybeSingle());
     next = latest ? studioStateSchema.parse(latest.state) : emptyStudioState();
   }
+  // Asistencia para métricas: solo participantes; nunca bloquea la presencia.
+  if (operation.type === 'command' && operation.command.type === 'presence' && !canManage) await markStudioAttendance(context, sessionId, next);
   const now = new Date().toISOString();
   const visible = projectStudioState(next, actor, now, rooms);
   const paths = [...new Set([...visible.materials.map((item) => item.asset_path), ...visible.scenes.flatMap((scene) => scene.asset_path ? [scene.asset_path] : [])])];
@@ -114,6 +123,7 @@ export async function executeStudio(
     for (const item of urls || []) if (item.path && item.signedUrl && !item.error) asset_urls[item.path] = item.signedUrl;
   }
   const tutor_replies = tutor ? await readStudioTutorReplies(context, sessionId, visible.messages) : undefined;
+  const my_rating = capabilities.rating && !canManage ? await readStudioRating(context, sessionId) : undefined;
   // Revalidar membresía tras llamadas al proveedor antes de entregar contenido.
   const preparation_delivery = capabilities.preparationReceipt && canManage
     ? await readPreparationDelivery(context, session, canManage, next) : undefined;
@@ -130,6 +140,7 @@ export async function executeStudio(
       session_id: sessionId, user_id: actor.id, can_manage: actor.canManage, title: session.title,
       ...(preparation_delivery ? { preparation_delivery } : {}),
       session_status: finalAccess.session.status, server_time: now, state: visible, asset_urls, tutor_replies, published_documents,
+      ...(my_rating ? { my_rating } : {}),
     },
   });
   return projectStudioResponse(response, capabilities);
