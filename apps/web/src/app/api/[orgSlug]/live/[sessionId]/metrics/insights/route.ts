@@ -1,3 +1,4 @@
+import { readLiveBody } from '@/features/live/request-body';
 import { z } from 'zod';
 import { rateLimitMiddleware, RateLimitTier } from '@/lib/rate-limit/advanced-rate-limit';
 import { handleLive, json, liveContext, LiveError } from '@/features/live/server';
@@ -15,7 +16,7 @@ export async function POST(request: Request, { params }: Context) {
     if (rateLimitMiddleware(request, RateLimitTier.AI_GENERATION, `live-insights:${context.userId}`)) {
       throw new LiveError(429, 'Alcanzaste el límite de recomendaciones. Intenta de nuevo en unos minutos.');
     }
-    const { locale } = sessionInsightsRequestSchema.parse(await request.json());
+    const { locale } = await readLiveBody(request, sessionInsightsRequestSchema);
     return json({ insights: await generateSessionInsights(context, sessionId, locale) });
   });
 }

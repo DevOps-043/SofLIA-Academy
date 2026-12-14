@@ -1,3 +1,5 @@
+import { readLiveBody } from '@/features/live/request-body';
+import { sessionAdministrationSchema } from '@/features/live/session-administration.contract';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { handleLive, json, liveContext } from '@/features/live/server';
@@ -18,6 +20,6 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     const { orgSlug, sessionId } = await params;
     z.string().uuid().parse(sessionId);
     const context = await liveContext(orgSlug);
-    return json(await editSessionAdministration(context, sessionId, await request.json()));
+    return json(await editSessionAdministration(context, sessionId, await readLiveBody(request, sessionAdministrationSchema)));
   });
 }
