@@ -113,6 +113,25 @@ Es aditiva y aplica después del aula y sus tablas de política y revisiones.
 El chat sigue disponible si la tabla todavía no existe. Para revertir, dejar
 de ofrecer el tutor y conservar los turnos guardados.
 
+El instructor habilita a SofLIA en el chat grupal con `moderation.soflia`
+(comando `moderation` con `soflia` opcional; si se omite se conserva el valor).
+Sin el ajuste, solo el instructor puede mencionarla en público; el tutor
+individual no depende de él. Se revalida tras la generación y no requiere
+migración: la función SQL del turno solo la invoca el servidor. El campo solo
+se proyecta a clientes que envían `X-Soflia-Studio-Tutor-Settings: 1`, porque
+Hub anteriores validan `moderation` de forma estricta.
+
+El tutor individual recibe además el curso de la sesión (título, descripción y
+hasta 40 lecciones) y, si existe preparación, solo su orientación: objetivo,
+duración y prácticas de cada bloque. Nunca recibe guion, notas del ponente,
+criterios ni claves. Hub puede agregar a la consulta una descripción automática
+de la transmisión tras `[Transmisión actual — descripción automática]`; el
+servidor la separa y la trata como dato no confiable.
+
+`POST /api/auth/live/notes` guarda respuestas de SofLIA o texto libre en el libro
+de apuntes reutilizando sus servicios. El curso siempre es el de la sesión y la
+ruta exige bearer, membresía y asistencia ([contrato](../../apps/web/src/features/live/live-notes.contract.ts)).
+
 ## QA local de privacidad · 11 dic 2026
 
 La proyección de participante limita quizzes al activo sin clave y conserva solo
