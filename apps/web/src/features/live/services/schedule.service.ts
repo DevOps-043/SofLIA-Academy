@@ -86,8 +86,13 @@ export async function scheduleSession(context: LiveContext, body: unknown, hybri
       await verifyAutomaticRecording(session, credentials.host_id);
       return { session };
     }
-    if (!hybrid || previous.state !== "failed")
-      throw new LiveError(409, "La programación está pendiente o requiere revisión. No reintentes con una nueva solicitud hasta verificar Zoom.");
+    // Solo una solicitud `failed` (sin sesión de video o ya compensada) se reintenta con el mismo
+    // identificador. Plantillas híbridas y reimparticiones copian archivos antes de crear el video
+    // y piden al usuario «reintenta la misma solicitud»; antes la reimpartición quedaba bloqueada aquí.
+    if (!(hybrid || repeat) || previous.state !== "failed")
+      throw new LiveError(409, previous.state === "pending"
+        ? "La programación de esta solicitud sigue en curso. Espera unos segundos y vuelve a consultar; si continúa así, solicita revisión."
+        : "La programación está pendiente o requiere revisión. No reintentes con una nueva solicitud hasta verificar Zoom.");
     const retried = checked(await context.db.from("live_scheduling_requests")
       .update({ state: "pending" }).eq("id", requestId)
       .eq("organization_id", context.orgId).eq("user_id", context.userId)

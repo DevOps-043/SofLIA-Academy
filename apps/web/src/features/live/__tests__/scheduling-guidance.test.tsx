@@ -3,6 +3,7 @@ import { SWRConfig } from 'swr';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { InstructorScheduleForm } from '../InstructorForms';
 import { HybridPublicationWorkspace } from '../HybridPublicationWorkspace';
+import { LIVE_DATE_TIME_VALUE_SELECTOR } from '../components/LiveDateTimeField';
 import fixture from '@/lib/course-import/contracts/fixtures/hybrid-package-v2.json';
 import es from '../../../../public/locales/es/instructor.json';
 import en from '../../../../public/locales/en/instructor.json';
@@ -121,7 +122,7 @@ it('abre la revisión solicitada y retoma la misma reserva tras recargar sin per
   });
   vi.stubGlobal('fetch',fetcher);const view=mount(<HybridPublicationWorkspace orgSlug="soflia" />);
   const retry=await screen.findByRole('button',{name:'Consultar o reintentar programación'});
-  const input=view.container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+  const input=view.container.querySelector<HTMLInputElement>(LIVE_DATE_TIME_VALUE_SELECTOR)!;
   expect(input).toBeDisabled();fireEvent.submit(input.form!);fireEvent.submit(input.form!);
   await waitFor(()=>expect(fetcher.mock.calls.filter(([,options])=>options?.method==='POST')).toHaveLength(1));
   expect(fetcher).toHaveBeenCalledWith(`${endpoint}/schedule`,expect.objectContaining({body:JSON.stringify({templateId,requestId,startsAt:start}),method:'POST'}));

@@ -3,6 +3,7 @@
 import { CalendarPlus, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/shared/utils/cn";
+import { LiveDateTimeField, toLiveDateTimeValue } from "../../components/LiveDateTimeField";
 import { CalendarDeliveryPicker, type CalendarChoice } from "../../in-live/new-session/CalendarDeliveryPicker";
 import { LIVE_SESSION_TITLE_MAX_LENGTH } from "../../schemas";
 import { RERUN_MAX_DATES, type RerunOptions } from "../../session-rerun.contract";
@@ -24,6 +25,7 @@ export function RerunForm({ orgSlug, rerun, options, calendar, onCalendarChange 
   const { source } = options;
   const hybrid = options.kind === "hybrid";
   const filled = rerun.dates.filter(date => date.value).length;
+  const now = toLiveDateTimeValue(new Date());
 
   return <form className={styles.block} onSubmit={event => void rerun.submit(event)}>
     <div className={styles.block}>
@@ -50,9 +52,9 @@ export function RerunForm({ orgSlug, rerun, options, calendar, onCalendarChange 
     <fieldset className={styles.block} disabled={rerun.busy}>
       <legend className={styles.sectionLabel}>{t("sessionRerun.datesLegend", { max: RERUN_MAX_DATES, defaultValue: `Fechas (hasta ${RERUN_MAX_DATES})` })}</legend>
       {rerun.dates.map((date, index) => <div key={date.key} className={styles.search}>
-        <input type="datetime-local" className={styles.input} required={index === 0} value={date.value}
+        <LiveDateTimeField required={index === 0} value={date.value} min={now}
           aria-label={t("sessionRerun.dateLabel", { number: index + 1, defaultValue: `Fecha y hora ${index + 1}` })}
-          onChange={event => rerun.changeDate(date.key, event.target.value)} />
+          onChange={value => rerun.changeDate(date.key, value)} />
         {rerun.dates.length > 1 && <button type="button" className={styles.iconButton} onClick={() => rerun.removeDate(date.key)}
           aria-label={t("sessionRerun.removeDate", { number: index + 1, defaultValue: `Quitar fecha ${index + 1}` })}><Trash2 aria-hidden="true" /></button>}
       </div>)}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, FileText, Radio } from "lucide-react";
+import { cn } from "@/shared/utils/cn";
 import { liveDate } from "../client";
 import type { CourseSchedulingGuide } from "../scheduling-guide.contract";
 import { ScheduleTemplate } from "./ScheduleTemplate";
@@ -110,7 +111,7 @@ export function SessionTemplate({ orgSlug, preparation: { session_id, template }
     {schedule && session && <ScheduleTemplate key={schedule.key} endpoint={schedule.endpoint} reservation={schedule.reservation}
       templateId={session_id} templateTitle={session.title} minutes={minutes} completed={schedule.completed} />}
 
-    {editions.some(edition => edition.canManage) && <Link className={styles.link} href={`/${orgSlug}/instructor/in-live`}>
+    {editions.some(edition => edition.canManage) && <Link className={cn(styles.link, styles.manageLink)} href={`/${orgSlug}/instructor/in-live`}>
       {t("hybridWorkspace.openInLive", "Gestionar participantes y horarios en In Live")} <ArrowUpRight aria-hidden="true" />
     </Link>}
   </article>;

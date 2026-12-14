@@ -7,6 +7,7 @@ import es from "../../../../public/locales/es/instructor.json";
 import { LiveSessionsWidget } from "../LiveCatalog";
 import { InstructorWorkspace } from "../InstructorWorkspace";
 import { InstructorPanelLayout } from "../InstructorPanelLayout";
+import { setLiveDateTime } from "./live-date-time.fixture";
 
 const mocks = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("../client", () => ({ liveFetch: mocks.fetch, liveDate: (value: string) => value, statusLabel: {} }));
@@ -162,9 +163,9 @@ describe("Sesiones e instructores disponibles permanentemente", () => {
     fireEvent.click(within(form).getByRole("radio", { name: "Fundamentos de IA" }));
     await waitFor(() => expect(within(form).getByRole('button', { name: 'Programar sesión en SofLIA Hub' })).toBeEnabled());
     fireEvent.change(within(form).getByLabelText(/^Título/), { target: { value: "Clase de prueba" } });
-    fireEvent.change(within(form).getByLabelText("Fecha y hora local", { exact: true }), { target: { value: "2035-01-02T10:00" } });
+    setLiveDateTime(within(form).getByLabelText("Fecha y hora local", { exact: true }), "2035-01-02T10:00");
     fireEvent.click(within(form).getByRole("button", { name: "Añadir fecha" }));
-    fireEvent.change(within(form).getByLabelText("Fecha y hora local 2"), { target: { value: "2020-01-01T10:00" } });
+    setLiveDateTime(within(form).getByLabelText("Fecha y hora local 2"), "2020-01-01T10:00");
     fireEvent.submit(form);
     expect(await within(form).findByRole("alert")).toHaveTextContent("Elige una fecha y hora futura");
     expect(mocks.fetch.mock.calls.every((args) => args.length === 1)).toBe(true);
@@ -191,9 +192,9 @@ describe("Sesiones e instructores disponibles permanentemente", () => {
     fireEvent.click(within(form).getByRole("radio", { name: "Fundamentos de IA" }));
     await waitFor(() => expect(within(form).getByRole('button', { name: 'Programar sesión en SofLIA Hub' })).toBeEnabled());
     fireEvent.change(within(form).getByLabelText(/^Título/), { target: { value: "Clase de prueba" } });
-    fireEvent.change(within(form).getByLabelText("Fecha y hora local", { exact: true }), { target: { value: "2035-01-02T12:00" } });
+    setLiveDateTime(within(form).getByLabelText("Fecha y hora local", { exact: true }), "2035-01-02T12:00");
     fireEvent.click(within(form).getByRole("button", { name: "Añadir fecha" }));
-    fireEvent.change(within(form).getByLabelText("Fecha y hora local 2"), { target: { value: "2035-01-03T12:00" } });
+    setLiveDateTime(within(form).getByLabelText("Fecha y hora local 2"), "2035-01-03T12:00");
     fireEvent.submit(form);
     expect(await within(form).findByRole("alert")).toHaveTextContent("Una fecha ya quedó programada");
     fireEvent.submit(form);
