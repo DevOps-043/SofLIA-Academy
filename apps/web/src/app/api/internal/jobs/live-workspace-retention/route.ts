@@ -19,6 +19,8 @@ export async function POST(request: NextRequest) {
     checked(await db.rpc('live_workspace_purge', {}));
     checked(await db.rpc('live_studio_purge', {}));
     const removedAssets = await purgeStudioAssets(db);
+    // Historial de chat, consultas privadas y recomendaciones siguen la misma ventana que el aula.
+    checked(await db.rpc('live_session_metrics_purge', {}));
     return json({ success: true, removedAssets });
   });
 }

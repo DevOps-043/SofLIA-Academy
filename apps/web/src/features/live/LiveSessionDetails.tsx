@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
-import { SessionAdministrationPanel, SessionAudiencePanel, SessionRerunPanel } from "./session-management";
+import { SessionAdministrationPanel, SessionAudiencePanel, SessionMetricsPanel, SessionRerunPanel } from "./session-management";
 import { useState } from "react";
 import useSWR,{mutate as revalidate} from "swr";
 import { ArrowLeft, CircleStop, Settings2, UserRound, XCircle } from "lucide-react";
@@ -125,6 +125,8 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
       {closed && rerunPanel}
       {administrator && <SessionAdministrationPanel endpoint={endpoint} onSaved={mutate} />}
       {canManageAudience && <SessionAudiencePanel key={endpoint} endpoint={endpoint} />}
+      {/* Mismo permiso que la audiencia: instructor asignado o administrador de la organización. */}
+      {canManageAudience && session && <SessionMetricsPanel key={`${endpoint}:metrics`} endpoint={endpoint} />}
       {!closed && rerunPanel}
     </div>}
     <div className={details.extraPanels}>

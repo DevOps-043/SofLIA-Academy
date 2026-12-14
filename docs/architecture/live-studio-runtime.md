@@ -128,9 +128,17 @@ criterios ni claves. Hub puede agregar a la consulta una descripción automátic
 de la transmisión tras `[Transmisión actual — descripción automática]`; el
 servidor la separa y la trata como dato no confiable.
 
-`POST /api/auth/live/notes` guarda respuestas de SofLIA o texto libre en el libro
-de apuntes reutilizando sus servicios. El curso siempre es el de la sesión y la
-ruta exige bearer, membresía y asistencia ([contrato](../../apps/web/src/features/live/live-notes.contract.ts)).
+`POST /api/auth/live/notes` (contrato v2) da a Hub el libro de apuntes del curso
+de la sesión reutilizando sus servicios: `context` (curso, lecciones y
+`notebook_url`), `list` (filtros de lección, texto y etiqueta), `get` (HTML saneado
+y estado del enriquecimiento), `create` (`content_html` o `text`), `update`,
+`delete` y `assist` (asistente SofLIA del cuaderno: resumen, explicación,
+preguntas de estudio o mejora de redacción). El curso siempre es el de la sesión
+y la ruta exige bearer, membresía y asistencia ([contrato](../../apps/web/src/features/live/live-notes.contract.ts)).
+Quien puede asistir (audiencia de curso, organización o seleccionada, o el
+instructor) guarda apuntes aunque no esté inscrito: la nota queda sin
+`enrollment_id` y nunca se crea una inscripción, que concedería el curso. El
+cuerpo admite 128 KiB y `assist` usa el presupuesto de generación con IA.
 
 ## QA local de privacidad · 11 dic 2026
 
@@ -157,3 +165,9 @@ simula las respuestas de YouTube/Vimeo. La ruta privada de medios tiene cobertur
 de Auth/Storage simulados: actor desde sesión, denegación antes de firma,
 redirección sin caché y URL de 300 segundos. No demuestra acceso a Storage real ni
 reproducción de los cuatro videos del taller. No interviene en el webhook Zoom.
+
+## Quizzes mixtos
+
+El comando `quiz` admite el formato histórico y colecciones ordenadas de hasta 20 preguntas identificadas por UUID. Hub negocia `X-Soflia-Studio-Quiz: 1`. El servidor omite las colecciones y sus respuestas para clientes anteriores. En `answer_quiz`, la clave de unicidad es sesión, quiz, pregunta y usuario autenticado. El estado JSONB se escribe mediante `live_studio_commit` con el control de revisión habitual. Un quiz activo o con respuestas queda protegido contra reemplazos.
+
+El informe de sesión utiliza la misma fuente privada y su retención. Agrupa por quiz y pregunta, excluye preguntas abiertas del cálculo de aciertos y aplica el umbral de anonimato antes de mostrar texto filtrado. Los comentarios abiertos no forman parte del contexto de análisis automático.

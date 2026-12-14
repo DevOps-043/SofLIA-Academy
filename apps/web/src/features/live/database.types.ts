@@ -23,6 +23,19 @@ type LiveTables = {
     started_at: string; answer: string | null;
   }>;
   live_workspace_consents: Table<{ session_id: string; user_id: string; policy_version: number; ai_enabled: boolean }>;
+  live_workspace_policies: Table<{ organization_id: string; version: number; ai_enabled: boolean; telemetry_enabled: boolean; retention_days: number }>;
+  live_session_ratings: Table<{ session_id: string; user_id: string; rating: number; comment: string | null; created_at: string; updated_at: string }>;
+  live_session_presence_peaks: Table<{ session_id: string; peak_connected: number; peak_at: string }>;
+  live_studio_chat_log: Table<{
+    session_id: string; user_id: string; message_id: string; instructor: boolean; question: boolean;
+    room_id: string | null; content: string; created_at: string;
+  }>;
+  live_studio_private_tutor_turns: Table<{
+    id: string; session_id: string; user_id: string; question: string; answer_chars: number; practice_id: string | null; created_at: string;
+  }>;
+  live_session_metric_insights: Table<{
+    session_id: string; insights: Json; model: string | null; locale: 'es' | 'en' | 'pt'; generated_by: string | null; generated_at: string;
+  }>;
   organization_instructors: Table<{
     organization_id: string;
     user_id: string;
@@ -59,6 +72,7 @@ type LiveTables = {
     user_id: string;
     joined_at: string;
     last_seen_at: string;
+    present_seconds: number;
   }>;
   live_private_messages: Table<{
     id: string;
@@ -130,6 +144,9 @@ type LiveFunctions = {
   live_finalize_video_session: { Args: { p_request: string; p_session: Json; p_remote: string; p_password: string; p_account: string }; Returns: LiveSession };
   live_studio_claim_asset_gc: { Args: { p_limit: number }; Returns: string[] };
   live_studio_purge: { Args: Record<string, never>; Returns: undefined };
+  live_session_metrics_purge: { Args: Record<string, never>; Returns: undefined };
+  live_rate_session: { Args: { p_org: string; p_user: string; p_session: string; p_rating: number; p_comment?: string | null }; Returns: Json };
+  live_studio_mark_attendance: { Args: { p_org: string; p_user: string; p_session: string; p_connected: number }; Returns: undefined };
   live_studio_commit: { Args: { p_org: string; p_user: string; p_session: string; p_id: string; p_hash: string; p_expected: number; p_type: string; p_state: Json }; Returns: number };
 
   live_studio_tutor_turn: {
