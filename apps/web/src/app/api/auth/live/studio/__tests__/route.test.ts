@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach,describe,expect,it,vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { STUDIO_RECORDING_NOTICE_HEADER, STUDIO_RECORDING_NOTICE_VERSION, STUDIO_TUTOR_HEADER } from '@/features/live/live-studio.contract';
+import { STUDIO_RECORDING_NOTICE_HEADER, STUDIO_RECORDING_NOTICE_VERSION, STUDIO_TUTOR_HEADER, STUDIO_TUTOR_SETTINGS_HEADER } from '@/features/live/live-studio.contract';
 import { LiveError } from '@/features/live/errors';
 const mocks=vi.hoisted(()=>({getUser:vi.fn(),org:vi.fn(),actor:vi.fn(),execute:vi.fn()}));
 vi.mock('@/lib/supabase/admin',()=>({createAdminClient:()=>({auth:{getUser:mocks.getUser},from:()=>({select:()=>({eq:()=>({maybeSingle:mocks.org})})})})}));
@@ -91,5 +91,15 @@ describe('estado académico negociado por HTTP', () => {
     expect((await POST(req)).status).toBe(200);
     expect(mocks.execute).toHaveBeenCalledWith(expect.objectContaining({userId: 'teacher'}), session, {type: 'snapshot'}, {...legacy, lifecycle: expected});
     expect((await POST(request(undefined, {...input, status: 'live'}))).status).toBe(400);
+  });
+});
+
+describe('ajustes del tutor negociados por HTTP', () => {
+  it.each([[undefined, false], ['1', true], ['2', false]] as const)('solo proyecta el interruptor de SofLIA con la cabecera %s', async (version, expected) => {
+    const req = request();
+    if (version) req.headers.set(STUDIO_TUTOR_SETTINGS_HEADER, version);
+    expect((await POST(req)).status).toBe(200);
+    expect(mocks.execute).toHaveBeenCalledWith(expect.objectContaining({ userId: 'teacher' }), session, { type: 'snapshot' },
+      expected ? { ...legacy, tutorSettings: true } : legacy);
   });
 });
