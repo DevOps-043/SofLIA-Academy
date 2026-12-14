@@ -3,6 +3,7 @@ import { useState } from "react";
 import useSWR from "swr";
 import { fetchRecording } from "./client";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { cn } from "@/shared/utils/cn";
 import { recordingResponseSchema, type RecordingResponse } from "./contract";
 import styles from "../Live.module.css";
 import { RecordingPlayer } from "./RecordingPlayer";
@@ -54,8 +55,7 @@ export function RecordingPanel({
   }
   return (
     <section
-      className={styles.panel}
-      style={{ marginTop: 24 }}
+      className={cn(styles.panel, styles.recordings)}
       aria-label="Grabaciones del webinar"
     >
       <h2 className={styles.sectionTitle}>Grabaciones</h2>
@@ -69,28 +69,28 @@ export function RecordingPanel({
       )}
       {!data && !error && <p role="status">Consultando grabaciones…</p>}
       {snapshot?.can_manage && (
-        <label className={styles.option}>
-          <input
-            type="checkbox"
-            disabled={busy}
-            checked={snapshot.requested}
-            onChange={(event) =>
-              void act({
-                type: "intent",
-                revision: snapshot.revision,
-                requested: event.target.checked,
-              })
-            }
-          />
-          Permitir ver después en SofLIA Academy
-        </label>
-      )}
-      {snapshot?.can_manage && (
-        <p className={styles.muted}>
-          La edición completa se publicará cuando esté validada. Si hay
-          interrupciones o cobertura incierta, revisa el vídeo antes de
-          publicarlo.
-        </p>
+        <div className={styles.recordingPublish}>
+          <label className={styles.recordingOption}>
+            <input
+              type="checkbox"
+              disabled={busy}
+              checked={snapshot.requested}
+              onChange={(event) =>
+                void act({
+                  type: "intent",
+                  revision: snapshot.revision,
+                  requested: event.target.checked,
+                })
+              }
+            />
+            Permitir ver después en SofLIA Academy
+          </label>
+          <p className={cn(styles.muted, styles.recordingNote)}>
+            La edición completa se publicará cuando esté validada. Si hay
+            interrupciones o cobertura incierta, revisa el vídeo antes de
+            publicarlo.
+          </p>
+        </div>
       )}
       {snapshot && !snapshot.runs.length && (
         <p>
@@ -102,13 +102,7 @@ export function RecordingPanel({
         </p>
       )}
       {snapshot?.runs.map((run, index) => (
-        <article
-          key={run.id}
-          style={{
-            borderTop: "1px solid var(--color-border-val)",
-            padding: "16px 0",
-          }}
-        >
+        <article key={run.id} className={styles.recordingRun}>
           <strong>
             Edición {snapshot.runs.length - index} · {labels[run.status]}
           </strong>

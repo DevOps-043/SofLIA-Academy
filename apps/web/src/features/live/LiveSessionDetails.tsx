@@ -79,17 +79,17 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
             <h2 id="session-overview-title" className={details.panelTitle}>{t("inLive.details.overview", "Resumen de la sesión")}</h2>
           </div>
           {/* El panel de administración ya muestra la asignación con más detalle. */}
-          {!administrator && <>
-            <dl className={details.facts}>
-              <div><dt>{t('sessionAdmin.sessionInstructor')}</dt><dd>{session.session_instructor_name}</dd></div>
-              <div><dt>{t('sessionAdmin.courseInstructor')}</dt><dd>{session.course_instructor_name}</dd></div>
-            </dl>
-            <p className={details.panelText}>{t('sessionAdmin.independent')}</p>
-          </>}
-          {session.description && <p className={details.panelText}>{session.description}</p>}
-          {!closed
-            ? <p className={details.panelText}>{t("inLive.details.hubNote", "La reunión, el audio, el video y el chat se abren en Soflia Hub de escritorio.")}</p>
-            : <p>{session.status === "ended" ? t("inLive.details.ended", "Esta sesión está finalizada.") : t("inLive.details.cancelled", "Esta sesión está cancelada.")}</p>}
+          {!administrator && <dl className={details.facts}>
+            <div><dt>{t('sessionAdmin.sessionInstructor')}</dt><dd>{session.session_instructor_name}</dd></div>
+            <div><dt>{t('sessionAdmin.courseInstructor')}</dt><dd>{session.course_instructor_name}</dd></div>
+          </dl>}
+          <div className={details.panelCopy}>
+            {!administrator && <p className={details.panelText}>{t('sessionAdmin.independent')}</p>}
+            {session.description && <p className={details.panelText}>{session.description}</p>}
+            {!closed
+              ? <p className={details.panelText}>{t("inLive.details.hubNote", "La reunión, el audio, el video y el chat se abren en Soflia Hub de escritorio.")}</p>
+              : <p className={details.statusNote}>{session.status === "ended" ? t("inLive.details.ended", "Esta sesión está finalizada.") : t("inLive.details.cancelled", "Esta sesión está cancelada.")}</p>}
+          </div>
           {data.canManage && !error && <PreparationDeliveryNotice delivery={data.preparation_delivery} refresh={() => void mutate()} />}
         </section>
 

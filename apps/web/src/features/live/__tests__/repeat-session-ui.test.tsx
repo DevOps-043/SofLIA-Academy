@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { RepeatSessionForm } from '../RepeatSessionForm';
+import { setLiveDateTime } from './live-date-time.fixture';
 
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 const endpoint='/api/qa/live/51000000-0000-4000-8000-000000000009';
@@ -8,7 +9,7 @@ const target='51000000-0000-4000-8000-000000000090';
 function show() { render(<RepeatSessionForm endpoint={endpoint} orgSlug="qa" title="Aula original"/>); }
 function confirm() {
   fireEvent.click(screen.getByRole('button',{name:'Volver a impartir'}));
-  fireEvent.change(screen.getByLabelText(/Nueva fecha y hora/),{target:{value:'2099-12-10T08:43'}});
+  setLiveDateTime(screen.getByLabelText(/Nueva fecha y hora/),'2099-12-10T08:43');
   fireEvent.click(screen.getByRole('button',{name:'Continuar'}));
 }
 it('exige fecha y confirmación; crea otra aula y muestra su enlace',async()=>{
@@ -35,7 +36,7 @@ it('reintenta la misma solicitud tras respuesta perdida y evita doble envío',as
 it('permite cancelar antes de crear y rechaza fechas pasadas',async()=>{
   const fetcher=vi.fn();vi.stubGlobal('fetch',fetcher);show();
   fireEvent.click(screen.getByRole('button',{name:'Volver a impartir'}));
-  fireEvent.change(screen.getByLabelText(/Nueva fecha y hora/),{target:{value:'2000-01-01T08:00'}});
+  setLiveDateTime(screen.getByLabelText(/Nueva fecha y hora/),'2000-01-01T08:00');
   fireEvent.click(screen.getByRole('button',{name:'Continuar'}));
   expect(await screen.findByRole('alert')).toHaveTextContent('futura');
   fireEvent.click(screen.getByRole('button',{name:'Cancelar'}));

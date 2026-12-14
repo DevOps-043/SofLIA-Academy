@@ -657,7 +657,7 @@
 
 .template {
   display: grid;
-  gap: 0.9rem;
+  gap: 1rem;
   min-width: 0;
   border: 1px solid var(--content-border);
   border-radius: 1.2rem;
@@ -773,26 +773,40 @@
 
 .schedule {
   display: grid;
-  gap: 0.75rem;
+  gap: 1rem;
   border: 1px solid color-mix(in srgb, var(--content-action) 35%, var(--content-border));
   border-radius: 1.1rem;
-  padding: 0.95rem;
+  padding: 1.1rem 1.15rem;
   background: color-mix(in srgb, var(--content-action) 6%, transparent);
+}
+
+/* Título y explicación del bloque de programación. */
+.scheduleIntro {
+  display: grid;
+  gap: 0.45rem;
 }
 
 .fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.9rem;
 }
 
 .field {
   display: grid;
-  gap: 0.35rem;
+  align-content: start;
+  gap: 0.5rem;
   min-width: 0;
   color: var(--content-subtext);
   font-size: 0.7rem;
   font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Enlace a In Live bajo la programación: separado y sin ocupar todo el ancho. */
+.manageLink {
+  justify-self: start;
+  padding-block: 0.2rem;
 }
 
 .input {

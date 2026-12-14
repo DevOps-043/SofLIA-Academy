@@ -3,6 +3,7 @@
 import { CalendarClock, UserRoundCog } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Pagination } from "../../Pagination";
+import { LiveDateTimeField } from "../../components/LiveDateTimeField";
 import { DEFAULT_TIME_ZONE, type SessionAdministrationState } from "./useSessionAdministration";
 import styles from "../SessionManagement.module.css";
 
@@ -40,10 +41,11 @@ export function AdministrationForms({ admin }: { admin: SessionAdministrationSta
     <form className={styles.card} onSubmit={event => { event.preventDefault(); admin.prepareReschedule(); }}>
       <h3 className={styles.cardTitle}><CalendarClock aria-hidden="true" /> {t("sessionAdmin.rescheduleTitle")}</h3>
       <p className={styles.hint}>{t("sessionAdmin.rescheduleHint")}</p>
-      <label className={styles.field} htmlFor="session-new-date">{t("sessionAdmin.newDate")}
-        <input id="session-new-date" type="datetime-local" required value={admin.local} disabled={locked}
-          className={styles.input} onChange={event => admin.setLocal(event.target.value)} />
-      </label>
+      {/* Hora de pared en la zona elegida abajo: sin `min`, que se calcularía en la zona del navegador. */}
+      <div className={styles.field}>
+        <label htmlFor="session-new-date">{t("sessionAdmin.newDate")}</label>
+        <LiveDateTimeField id="session-new-date" required value={admin.local} disabled={locked} onChange={admin.setLocal} />
+      </div>
       <label className={styles.field} htmlFor="session-time-zone">{t("sessionAdmin.zone")}
         <select id="session-time-zone" value={admin.zone} disabled={locked} className={styles.input}
           onChange={event => admin.setZone(event.target.value)}>

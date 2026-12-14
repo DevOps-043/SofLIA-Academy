@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { CalendarPlus, RotateCw } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { liveFetch } from "../client";
+import { LiveDateTimeField, toLiveDateTimeValue } from "../components/LiveDateTimeField";
 import { LIVE_SESSION_TITLE_MAX_LENGTH } from "../schemas";
 import { SCHEDULING_SLOT_TAKEN, type SchedulingReservation } from "../scheduling-guide.contract";
 import { useHybridLabels } from "./useHybridLabels";
@@ -36,6 +37,7 @@ export function ScheduleTemplate({ endpoint, templateId, templateTitle, minutes,
   const submittingRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const dateId = useId();
   const needsTitle = templateTitle.length > LIVE_SESSION_TITLE_MAX_LENGTH;
 
   async function schedule(event: FormEvent<HTMLFormElement>) {
@@ -84,10 +86,12 @@ export function ScheduleTemplate({ endpoint, templateId, templateTitle, minutes,
   </p>;
 
   return <form onSubmit={schedule} className={styles.schedule}>
-    <p className={styles.label}>{t("hybridWorkspace.schedule.title", "Programar una edición")}</p>
-    <p className={styles.muted}>{needsTitle
-      ? t("hybridReview.customTitle", "Esta plantilla supera el límite del aula. Elige un título breve para Academy y Hub; se conserva la preparación aprobada.")
-      : t("hybridReview.templateTitle", "El título del aula en Academy y Hub se toma de esta plantilla aprobada.")}</p>
+    <div className={styles.scheduleIntro}>
+      <p className={styles.label}>{t("hybridWorkspace.schedule.title", "Programar una edición")}</p>
+      <p className={styles.muted}>{needsTitle
+        ? t("hybridReview.customTitle", "Esta plantilla supera el límite del aula. Elige un título breve para Academy y Hub; se conserva la preparación aprobada.")
+        : t("hybridReview.templateTitle", "El título del aula en Academy y Hub se toma de esta plantilla aprobada.")}</p>
+    </div>
     <div className={styles.fields}>
       {needsTitle && <label className={styles.field}>
         {t("hybridWorkspace.schedule.customTitleLabel", { max: LIVE_SESSION_TITLE_MAX_LENGTH,
@@ -95,11 +99,13 @@ export function ScheduleTemplate({ endpoint, templateId, templateTitle, minutes,
         <input className={styles.input} required maxLength={LIVE_SESSION_TITLE_MAX_LENGTH} value={title}
           disabled={submitting || titleLocked} onChange={event => setTitle(event.target.value)} />
       </label>}
-      <label className={styles.field}>
-        {t("hybridWorkspace.schedule.dateLabel", { duration: formatDuration(minutes), defaultValue: `Fecha y hora local · ${formatDuration(minutes)}` })}
-        <input className={styles.input} type="datetime-local" required value={startsAt}
-          disabled={submitting || Boolean(requestId)} onChange={event => setStartsAt(event.target.value)} />
-      </label>
+      <div className={styles.field}>
+        <label htmlFor={dateId}>
+          {t("hybridWorkspace.schedule.dateLabel", { duration: formatDuration(minutes), defaultValue: `Fecha y hora local · ${formatDuration(minutes)}` })}
+        </label>
+        <LiveDateTimeField id={dateId} required value={startsAt} min={toLiveDateTimeValue(new Date())}
+          disabled={submitting || Boolean(requestId)} onChange={setStartsAt} />
+      </div>
     </div>
     <div className={styles.actions}>
       <button type="submit" className={cn(styles.button, styles.buttonPrimary)} disabled={submitting}>

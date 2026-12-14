@@ -5,6 +5,7 @@ import es from '../../../../public/locales/es/instructor.json';
 import { LiveSessionDetails } from '../LiveSessionDetails';
 import { SessionAdministrationPanel, SessionAudiencePanel } from "../session-management";
 import { sessionAdministrationSchema, sessionLocalInstant, type SessionAdministration } from '../session-administration.contract';
+import { setLiveDateTime } from './live-date-time.fixture';
 
 vi.mock('../recordings/RecordingPanel',()=>({RecordingPanel:()=>null}));
 // Resuelve claves de es.json e interpola {{valor}} como i18next.
@@ -41,7 +42,7 @@ it('exige confirmación humana y envía únicamente instructor y versión observ
 });
 it('muestra zona y convierte CDMX a un instante UTC sin alterar duración',async()=>{
   panel();await screen.findByLabelText('Nueva fecha y hora');
-  fireEvent.change(screen.getByLabelText('Nueva fecha y hora'),{target:{value:'2099-12-10T08:43'}});
+  setLiveDateTime(screen.getByLabelText('Nueva fecha y hora'),'2099-12-10T08:43');
   fireEvent.click(screen.getByRole('button',{name:'Reprogramar sesión'}));
   expect(screen.getByRole('group',{name:'Confirmar cambio de sesión'})).toHaveTextContent('America/Mexico_City');
   fireEvent.click(screen.getByRole('button',{name:'Confirmar cambio'}));

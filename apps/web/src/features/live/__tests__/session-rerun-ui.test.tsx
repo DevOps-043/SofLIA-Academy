@@ -4,6 +4,7 @@ import { SWRConfig } from 'swr';
 import es from '../../../../public/locales/es/instructor.json';
 import { SessionRerunPanel } from '../session-management';
 import type { RerunOptions } from '../session-rerun.contract';
+import { setLiveDateTime } from './live-date-time.fixture';
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
 // Resuelve claves de es.json con plurales (_one/_other) e interpolación, como i18next.
@@ -51,9 +52,9 @@ describe('reprogramar en una nueva fecha', () => {
     expect(await screen.findByDisplayValue('Clase de repaso')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /Toda la organización/ })).toBeChecked();
     expect(screen.getByRole('radio', { name: /Toda la organización/ }).closest('label')).toHaveTextContent('11 personas');
-    fireEvent.change(screen.getByLabelText('Fecha y hora 1'), { target: { value: '2099-03-01T10:00' } });
+    setLiveDateTime(screen.getByLabelText('Fecha y hora 1'), '2099-03-01T10:00');
     fireEvent.click(screen.getByRole('button', { name: 'Añadir otra fecha' }));
-    fireEvent.change(screen.getByLabelText('Fecha y hora 2'), { target: { value: '2099-03-08T10:00' } });
+    setLiveDateTime(screen.getByLabelText('Fecha y hora 2'), '2099-03-08T10:00');
     fireEvent.click(screen.getByRole('button', { name: 'Programar 2 fechas' }));
 
     await waitFor(() => expect(posts(api)).toHaveLength(2));
@@ -70,7 +71,7 @@ describe('reprogramar en una nueva fecha', () => {
     fireEvent.change(await screen.findByDisplayValue('Clase de repaso'), { target: { value: 'Repaso · grupo 2' } });
     fireEvent.click(screen.getByRole('radio', { name: /Usuarios con el curso asignado/ }));
     expect(screen.getByText(es.sessionAudience.courseEmpty)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Fecha y hora 1'), { target: { value: '2099-03-01T10:00' } });
+    setLiveDateTime(screen.getByLabelText('Fecha y hora 1'), '2099-03-01T10:00');
     fireEvent.click(screen.getByRole('button', { name: 'Programar nueva fecha' }));
     await waitFor(() => expect(posts(api)).toHaveLength(1));
     expect(posts(api)[0].body).toMatchObject({ title: 'Repaso · grupo 2', audience: 'course' });
@@ -94,7 +95,7 @@ describe('reprogramar en una nueva fecha', () => {
     const api = mount({ ...author, kind: 'hybrid', titleEditable: false, source: { title: 'Taller aprobado', duration_minutes: 90, session_type: 'meeting' } }, body => scheduled(body));
     expect(await screen.findByText('Taller aprobado')).toBeInTheDocument();
     expect(screen.queryByDisplayValue('Taller aprobado')).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Fecha y hora 1'), { target: { value: '2099-03-01T10:00' } });
+    setLiveDateTime(screen.getByLabelText('Fecha y hora 1'), '2099-03-01T10:00');
     fireEvent.click(screen.getByRole('button', { name: 'Programar nueva fecha' }));
     await waitFor(() => expect(posts(api)).toHaveLength(1));
     expect(posts(api)[0].body).not.toHaveProperty('title');
@@ -106,11 +107,11 @@ describe('reprogramar en una nueva fecha', () => {
       if (++attempts === 1) throw new Error('Fallo de red');
       return scheduled(body);
     });
-    fireEvent.change(await screen.findByLabelText('Fecha y hora 1'), { target: { value: '2020-03-01T10:00' } });
+    setLiveDateTime(await screen.findByLabelText('Fecha y hora 1'), '2020-03-01T10:00');
     fireEvent.click(screen.getByRole('button', { name: 'Programar nueva fecha' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(es.sessionRerun.futureDates);
     expect(posts(api)).toHaveLength(0);
-    fireEvent.change(screen.getByLabelText('Fecha y hora 1'), { target: { value: '2099-03-01T10:00' } });
+    setLiveDateTime(screen.getByLabelText('Fecha y hora 1'), '2099-03-01T10:00');
     fireEvent.click(screen.getByRole('button', { name: 'Programar nueva fecha' }));
     await waitFor(() => expect(posts(api)).toHaveLength(1));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Programar nueva fecha' })).toBeEnabled());

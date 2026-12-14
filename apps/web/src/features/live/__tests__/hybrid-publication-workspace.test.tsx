@@ -3,6 +3,7 @@ import { SWRConfig } from 'swr';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SchedulingReservation } from '../scheduling-guide.contract';
 import { HybridPublicationWorkspace } from '../HybridPublicationWorkspace';
+import { LIVE_DATE_TIME_VALUE_SELECTOR } from '../components/LiveDateTimeField';
 import fixture from '@/lib/course-import/contracts/fixtures/hybrid-package-v2.json';
 
 const base = '/api/pulsehub/business/hybrid-publications';
@@ -62,7 +63,7 @@ describe('revisión y programación híbrida en Academy', () => {
     await screen.findAllByRole('button', { name: 'Programar sesión' });
     expect(screen.queryByRole('button', { name: 'Aprobar' })).toBeNull();
     expect(screen.queryByRole('textbox', { name: /Título del aula/ })).toBeNull();
-    const input = view.container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+    const input = view.container.querySelector<HTMLInputElement>(LIVE_DATE_TIME_VALUE_SELECTOR)!;
     expect(input.value).toBe('');
     const startsAt = '2099-01-15T10:30';
     fireEvent.change(input, { target: { value: startsAt } });
@@ -89,7 +90,7 @@ describe('revisión y programación híbrida en Academy', () => {
     const { fetcher, view } = renderReview('instructor', publication);
     fireEvent.click(await screen.findByRole('button', { name: /Aprobado/ }));
     const title = await screen.findByRole<HTMLInputElement>('textbox', { name: /Título del aula en Hub/ });
-    const date = view.container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+    const date = view.container.querySelector<HTMLInputElement>(LIVE_DATE_TIME_VALUE_SELECTOR)!;
     const startsAt = '2099-01-15T10:30';
     fireEvent.change(date, { target: { value: startsAt } });
     fireEvent.submit(date.form!);
@@ -166,7 +167,7 @@ it('permite recuperar el título elegido para una reserva histórica sin cambiar
   fireEvent.click(await screen.findByRole('button', {name: /Aprobado/}));
   const title = await screen.findByRole<HTMLInputElement>('textbox', {name: /Título del aula en Hub/});
   expect(title).toBeEnabled();
-  const date = view.container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+  const date = view.container.querySelector<HTMLInputElement>(LIVE_DATE_TIME_VALUE_SELECTOR)!;
   expect(date).toBeDisabled();
   fireEvent.change(title, {target: {value: 'Gestión del tiempo'}});
   fireEvent.submit(date.form!);
@@ -217,7 +218,7 @@ it('permite cambiar la fecha tras un conflicto sin reserva y confirmar una nueva
   });
   fireEvent.click(await screen.findByRole('button',{name:/Aprobado/}));
   await screen.findAllByRole('button',{name:'Programar sesión'});
-  const input=view.container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+  const input=view.container.querySelector<HTMLInputElement>(LIVE_DATE_TIME_VALUE_SELECTOR)!;
   fireEvent.change(input,{target:{value:'2099-01-15T10:30'}});
   fireEvent.submit(input.form!);
   expect(await screen.findByRole('alert')).toHaveTextContent('El horario ya está ocupado');
