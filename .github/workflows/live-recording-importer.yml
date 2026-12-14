@@ -46,6 +46,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://mrqnnmuckznvukjvfkly.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.RECORDING_SUPABASE_SERVICE_ROLE_KEY }}
           LIVE_VIDEO_PROVIDER: zoom-video
+          RECORDING_ZOOM_TRASH_FROM: "2026-12-14T16:22:00Z"
           ZOOM_VIDEO_ACCOUNT_ID: xgn2iEOGTFeEUAWUoCeWjA
           ZOOM_VIDEO_API_KEY: ${{ secrets.RECORDING_ZOOM_VIDEO_API_KEY }}
           ZOOM_VIDEO_API_JWT_ISSUER: ${{ secrets.RECORDING_ZOOM_VIDEO_API_JWT_ISSUER }}

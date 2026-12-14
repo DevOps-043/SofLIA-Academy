@@ -178,8 +178,7 @@ Secretos del repositorio, exclusivos del paso de importación:
 | `RECORDING_S3_ACCESS_KEY` | Acceso S3 al almacenamiento aprobado |
 | `RECORDING_S3_SECRET_KEY` | Secreto del mismo acceso S3 |
 
-La clave S2S de lectura no requiere credenciales SDK de ingreso ni permisos para
-crear sesiones o eliminar grabaciones. Renovarla antes de su vencimiento y
+La importación por sí sola no requiere permisos de eliminación. Para retirar originales se necesita el permiso por archivo descrito al final. Renovarla antes de su vencimiento y
 actualizar el secreto de Actions. El par JWT puede tener acceso más amplio al
 proyecto y solo se instala con autorización explícita. Las claves S3 y Supabase actuales son administrativas;
 limitar quién puede modificar workflows o `main`. Nunca imprimir valores ni
@@ -242,3 +241,38 @@ de PoC autorizada; las pruebas locales no los acreditan.
 npm run recordings:health -- --help describe el diagnóstico. Sin --database comprueba exclusivamente la presencia de nombres de configuración y la aprobación de privacidad, sin leer archivos .env ni contactar servicios. No imprime valores. Con --database consulta contadores de trabajos pendientes/en ejecución/fallidos, leases vencidos y última actividad. La última actividad no demuestra que un worker esté vivo: el resultado conserva worker_liveness como unknown. Ni configuración completa ni contadores sustituyen el piloto de captura, archivo y reproducción real.
 
 La preparación desde Engine y la participación negociada del aula se describen en [integración de preparación](architecture/live-engine-preparation.md). Estas funciones no activan grabación, licencias ni publicación por organización.
+
+## Retirada de originales de Video SDK
+
+El importador puede enviar a la papelera únicamente el MP4 que corresponde a
+una copia privada confirmada. La fecha UTC de inicio en el flujo de importación
+(RECORDING_ZOOM_TRASH_FROM) excluye sesiones históricas. Si falta o es inválida,
+la retirada queda deshabilitada. Nunca se elimina una sesión completa.
+
+El flujo de GitHub Actions en main aplica esta política a sesiones iniciadas
+desde el 14 de diciembre de 2026 a las 16:22 UTC. Para suspenderla basta con
+retirar la variable del flujo. No se aplica a Meetings, webinars anteriores,
+audios independientes, transcripciones ni archivos sin copia identificada.
+
+Tras live_recording_finish, se exige estado ready, sin legal_hold, y todos
+los segmentos en stored. Por cada MP4 se cotejan la cuenta, la sesión, el
+archivo, la edición, las fechas, el tamaño y la ruta del objeto. GetObject
+relee todo el contenido del bucket privado live-recordings en streaming para
+comparar tamaño y SHA-256 con el MP4 validado antes de la carga. Esta lectura
+consume transferencia saliente de Supabase. Inmediatamente antes de solicitar
+la retirada se vuelven a consultar la copia y la retención.
+
+La credencial del importador necesita lectura del objeto privado y el permiso
+video_sdk:delete:recording_file:admin en Zoom cuando se usan permisos granulares.
+Zoom requiere habilitar «The host can delete cloud recordings». Verificar también
+la recuperación de la papelera en la cuenta antes del despliegue. El importador
+usa [la operación individual de Zoom](https://developers.zoom.us/docs/api/video-sdk/)
+con action=trash. Nunca vacía la papelera ni solicita un borrado permanente.
+
+Si falla una comprobación o Zoom rechaza la operación, revisar «Retirada de Zoom
+pendiente» y la fase indicada en GitHub Actions. La importación conserva su estado.
+La reconciliación vuelve a verificar los originales aún presentes en el inventario
+durante su ventana de consulta habitual de siete días. Fuera de esa ventana se
+requiere revisión operativa. Probar primero con un MP4 de prueba y comprobar su
+reproducción privada y la papelera. No restaurar en Zoom sin suspender primero
+la retirada automática para evitar que vuelva a enviarse a la papelera.

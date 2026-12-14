@@ -1,4 +1,5 @@
 import "server-only";
+import { trashArchivedVideo } from "./zoom-trash.server";
 import { loadVideoRecording } from "./video.server";
 import path from "node:path";
 import { tmpdir } from "node:os";
@@ -304,6 +305,11 @@ export async function processRecordingJob(
       )
     )
       throw new Error("La grabación fue reclamada por otro worker.");
+    clearInterval(timer);
+    if (videoMeta) await trashArchivedVideo(db, run.id, {
+      session_id: videoMeta.uuid, session_key: videoMeta.id,
+      start_time: videoMeta.start_time, recording_files: videoMeta.recording_files,
+    }, controller.signal);
     logger.info("La grabación quedó archivada", {
       runId: job.run_id,
       coverage,
