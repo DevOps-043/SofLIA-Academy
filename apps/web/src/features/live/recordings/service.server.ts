@@ -33,12 +33,24 @@ async function recordingAccess(ctx: LiveContext, sessionId: string) {
     throw new LiveError(403, "El acceso a esta sesión fue retirado.");
   return result;
 }
+async function dashboardAccess(ctx: LiveContext, sessionId: string, runId: string) {
+  const rows = checked(await recordingDb(ctx.db).rpc("live_recording_dashboard", {
+    p_org: ctx.orgId, p_user: ctx.userId, p_run: runId,
+  }));
+  if (!rows?.some(row => row.session_id === sessionId && row.run_id === runId))
+    throw new LiveError(403, "La grabación ya no está compartida.");
+  return { canManage: false, session: { status: "ended" } };
+}
+
 export async function recordingOperation(
   ctx: LiveContext,
   sessionId: string,
   operation: RecordingOperation,
 ) {
-  const { canManage, session } = await recordingAccess(ctx, sessionId);
+  const authorize = (actor: LiveContext) => operation.type === "play" && operation.dashboard
+    ? dashboardAccess(actor, sessionId, operation.run_id)
+    : recordingAccess(actor, sessionId);
+  const { canManage, session } = await authorize(ctx);
   const db = recordingDb(ctx.db);
   const policy = checked(
     await db
@@ -109,7 +121,12 @@ export async function recordingOperation(
     );
     if (run?.session_id !== sessionId)
       throw new LiveError(403, "Grabación sin acceso.");
-    const result = await db.rpc("live_recording_publish", {
+    if (operation.dashboard && (!operation.publish || !operation.reviewed))
+      throw new LiveError(400, "Confirma la publicación para la organización.");
+    const result = operation.dashboard ? await db.rpc("live_recording_share", {
+      p_org: ctx.orgId, p_user: ctx.userId, p_run: operation.run_id,
+      p_revision: operation.revision, p_reviewed: operation.reviewed,
+    }) : await db.rpc("live_recording_publish", {
       p_org: ctx.orgId,
       p_user: ctx.userId,
       p_run: operation.run_id,
@@ -173,7 +190,7 @@ export async function recordingOperation(
     )
       throw new LiveError(503, "No se pudo preparar la reproducción.");
     const fresh = await liveActorContext(ctx.userId, ctx.orgId);
-    const access = await recordingAccess(fresh, sessionId);
+    const access = await authorize(fresh);
     const currentPolicy = checked(
       await recordingDb(fresh.db)
         .from("live_recording_policies")
@@ -221,7 +238,7 @@ export async function recordingOperation(
     : null;
   let query = db
     .from("live_recording_runs")
-    .select(RECORDING_RUN_COLUMNS)
+    .select(`${RECORDING_RUN_COLUMNS},dashboard_revision` as const)
     .eq("session_id", sessionId)
     .order("created_at", { ascending: false })
     .limit(100);
@@ -241,7 +258,7 @@ export async function recordingOperation(
       ) || []
     : [];
   const fresh = await liveActorContext(ctx.userId, ctx.orgId);
-  const access = await recordingAccess(fresh, sessionId);
+  const access = await authorize(fresh);
   if (access.canManage !== canManage)
     throw new LiveError(403, "Los permisos de la grabación cambiaron.");
   const response = recordingResponseSchema.parse({
@@ -257,11 +274,13 @@ export async function recordingOperation(
       requested: preference?.requested || false,
       revision: preference?.revision || 0,
       can_manage: canManage,
+      replay_enabled: policy?.replay_enabled === true,
       runs: runs.map((run) => ({
         id: run.id,
         status: run.status,
         coverage: run.coverage,
         published: run.published,
+        dashboard: run.published && run.dashboard_revision === run.publication_revision,
         publication_revision: run.publication_revision,
         created_at: run.created_at,
         segments: files.filter(

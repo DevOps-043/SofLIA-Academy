@@ -119,6 +119,9 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
         )}
       </div>
     </>}
+    {session && session.status !== "cancelled" && <div id="grabaciones" className={details.extraPanels}>
+      <RecordingPanel key={endpoint} orgSlug={orgSlug} sessionId={sessionId} ended={session.status === "ended"} />
+    </div>}
     {(administrator || canManageAudience || canSeeRerun || data?.canRepeat) && <div className={details.management}>
       {!error && data?.canRepeat && session?.status === 'ended' && <RepeatSessionForm
         key={`${orgSlug}:${sessionId}:repeat`} endpoint={endpoint} orgSlug={orgSlug} title={session.title} />}
@@ -129,9 +132,7 @@ export function LiveSessionDetails({ orgSlug, sessionId, instructor = false }: {
       {canManageAudience && session && <SessionMetricsPanel key={`${endpoint}:metrics`} endpoint={endpoint} />}
       {!closed && rerunPanel}
     </div>}
-    <div className={details.extraPanels}>
-      {session && <RecordingPanel orgSlug={orgSlug} sessionId={sessionId} />}
-    </div>
+
   </InLiveSurface>;
   return instructor ? <div>{content}</div> : <LiveTheme><main className={styles.shell}>{content}</main></LiveTheme>;
 }

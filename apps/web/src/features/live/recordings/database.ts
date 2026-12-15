@@ -19,6 +19,7 @@ export type RecordingRun = {
   ends_at: string | null;
   published: boolean;
   publication_revision: number;
+  dashboard_revision?: number | null;
   reviewed: boolean;
   legal_hold: boolean;
   expires_at: string | null;
@@ -194,6 +195,14 @@ export type RecordingDatabase = LiveDatabase & {
           p_revision: number;
           p_requested: boolean;
         };
+        Returns: number;
+      };
+      live_recording_dashboard: {
+        Args: { p_org: string; p_user: string; p_run?: string; p_offset?: number };
+        Returns: Array<{ run_id: string; session_id: string; title: string; starts_at: string; duration_seconds: number }>;
+      };
+      live_recording_share: {
+        Args: { p_org: string; p_user: string; p_run: string; p_revision: number; p_reviewed: boolean };
         Returns: number;
       };
       live_recording_publish: {
