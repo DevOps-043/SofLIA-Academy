@@ -42,6 +42,7 @@ export function InstructorCourseCard({
       <div className={card.content}>
         <p className={card.course}>{caption}</p>
         <h3 className={card.title}>{course.title}</h3>
+        {course.description && <p className="line-clamp-2 text-sm">{course.description}</p>}
         <div className={card.footer}>
           <div className={card.bottomLine}>
             <span className={card.cta}>{ctaLabel}<ArrowUpRight className={card.ctaIcon} aria-hidden="true" /></span>

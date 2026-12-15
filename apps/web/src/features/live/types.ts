@@ -46,6 +46,7 @@ export interface LiveCourse {
   title: string;
   instructor_id: string | null;
   thumbnail_url?: string | null;
+  description?: string | null;
 }
 export interface LiveInstructor {
   user_id: string;

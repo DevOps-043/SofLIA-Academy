@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import useSWR from "swr";
 import { ArrowLeft, CalendarCheck, CheckCircle2, Star, TrendingUp, Users } from "lucide-react";
+import { courseSchedulingGuideSchema } from "@/features/live/scheduling-guide.contract";
 import { liveFetch } from "@/features/live/client";
 import { Pagination } from "@/features/live/Pagination";
 import inLive from "@/features/live/in-live/InLive.module.css";
@@ -29,6 +30,9 @@ export function InstructorCourseDetails({ orgSlug, courseId, view }: { orgSlug: 
   const copy = useInstructorViewCopy()[view];
   const [page, setPage] = useState(0);
   const endpoint = `/api/${orgSlug}/instructor/courses/${courseId}`;
+  const { data: guide } = useSWR(view === "courses" ? `${endpoint}/scheduling` : null,
+    async (url: string) => courseSchedulingGuideSchema.parse(await liveFetch(url)), { shouldRetryOnError: false });
+  const hybrid = guide?.kind === "hybrid" && guide.courseId === courseId ? guide : null;
   const query = view === "courses" ? "content" : view === "messages" ? "recipients" : view;
   const { data, error, mutate } = useSWR<CourseContent | Learners | Reviews>(`${endpoint}?view=${query}&page=${page}`, liveFetch, {
     keepPreviousData: true,
@@ -47,7 +51,15 @@ export function InstructorCourseDetails({ orgSlug, courseId, view }: { orgSlug: 
         </Link>
         {view !== "statistics" && <Link className={workspace.heroLink} href={`/${orgSlug}/instructor/statistics/${courseId}`}>{t("workspace.detail.openLearners", "Alumnos y progreso")}</Link>}
         {view !== "messages" && <Link className={workspace.heroLink} href={`/${orgSlug}/instructor/messages/${courseId}`}>{t("workspace.detail.contact", "Enviar mensajes")}</Link>}
+        {hybrid?.enabled && hybrid.publicationId && <Link className={workspace.heroLink}
+          href={`/${orgSlug}/instructor/hybrid?publication=${hybrid.publicationId}`}>
+          {t("workspace.detail.manageHybrid", "Gestionar taller híbrido")}
+        </Link>}
+        {hybrid?.isAdmin && <Link className={workspace.heroLink} href={`/${orgSlug}/business-panel/courses/${courseId}`}>
+          {t("workspace.detail.assignHybrid", "Asignar alumnos")}
+        </Link>}
       </PanelHero>
+      {hybrid && !hybrid.isAdmin && <p>{t("workspace.detail.hybridEnrollment", "Consulta Alumnos y progreso para ver las inscripciones. El administrador de la organización puede asignar el curso desde el panel empresarial.")}</p>}
       {view === "statistics" && <p>{t("workspace.detail.assignment", "Para agregar alumnos, solicita la asignación del curso al administrador de la organización desde el panel empresarial.")}</p>}
 
       {error && (

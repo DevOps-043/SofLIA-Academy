@@ -5,6 +5,7 @@ import { logger } from "@/lib/utils/logger";
 
 interface CourseMedia {
   title: string;
+  description: string | null;
   thumbnail_url: string | null;
 }
 
@@ -16,13 +17,13 @@ async function readCourseMedia(context: LiveContext, courseIds: string[]): Promi
   const media = new Map<string, CourseMedia>();
   const uniqueIds = [...new Set(courseIds.filter(Boolean))];
   if (!uniqueIds.length) return media;
-  const result = await context.db.from("courses").select("id,title,thumbnail_url").in("id", uniqueIds);
+  const result = await context.db.from("courses").select("id,title,thumbnail_url,description").in("id", uniqueIds);
   if (result.error) {
     logger.warn("No se pudo leer la imagen de los cursos de In Live", { dbError: result.error.message });
     return media;
   }
   for (const course of result.data ?? []) {
-    media.set(course.id, { title: course.title, thumbnail_url: course.thumbnail_url ?? null });
+    media.set(course.id, { title: course.title, description: course.description?.slice(0, 400) ?? null, thumbnail_url: course.thumbnail_url ?? null });
   }
   return media;
 }
@@ -40,7 +41,7 @@ export async function attachCourseMedia<T extends { sessions: LiveSession[]; cou
   return {
     ...catalog,
     sessions: sessions.map((session) => withSessionMedia(session, media.get(session.course_id))),
-    ...(catalog.courses ? { courses: courses.map((course) => ({ ...course, thumbnail_url: media.get(course.id)?.thumbnail_url ?? null })) } : {}),
+    ...(catalog.courses ? { courses: courses.map((course) => ({ ...course, description: media.get(course.id)?.description ?? course.description ?? null, thumbnail_url: media.get(course.id)?.thumbnail_url ?? course.thumbnail_url ?? null })) } : {}),
   };
 }
 

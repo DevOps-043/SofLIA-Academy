@@ -225,3 +225,11 @@ La comparación no detectó diagnósticos nuevos en la rama.
 En Talleres híbridos, el instructor de una publicación aprobada puede abrir el contenido y consultar alumnos, progreso y asistencia. La administración puede acceder a la asignación desde el curso en el panel empresarial. El enlace respeta la organización actual y la autorización del destino.
 
 La preparación destaca ficha de conducción, plan de sesión, guía del ponente y presentación cuando aplican. Los demás documentos se consultan en el grupo de apoyo. La programación muestra la zona del dispositivo y advierte al recargar con datos pendientes.
+
+### Acceso desde Mis cursos
+
+La tarjeta usa la descripción y la portada disponibles del curso autorizado. Solo se enriquecen los identificadores devueltos por el catálogo. La recepción del paquete no acredita por sí sola visibilidad en una organización. Comprueba el instructor vinculado y la revisión aprobada.
+
+Desde el curso, Gestionar taller híbrido abre directamente la publicación identificada por la guía de programación. El enlace de asignación requiere el indicador administrativo de esa guía. Las rutas de destino vuelven a verificar los permisos. La guía del ponente permite desplegar secciones de forma independiente.
+
+La verificación local incluyó 50 pruebas de acciones de curso, taller, aislamiento y decisión de publicación. No se verificó la publicación del curso específico en producción.
