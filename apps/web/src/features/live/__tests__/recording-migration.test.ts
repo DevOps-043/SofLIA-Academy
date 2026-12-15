@@ -24,7 +24,7 @@ beforeAll(async () => {
     "20261013180200_live_recording_file_commit.sql",
     "20261013180300_live_recording_retention.sql",
     "20261013180400_live_recording_recovery.sql",
-    "20261215120000_live_recording_dashboard.sql",
+    "20261215203647_live_recording_dashboard.sql",
   ]) {
     const sql = readFileSync(
       resolve(process.cwd(), "../../supabase/migrations", file),
