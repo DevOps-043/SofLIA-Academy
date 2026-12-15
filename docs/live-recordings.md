@@ -290,7 +290,7 @@ la retirada automática para evitar que vuelva a enviarse a la papelera.
 ## Publicación en el dashboard de Academy
 
 Aplicar primero la migración aditiva de SOFIA Learning
-`supabase/migrations/20261215120000_live_recording_dashboard.sql` y después
+`supabase/migrations/20261215203647_live_recording_dashboard.sql` y después
 desplegar la web. El archivo se mantiene privado. El cambio no crea políticas
 de retención, no habilita organizaciones y no amplía publicaciones existentes.
 Aprobar por separado la política de la organización con `replay_enabled` tras
