@@ -7,10 +7,12 @@ export function RecordingPlayer({
   endpoint,
   runId,
   userId,
+  dashboard = false,
 }: {
   endpoint: string;
   runId: string;
   userId:string;
+  dashboard?: boolean;
 }) {
   const [playback, setPlayback] = useState<RecordingResponse["playback"]>(),
     [segment, setSegment] = useState(0),
@@ -25,7 +27,7 @@ export function RecordingPlayer({
     (manual = false) => {
       if (busy.current || (failed.current && !manual)) return Promise.resolve();
       busy.current = true;
-      return fetchRecording(endpoint,userId, { type: "play", run_id: runId })
+      return fetchRecording(endpoint,userId, { type: "play", run_id: runId, ...(dashboard ? { dashboard: true as const } : {}) })
         .then((result) => {
           if (!alive.current) return;
           const parsed = recordingResponseSchema.parse(result);
@@ -48,12 +50,12 @@ export function RecordingPlayer({
           busy.current = false;
         });
     },
-    [endpoint, runId,userId],
+    [endpoint, runId,userId,dashboard],
   );
   useEffect(() => {
     let disposed = false;
     alive.current = true;
-    void fetchRecording(endpoint,userId, { type: "play", run_id: runId })
+    void fetchRecording(endpoint,userId, { type: "play", run_id: runId, ...(dashboard ? { dashboard: true as const } : {}) })
       .then((result) => {
         if (!disposed)
           setPlayback(recordingResponseSchema.parse(result).playback);
@@ -68,7 +70,7 @@ export function RecordingPlayer({
       disposed = true;
       alive.current = false;
     };
-  }, [endpoint, runId,userId]);
+  }, [endpoint, runId,userId,dashboard]);
   const ownVideo = useCallback((element: HTMLVideoElement | null) => {
     if (!element && video.current) {
       video.current.pause();
@@ -96,7 +98,7 @@ export function RecordingPlayer({
         <video
           ref={ownVideo}
           src={item.url}
-          aria-label="Repetición del webinar"
+          aria-label="Grabación de la sesión"
           controls
           playsInline
           preload="metadata"

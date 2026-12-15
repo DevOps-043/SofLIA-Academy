@@ -7,6 +7,16 @@ Cambio coordinado: SofLIA-HUB/openspec/changes/record-webinars-and-publish-repla
 
 Las aulas nuevas pueden usar Video SDK. Su activación, credenciales independientes e importación REST se describen en [aulas con Video SDK](live-video-sdk.md). Los requisitos de anfitrión Meeting y licencia Webinars de esta guía corresponden a las sesiones Meeting anteriores.
 
+## Historial y grabaciones en el dashboard
+
+El historial de In Live debe abrir la revisión de cada sesión finalizada, incluidas
+las híbridas. El instructor puede reproducir archivos privados y elegir entre
+publicación en el curso o en toda la organización. El segundo alcance exige
+confirmación por edición. Debajo de cursos asignados se muestran únicamente
+las ediciones compartidas con la organización, incluso a miembros sin matrícula.
+Retirar, restringir al curso o cambiar la edición debe invalidar ese acceso.
+La reproducción no concede acceso a la sala, materiales ni datos del curso.
+
 ## Responsabilidad y acceso
 
 Soflia programa los eventos mediante anfitriones centrales de su cuenta Zoom.
@@ -276,3 +286,30 @@ durante su ventana de consulta habitual de siete días. Fuera de esa ventana se
 requiere revisión operativa. Probar primero con un MP4 de prueba y comprobar su
 reproducción privada y la papelera. No restaurar en Zoom sin suspender primero
 la retirada automática para evitar que vuelva a enviarse a la papelera.
+
+## Publicación en el dashboard de Academy
+
+Aplicar primero la migración aditiva de SOFIA Learning
+`supabase/migrations/20261215120000_live_recording_dashboard.sql` y después
+desplegar la web. El archivo se mantiene privado. El cambio no crea políticas
+de retención, no habilita organizaciones y no amplía publicaciones existentes.
+Aprobar por separado la política de la organización con `replay_enabled` tras
+validar una reproducción privada. Si no hay política o está desactivada, el
+instructor puede revisar el vídeo y ve un aviso.
+
+Desde In Live, abrir Historial y elegir Detalles y grabaciones. Si el evento
+todavía figura como programado, comprobar el cierre antes de finalizarlo.
+Compartir con la organización requiere confirmar el alcance y, cuando corresponda,
+revisar los huecos. La preferencia automática solo publica para participantes.
+Limitar a participantes conserva la publicación para esa audiencia. Retirar
+publicación también la elimina para participantes.
+
+`GET /api/[orgSlug]/live/recordings?page=0` devuelve seis ediciones por página
+sin URLs. El reproductor usa la operación play con dashboard y comprueba la
+misma revisión compartida antes y después de solicitar la firma. El catálogo
+se actualiza al recuperar el foco y cada minuto. Los enlaces ya concedidos
+caducan en 120 segundos. Solo la web admite este alcance.
+
+Para revertir, retirar primero la interfaz y deshabilitar las dos RPC nuevas
+para service_role. Conservar la columna, el historial y los vídeos. Antes de
+reactivar, revisar las ediciones compartidas que siguen vigentes.

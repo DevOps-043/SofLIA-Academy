@@ -7,6 +7,7 @@ import { TeamRequiredBanner } from '@/features/business-panel/components/hierarc
 import { LiveSessionsWidget } from '@/features/live/LiveCatalog'
 import { useMotionSafe } from '@/lib/utils/motion'
 
+import { DashboardRecordings } from '@/features/live/recordings/DashboardRecordings'
 import { DashboardCoursesSection } from './business-user-dashboard-shell/DashboardCoursesSection'
 import { DashboardHero } from './business-user-dashboard-shell/DashboardHero'
 import { DashboardNavbar } from './business-user-dashboard-shell/DashboardNavbar'
@@ -89,6 +90,7 @@ export function BusinessUserDashboardShell(props: BusinessUserDashboardShellProp
             }
             showLearningPathCarousel={showLearningPathCarousel}
           />
+          {props.orgSlug && <DashboardRecordings orgSlug={props.orgSlug} />}
         </div>
       </main>
     </div>

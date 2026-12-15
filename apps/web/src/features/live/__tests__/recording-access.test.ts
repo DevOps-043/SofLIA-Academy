@@ -29,6 +29,7 @@ let published = true,
   blocked = false;
 const signer = vi.fn();
 const db = {
+  rpc: vi.fn(),
   from: (table: string) => {
     const row = () =>
       table === "organizations"
@@ -110,6 +111,20 @@ describe("Acceso a repeticiones", () => {
       Date.parse(result.playback!.expires_at) - Date.now(),
     ).toBeLessThanOrEqual(120000);
     expect(signer).toHaveBeenCalledWith(["privado/video.mp4"], 120);
+  });
+  it("permite reproducir desde el dashboard sin dar acceso a la sala", async () => {
+    db.rpc.mockResolvedValue({ data: [{ session_id: session, run_id: runId }] });
+    const result = await recordingOperation(ctx, session, { type: "play", run_id: runId, dashboard: true });
+    expect(result.playback?.run_id).toBe(runId);
+    expect(liveSession).not.toHaveBeenCalled();
+    expect(db.rpc).toHaveBeenCalledTimes(2);
+  });
+  it("revalida el alcance del dashboard al terminar de firmar", async () => {
+    db.rpc.mockResolvedValueOnce({ data: [{ session_id: session, run_id: runId }] })
+      .mockResolvedValueOnce({ data: [] });
+    await expect(recordingOperation(ctx, session, { type: "play", run_id: runId, dashboard: true }))
+      .rejects.toMatchObject({ status: 403 });
+    expect(signer).toHaveBeenCalledTimes(1);
   });
   it.each(["privado", "deshabilitado", "moderado"])(
     "deniega %s antes de firmar",
