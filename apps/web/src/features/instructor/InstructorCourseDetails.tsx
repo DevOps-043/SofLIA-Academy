@@ -45,7 +45,10 @@ export function InstructorCourseDetails({ orgSlug, courseId, view }: { orgSlug: 
         <Link className={workspace.heroLink} href={`/${orgSlug}/instructor/${view}`}>
           <ArrowLeft aria-hidden="true" /> {t("workspace.detail.back", { section: copy.title, defaultValue: "Volver a {{section}}" })}
         </Link>
+        {view !== "statistics" && <Link className={workspace.heroLink} href={`/${orgSlug}/instructor/statistics/${courseId}`}>{t("workspace.detail.openLearners", "Alumnos y progreso")}</Link>}
+        {view !== "messages" && <Link className={workspace.heroLink} href={`/${orgSlug}/instructor/messages/${courseId}`}>{t("workspace.detail.contact", "Enviar mensajes")}</Link>}
       </PanelHero>
+      {view === "statistics" && <p>{t("workspace.detail.assignment", "Para agregar alumnos, solicita la asignación del curso al administrador de la organización desde el panel empresarial.")}</p>}
 
       {error && (
         <div className={inLive.banner} role="alert">

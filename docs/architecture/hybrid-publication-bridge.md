@@ -219,3 +219,9 @@ duplicados y accesos ajenos.
 La comprobación de tipos de la aplicación conserva 228 diagnósticos
 reproducidos en la base `f4558886`, con las mismas dependencias del lock.
 La comparación no detectó diagnósticos nuevos en la rama.
+
+## Revisión del instructor y asignación de alumnos
+
+En Talleres híbridos, el instructor de una publicación aprobada puede abrir el contenido y consultar alumnos, progreso y asistencia. La administración puede acceder a la asignación desde el curso en el panel empresarial. El enlace respeta la organización actual y la autorización del destino.
+
+La preparación destaca ficha de conducción, plan de sesión, guía del ponente y presentación cuando aplican. Los demás documentos se consultan en el grupo de apoyo. La programación muestra la zona del dispositivo y advierte al recargar con datos pendientes.

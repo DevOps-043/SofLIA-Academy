@@ -11,7 +11,7 @@ const endpoint = `${base}/${fixture.source.publication_id}`;
 const courseId='20000000-0000-4000-8000-000000000091';
 vi.mock('next/navigation',()=>({useSearchParams:()=>new URLSearchParams()}));
 
-function renderReview(role: 'reviewer' | 'instructor', publication = fixture, reservation: SchedulingReservation | null = null, initialFailure?: 'list') {
+function renderReview(role: 'reviewer' | 'instructor' | 'admin', publication = fixture, reservation: SchedulingReservation | null = null, initialFailure?: 'list') {
   const status = role === 'reviewer' ? 'RECEIVED' : 'APPROVED';
   let failList = initialFailure === 'list';
   const fetcher = vi.fn(async (url: string, options: RequestInit = {}) => {
@@ -26,7 +26,7 @@ function renderReview(role: 'reviewer' | 'instructor', publication = fixture, re
       publications: [{ publication_id: fixture.source.publication_id, title: fixture.course.title, revision: fixture.source.revision, status }],
     });
     return Response.json({
-      publication, status, sessions: [], canReview: role === 'reviewer',
+      publication, status, sessions: [], canReview: role !== 'instructor',
       canSchedule: role === 'instructor', canActivate: false,
       courseId,
     });
@@ -44,6 +44,13 @@ afterEach(() => {
 });
 
 describe('revisión y programación híbrida en Academy', () => {
+  it('enlaza la asignación del curso aprobado para administración', async () => {
+    renderReview('admin');
+    fireEvent.click(await screen.findByRole('button', { name: /Aprobado/ }));
+    expect(await screen.findByRole('link', { name: /Asignar curso a alumnos/ }))
+      .toHaveAttribute('href', `/pulsehub/business-panel/courses/${courseId}`);
+  });
+
   it('muestra el recorrido y exige confirmar antes de aprobar la revisión seleccionada', async () => {
     const { fetcher } = renderReview('reviewer');
     fireEvent.click(await screen.findByRole('button', { name: /Recibido/ }));
@@ -65,8 +72,10 @@ describe('revisión y programación híbrida en Academy', () => {
     expect(screen.queryByRole('textbox', { name: /Título del aula/ })).toBeNull();
     const input = view.container.querySelector<HTMLInputElement>(LIVE_DATE_TIME_VALUE_SELECTOR)!;
     expect(input.value).toBe('');
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
     const startsAt = '2099-01-15T10:30';
     fireEvent.change(input, { target: { value: startsAt } });
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
     fireEvent.submit(input.form!);
     const request = () => JSON.parse(String(fetcher.mock.calls.find(([url]) => url === `${endpoint}/schedule`)?.[1]?.body));
     await waitFor(() => expect(request()).toEqual({
@@ -126,6 +135,9 @@ describe('presentación de la revisión', () => {
   it('resume el taller y distingue los tramos de Academy y Hub en el recorrido', async () => {
     renderReview('instructor');
     fireEvent.click(await screen.findByRole('button', { name: /Aprobado/ }));
+    expect(await screen.findByRole('link', { name: /Ver alumnos/ })).toHaveAttribute('href', `/pulsehub/instructor/statistics/${courseId}`);
+    expect(screen.getAllByText(/Documentos de apoyo/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: /Asignar curso a alumnos/ })).not.toBeInTheDocument();
     const summary = await screen.findByRole('complementary', { name: 'Resumen del taller' });
     const liveSessions = within(summary).getByText('Sesiones en vivo').parentElement!;
     expect(liveSessions).toHaveTextContent(String(fixture.delivery.sessions.length));
