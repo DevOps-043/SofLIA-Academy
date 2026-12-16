@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { CalendarPlus, MessageSquare, Plus, Radio, RotateCcw, Users, BookOpen, CalendarX2 } from "lucide-react";
 import { ToastNotification } from "@/core/components/ToastNotification/ToastNotification";
+import { AgendaImport } from "../AgendaImport";
 import { InstructorAccessForm } from "../InstructorAccessForm";
 import { Pagination } from "../Pagination";
 import { useInstructorWorkspace } from "../useInstructorWorkspace";
@@ -111,6 +112,9 @@ export function InstructorInLivePage({ orgSlug }: { orgSlug: string }) {
         {data && (
           <>
             {tab === "sessions" && <div id="in-live-panel-sessions" role="tabpanel" className={styles.stack}>
+              <div className={styles.agenda}>
+                <AgendaImport key={orgSlug} orgSlug={orgSlug} courses={data.courses} completed={() => state.reload()} />
+              </div>
             <dl className={styles.stats}>
               {stats.map(({ icon: Icon, label, value }, index) => (
                 <div key={label} className={styles.stat} style={{ animationDelay: `${index * 50}ms` }}>

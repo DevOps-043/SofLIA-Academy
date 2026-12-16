@@ -10,6 +10,7 @@ export interface HybridReview {
   status: PublicationStatus;
   canReview: boolean;
   canSchedule: boolean;
+  sessions?: { template_id: string; session_id: string; starts_at?: string; duration_minutes?: number }[];
   canActivate: boolean;
   courseId: string | null;
 }

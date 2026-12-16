@@ -9,6 +9,10 @@ type Table<R> = {
 };
 type LiveTables = {
   live_session_repetitions: Table<{ session_id: string; source_session_id: string; organization_id: string; actor_id: string; created_at: string }>;
+  live_agenda_proposals: Table<{
+    organization_id: string; instructor_id: string; artifact_id: string; revision: number;
+    title: string; agenda: Json; updated_at: string;
+  }>;
   instructor_calendar_connections: Table<{
     user_id: string; provider: string; encrypted_tokens: string; updated_at: string;
   }>;

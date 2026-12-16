@@ -4,7 +4,7 @@ import { createAdminSupabase } from '@/lib/course-import/admin-client';
 import { hybridPublicationPackageSchema } from '@/lib/course-import/contracts/hybrid-publication-package';
 import type { HybridPublicationAsset } from '@/lib/course-import/contracts/hybrid-publication-preparation';
 import { buildHybridTemplateState } from './hybrid-template-state';
-import { checked, LiveError } from './errors';
+import { checked, LiveError, requiredData } from './errors';
 import type { LiveContext } from './server';
 import { scheduleSession } from './services/schedule.service';
 import { LIVE_SESSION_TITLE_MAX_LENGTH, scheduleSchema } from './schemas';
@@ -51,6 +51,8 @@ export async function readHybridPublication(context: LiveContext, publicationId:
   const sessions = status === 'APPROVED' ? checked(await db.from('hybrid_publication_live_sessions')
     .select('template_id,session_id').eq('source_organization_id', revision.source_organization_id)
     .eq('artifact_id', revision.artifact_id)) : [];
+  const times = sessions?.length ? requiredData(await context.db.from('live_sessions').select('id,starts_at,duration_minutes')
+    .eq('organization_id', context.orgId).in('id', sessions.map(row => row.session_id))) : [];
   const approved = status === 'APPROVED' ? checked(await db.from('hybrid_publication_decisions').select('revision')
     .eq('source_organization_id', revision.source_organization_id).eq('artifact_id', revision.artifact_id)
     .eq('status', 'APPROVED').order('revision', { ascending: false }).limit(1).maybeSingle()) : null;
@@ -59,7 +61,10 @@ export async function readHybridPublication(context: LiveContext, publicationId:
     .eq('publication_id', publicationId).single());
   return {
     publication: hybridPublicationPackageSchema.parse(payload?.payload),
-    status, sessions: sessions ?? [], canReview: context.isAdmin,
+    status, sessions: (sessions ?? []).map(row => {
+      const scheduled = times.find(item => item.id === row.session_id);
+      return { ...row, starts_at: scheduled?.starts_at, duration_minutes: scheduled?.duration_minutes };
+    }), canReview: context.isAdmin,
     canSchedule: current && course?.instructor_id === context.userId && course.is_active === true && Boolean(course.hybrid_activated_at),
     canActivate: current && context.isAdmin && course?.hybrid_activated_at === null,
     courseId: course?.id ?? null,
