@@ -37,6 +37,7 @@ export function InstructorCourseCollection({ orgSlug, view, catalog, coursePage,
     <div className={inLive.stack}>
       <PanelHero icon={copy.icon} eyebrow={copy.eyebrow} title={copy.title} description={copy.description} titleId="instructor-view-title" />
 
+      {view === "courses" && <p className={styles.sectionSummary}>{t("workspace.courses.hybridVisibility", "¿Falta un curso híbrido? Comprueba el envío desde Architect, la organización y el correo del instructor. Pide al administrador que revise la aprobación y activación en Talleres híbridos.")}</p>}
       <section className={inLive.controls} aria-label={t("workspace.courses.searchLabel", "Buscar cursos")}>
         <label className={inLive.search}>
           <span className="sr-only">{t("workspace.courses.searchLabel", "Buscar cursos")}</span>

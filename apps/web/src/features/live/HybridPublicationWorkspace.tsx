@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { AgendaPlanner } from "./AgendaPlanner";
 import { Radio, RefreshCw } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { PanelHero } from "@/features/instructor/workspace/PanelHero";
@@ -21,6 +23,14 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
   const lessonTitles = new Map(review?.publication.delivery.curriculum.flatMap(module =>
     module.lessons.map(lesson => [lesson.lesson_id, lesson.title] as const)));
 
+  const topics = review?.publication.delivery.route.flatMap(segment => {
+    if (segment.kind !== "SYNCHRONOUS") return [];
+    const session = review.publication.delivery.sessions.find(item => item.session_id === segment.session_id);
+    const saved = review.sessions?.find(item => item.template_id === segment.session_id);
+    return session ? [{ id: session.session_id, title: session.title, minutes: saved?.duration_minutes ?? session.minutes,
+      scheduled: saved?.starts_at }] : [];
+  }) ?? [];
+
   return <section aria-label={t("workspace.hybrid.title", "Talleres híbridos")} className={styles.page}>
     <PanelHero
       icon={Radio} titleId="hybrid-workshops-title"
@@ -29,6 +39,7 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
       description={t("workspace.hybrid.description", "Revisa las publicaciones aprobadas y programa sus sesiones en Soflia Hub.")}
     />
 
+    <p className={styles.muted}>{t("hybridWorkspace.visibility", "Si falta un taller, verifica que se haya enviado desde Architect a esta organización con el correo del instructor correcto. Los borradores quedan en Architect. Tras la aprobación y activación, busca el curso en Mis cursos.")}</p>
     {error && <p role="alert" className={cn(styles.message, styles.messageError)}>{error}</p>}
     {list.error && <div role="alert" className={cn(styles.message, styles.messageError)}>
       <p>{list.error.message}</p>
@@ -57,8 +68,20 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
     {review && endpoint && <div className={styles.review}>
       <div className={styles.main}>
         <ReviewOverview review={review} />
+        {review.courseId && review.status === "APPROVED" && <nav className={styles.documentSection} aria-label={t("hybridWorkspace.manage", "Gestionar curso")}>
+          <Link className={styles.link} href={`/${orgSlug}/instructor/courses/${review.courseId}`}>{t("hybridWorkspace.openCourse", "Ver contenido del curso")}</Link>
+          <Link className={styles.link} href={`/${orgSlug}/instructor/statistics/${review.courseId}`}>{t("hybridWorkspace.learners", "Ver alumnos, progreso y asistencia")}</Link>
+          {review.canReview
+            ? <Link className={styles.link} href={`/${orgSlug}/business-panel/courses/${review.courseId}`}>{t("hybridWorkspace.assign", "Asignar curso a alumnos en el panel empresarial")}</Link>
+            : <p className={styles.muted}>{t("hybridWorkspace.assignment", "Para agregar alumnos, solicita la asignación del curso a quien administra tu organización.")}</p>}
+        </nav>}
         <LearningRoute publication={review.publication} lessonTitles={lessonTitles} />
         <AcademyContent lessons={review.publication.lessons} lessonTitles={lessonTitles} />
+        {review.canSchedule && state.currentGuide?.enabled && state.currentGuide.canSchedule &&
+          state.currentGuide.publicationId === selected && topics.length > 0 &&
+          (review.sessions ?? []).every(item => item.starts_at) &&
+          <AgendaPlanner key={endpoint} orgSlug={orgSlug} topics={topics} hybridEndpoint={endpoint + "/schedule"}
+            completed={state.refreshSchedule} />}
         <SessionTemplates state={state} orgSlug={orgSlug} />
       </div>
       <ReviewAside state={state} />

@@ -39,7 +39,11 @@ export async function executeStudio(
   if (!participation && operation.type === 'command' && ['reaction', 'chat_interval'].includes(operation.command.type)) {
     throw new LiveError(409, 'Actualiza Hub para usar los controles de participación.');
   }
-  if(operation.type==='recordings')return recordingOperation(context,sessionId,operation.operation);
+  if (operation.type === 'recordings') {
+    if ('dashboard' in operation.operation && operation.operation.dashboard)
+      throw new LiveError(403, 'Gestiona las grabaciones del dashboard desde Academy.');
+    return recordingOperation(context, sessionId, operation.operation);
+  }
   const { session, canManage } = await liveSession(context, sessionId);
   const user = checked(await context.db.from('users').select('display_name,first_name').eq('id', context.userId).single());
   const actor: StudioActor = { id: context.userId, name: (user?.display_name || user?.first_name || 'Participante').slice(0, 160), canManage, courseId: session.course_id, status: session.status };

@@ -89,7 +89,7 @@ export async function scheduleSession(context: LiveContext, body: unknown, hybri
     // Solo una solicitud `failed` (sin sesión de video o ya compensada) se reintenta con el mismo
     // identificador. Plantillas híbridas y reimparticiones copian archivos antes de crear el video
     // y piden al usuario «reintenta la misma solicitud»; antes la reimpartición quedaba bloqueada aquí.
-    if (!(hybrid || repeat) || previous.state !== "failed")
+    if (!(hybrid || repeat || provider === "zoom-video") || previous.state !== "failed")
       throw new LiveError(409, previous.state === "pending"
         ? "La programación de esta solicitud sigue en curso. Espera unos segundos y vuelve a consultar; si continúa así, solicita revisión."
         : "La programación está pendiente o requiere revisión. No reintentes con una nueva solicitud hasta verificar Zoom.");

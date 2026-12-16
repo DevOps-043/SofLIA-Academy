@@ -16,10 +16,11 @@ export const recordingOperationSchema = z.discriminatedUnion("type", [
       run_id: uuid,
       revision: z.number().int().nonnegative(),
       publish: z.boolean(),
+      dashboard: z.literal(true).optional(),
       reviewed: z.boolean(),
     })
     .strict(),
-  z.object({ type: z.literal("play"), run_id: uuid }).strict(),
+  z.object({ type: z.literal("play"), run_id: uuid, dashboard: z.literal(true).optional() }).strict(),
 ]);
 export const recordingRunSchema = z.object({
   id: uuid,
@@ -36,6 +37,7 @@ export const recordingRunSchema = z.object({
   ]),
   coverage: z.enum(["unknown", "complete", "gaps"]),
   published: z.boolean(),
+  dashboard: z.boolean().optional(),
   publication_revision: z.number().int().nonnegative(),
   created_at: z.string(),
   segments: z.number().int().nonnegative(),
@@ -52,6 +54,7 @@ export const recordingSnapshotSchema = z.object({
   requested: z.boolean(),
   revision: z.number().int().nonnegative(),
   can_manage: z.boolean(),
+  replay_enabled: z.boolean().optional(),
   runs: z.array(recordingRunSchema).max(100),
 });
 export const recordingResponseSchema = z

@@ -35,7 +35,7 @@ function DocumentCard({ document }: { document: PreparationDocument }) {
         <p className={styles.label}>{group.title}</p>
         {group.sections.map((section, index) => <div key={index} className={styles.documentSection}>
           <h4>{section.heading}</h4>
-          <p>{section.body}</p>
+          <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.7, maxWidth: "72ch", overflowWrap: "anywhere" }}>{section.body}</p>
         </div>)}
       </div>)}
     </div>
@@ -72,6 +72,9 @@ interface SessionTemplateProps {
 export function SessionTemplate({ orgSlug, preparation: { session_id, template }, session, editions, schedule }: SessionTemplateProps) {
   const { t, duration } = useHybridLabels();
   const { blocks, documents = [], minutes } = template.preparation;
+  const priority = ["quick_guide", "session_plan", "facilitator_guide", "presentation"];
+  const essentials = priority.flatMap(kind => documents.filter(doc => doc.applicable && doc.kind === kind));
+  const supporting = documents.filter(doc => !essentials.includes(doc));
   const longest = Math.max(1, ...blocks.map(block => block.minutes));
 
   return <article id={`template-${session_id}`} className={styles.template}>
@@ -102,7 +105,15 @@ export function SessionTemplate({ orgSlug, preparation: { session_id, template }
         </span>
       </summary>
       <div className={styles.disclosureBody}>
-        {documents.map(document => <DocumentCard key={document.id} document={document} />)}
+        {essentials.length > 0 && <>
+          <h4>{t("hybridWorkspace.essential", "Imprescindibles para impartir")}</h4>
+          <p>{t("hybridWorkspace.checklist", "Confirma los tiempos y objetivos, ensaya las actividades y comprueba la presentación antes de iniciar.")}</p>
+          {essentials.map(document => <DocumentCard key={document.id} document={document} />)}
+        </>}
+        {supporting.length > 0 && <details className={styles.disclosure}>
+          <summary>{t("hybridWorkspace.support", "Documentos de apoyo")} ({supporting.length})</summary>
+          <div className={styles.disclosureBody}>{supporting.map(document => <DocumentCard key={document.id} document={document} />)}</div>
+        </details>}
       </div>
     </details>}
 

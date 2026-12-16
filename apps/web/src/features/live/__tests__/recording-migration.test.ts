@@ -24,6 +24,7 @@ beforeAll(async () => {
     "20261013180200_live_recording_file_commit.sql",
     "20261013180300_live_recording_retention.sql",
     "20261013180400_live_recording_recovery.sql",
+    "20261215203647_live_recording_dashboard.sql",
   ]) {
     const sql = readFileSync(
       resolve(process.cwd(), "../../supabase/migrations", file),
@@ -70,6 +71,35 @@ async function ingest(
   ).rows[0].id;
 }
 describe("SQL de grabaciones privadas", () => {
+  it("solo comparte la revisión confirmada con miembros activos sin matrícula", async () => {
+    await db.exec("reset role; begin");
+    try {
+      const run = await ingest();
+      await archive(run);
+      const list = async (actor = stranger, tenant = org) =>
+        (await db.query("select run_id from live_recording_dashboard($1,$2,$3)", [tenant, actor, run])).rows;
+      await db.query("select live_recording_publish($1,$2,$3,0,true,true)", [org, teacher, run]);
+      expect(await list()).toEqual([]);
+      await db.query("select live_recording_share($1,$2,$3,1,true)", [org, teacher, run]);
+      expect(await list()).toEqual([{ run_id: run }]);
+      expect(await list(stranger, randomUUID())).toEqual([]);
+      expect(await list(randomUUID())).toEqual([]);
+      await db.query("insert into live_studio_state(session_id,state) values($1,$2)", [
+        session, { moderation: { restrictions: { [stranger]: "blocked" } } },
+      ]);
+      expect(await list()).toEqual([]);
+      expect(await list(student)).toEqual([{ run_id: run }]);
+      await db.query("update live_recording_policies set replay_enabled=false where organization_id=$1", [org]);
+      expect(await list(student)).toEqual([]);
+      await db.query("update live_recording_policies set replay_enabled=true where organization_id=$1", [org]);
+      await db.query("select live_recording_publish($1,$2,$3,2,true,true)", [org, teacher, run]);
+      expect(await list(student)).toEqual([]);
+      await db.exec("reset role; set role authenticated");
+      await expect(list()).rejects.toThrow(/permission denied/);
+    } finally {
+      await db.exec("rollback; reset role");
+    }
+  });
   async function archive(run: string, coverage = "complete") {
     await service();
     const lease = randomUUID();

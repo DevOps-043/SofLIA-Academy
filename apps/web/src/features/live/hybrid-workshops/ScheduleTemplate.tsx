@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { CalendarPlus, RotateCw } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { liveFetch } from "../client";
@@ -39,6 +39,17 @@ export function ScheduleTemplate({ endpoint, templateId, templateTitle, minutes,
   const [error, setError] = useState("");
   const dateId = useId();
   const needsTitle = templateTitle.length > LIVE_SESSION_TITLE_MAX_LENGTH;
+
+  const hasChanges = Boolean(title || (!reservation && startsAt));
+  useEffect(() => {
+    if (!hasChanges) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasChanges]);
 
   async function schedule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,6 +114,7 @@ export function ScheduleTemplate({ endpoint, templateId, templateTitle, minutes,
         <label htmlFor={dateId}>
           {t("hybridWorkspace.schedule.dateLabel", { duration: formatDuration(minutes), defaultValue: `Fecha y hora local · ${formatDuration(minutes)}` })}
         </label>
+        <p className={styles.muted}>{t("hybridWorkspace.schedule.zone", "Zona horaria del dispositivo")} · {Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
         <LiveDateTimeField id={dateId} required value={startsAt} min={toLiveDateTimeValue(new Date())}
           disabled={submitting || Boolean(requestId)} onChange={setStartsAt} />
       </div>

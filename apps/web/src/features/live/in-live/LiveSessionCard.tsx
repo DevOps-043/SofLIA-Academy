@@ -40,6 +40,8 @@ export function LiveSessionCard({ session, orgSlug, now, variant = "grid", detai
   const joinable = isJoinablePhase(timing.phase);
   const progress = sessionProgressPercent(session, timing);
   const href = detailsHref ?? `/${orgSlug}/live/${session.id}`;
+  const history = timing.phase === "ended" || timing.phase === "overdue";
+  const action = history ? "Detalles y grabaciones" : t("inLive.card.details", "Ver detalles");
   const instructor = session.session_instructor_name || session.course_instructor_name;
   const typeLabel = webinar ? t("inLive.card.webinar", "Webinar") : t("inLive.card.meeting", "Reunión");
   const titleId = `live-session-${session.id}`;
@@ -60,7 +62,7 @@ export function LiveSessionCard({ session, orgSlug, now, variant = "grid", detai
       aria-labelledby={titleId}
     >
       {live && <span className={styles.liveHalo} aria-hidden="true" />}
-      <Link className={styles.clickTarget} href={href} aria-label={`${t("inLive.card.details", "Ver detalles")}: ${session.title}`} />
+      <Link className={styles.clickTarget} href={history ? `${href}#grabaciones` : href} aria-label={`${action}: ${session.title}`} />
 
       <div className={styles.media}>
         {session.course_thumbnail_url ? (
@@ -111,7 +113,7 @@ export function LiveSessionCard({ session, orgSlug, now, variant = "grid", detai
               </a>
             ) : (
               <span className={styles.cta}>
-                {t("inLive.card.details", "Ver detalles")}
+                {action}
                 <ArrowUpRight className={styles.ctaIcon} aria-hidden="true" />
               </span>
             )}

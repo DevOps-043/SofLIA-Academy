@@ -1154,3 +1154,12 @@
     animation: none;
   }
 }
+.agenda {
+  --live-card: var(--content-card);
+  --live-text: var(--content-text);
+  --live-accent: var(--content-action);
+  --live-on-accent: var(--content-on-action);
+  --live-danger: var(--content-danger);
+  --live-muted: var(--content-muted);
+  --live-input: var(--content-input);
+}
