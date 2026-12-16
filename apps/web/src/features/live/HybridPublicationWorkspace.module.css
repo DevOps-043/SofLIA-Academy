@@ -1,0 +1,215 @@
+.hero.hero {
+  min-height: auto;
+  padding-block: clamp(1.3rem, 3vw, 2rem);
+}
+
+.overview,
+.review,
+.section,
+.stack,
+.nested,
+.disclosureBody,
+.session {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 0.8rem;
+}
+
+.review {
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
+
+.overview {
+  gap: inherit;
+  align-items: start;
+}
+
+@container (min-width: 54rem) {
+  .overview:has(> aside) {
+    grid-template-columns: minmax(0, 2fr) minmax(15rem, 1fr);
+  }
+}
+
+.section.section {
+  padding: clamp(1rem, 2.7vw, 1.65rem);
+  overflow-wrap: anywhere;
+}
+
+.section > h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.section > h3 svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+  color: var(--live-accent);
+}
+
+.publication,
+.disclosure,
+.session {
+  border: 1px solid var(--instructor-border);
+  border-radius: 0.85rem;
+}
+
+.publication {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  padding: 0.85rem 1rem;
+  color: var(--live-text);
+  text-align: start;
+  font-weight: 650;
+}
+
+.publication:hover,
+.publication[aria-pressed='true'],
+.disclosure > summary:hover {
+  background: var(--instructor-tint);
+}
+
+.publication[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--live-accent) 48%, var(--instructor-border));
+}
+
+.publication:disabled {
+  cursor: not-allowed;
+}
+
+.publicationMeta,
+.disclosureTitle,
+.disclosureMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+}
+
+.courseTitle {
+  font-family: var(--font-display, inherit);
+  font-size: clamp(1.55rem, 3.3vw, 2.4rem);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.description,
+.disclosureBody {
+  max-width: 75ch;
+  line-height: 1.65;
+}
+
+.description,
+.disclosureBody,
+.bullets {
+  font-size: 0.94rem;
+}
+
+.disclosure > summary {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.85rem;
+  padding: 0.7rem clamp(0.65rem, 2vw, 1rem);
+  border-radius: inherit;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure > summary svg {
+  flex: none;
+  color: var(--live-accent);
+}
+
+.disclosure[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.disclosureMeta {
+  flex: none;
+  flex-wrap: nowrap;
+  color: var(--live-muted);
+  font-size: 0.81rem;
+  font-weight: 500;
+}
+
+.disclosureBody,
+.nested,
+.disclosure > .bullets {
+  padding: 0.25rem clamp(0.6rem, 2vw, 1rem) 0.85rem;
+}
+
+.bullets {
+  display: grid;
+  gap: 0.35rem;
+  margin-inline-start: 1.25rem;
+  line-height: 1.55;
+}
+
+ul.bullets {
+  list-style-type: disc;
+}
+
+ol.bullets {
+  list-style-type: decimal;
+}
+
+.session {
+  padding: clamp(0.75rem, 2vw, 1rem);
+}
+
+.session header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem 0.8rem;
+}
+
+.session h4,
+.disclosureBody h4 {
+  font-weight: 650;
+}
+
+.sessionLink {
+  justify-self: start;
+  color: var(--live-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.documentBody {
+  white-space: pre-wrap;
+}
+
+.schedule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.schedule label {
+  display: grid;
+  max-width: 100%;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.review :is(button, summary, a):focus-visible,
+.publication:focus-visible {
+  outline: 2px solid var(--live-accent);
+  outline-offset: 2px;
+}
