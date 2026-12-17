@@ -320,6 +320,9 @@
     "sessionsScheduleHint": "Use the approved template to schedule workshop editions on different dates.",
     "agenda": "Session agenda",
     "preparationDocuments": "View preparation and documents",
+    "reviewAgenda": "Review the agenda and the timing of each block.",
+    "reviewPractice": "Rehearse the activity and decide what evidence to collect.",
+    "reviewSlides": "Test the presentation and prepare a technical fallback.",
     "documentsCount_one": "{{count}} document",
     "documentsCount_other": "{{count}} documents",
     "forParticipants": "For participants",
@@ -619,6 +622,8 @@
       "noResultsBody": "No course on this page matches your search."
     },
     "detail": {
+      "manageHybrid": "Manage hybrid workshop",
+      "assignLearners": "Assign learners",
       "back": "Back to {{section}}",
       "loading": "Loading course…",
       "courseInfo": "Course information",

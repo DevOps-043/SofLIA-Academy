@@ -34,6 +34,7 @@ const migrations = [
   '20261211120000_hybrid_preparation_receipt.sql',
   '20261212011025_reuse_hybrid_workshop.sql',
   '20261213011855_hybrid_preparation_after_insert.sql',
+  '20261217120000_hybrid_publication_thumbnail.sql',
 ];
 
 beforeAll(async () => {
@@ -281,6 +282,41 @@ it('aprueba una vez y conserva preparación privada, sin crear sesiones ni activ
     .rejects.toThrow('HYBRID_COURSE_ACTIVATION_PENDING');
   await expect(db.query('insert into live_sessions(course_id, organization_id) values ($1, $2)', [result.course_id, otherAcademy]))
     .rejects.toThrow('HYBRID_COURSE_SCOPE_FORBIDDEN');
+});
+
+it('proyecta la portada únicamente al aprobar y conserva la existente si una revisión la omite', async () => {
+  const publication = hybridPublicationPackageSchema.parse(fixture);
+  const prefix = 'https://example.supabase.co/storage/v1/object/public/thumbnails/organizations/'
+    + publication.source.organization_id + '/artifacts/' + publication.source.artifact_id + '/';
+  const first = prefix + '20000000-0000-4000-8000-000000000007.png';
+  const second = prefix + '20000000-0000-4000-8000-000000000008.webp';
+  const thumbnail = async () => (await db.query<{ thumbnail_url: string }>('select thumbnail_url from courses')).rows;
+
+  expect((await db.query('select hybrid_publication_thumbnail_ready() as ready')).rows).toEqual([{ ready: true }]);
+  publication.course.thumbnail_url = first;
+  await receive(publication);
+  expect(await thumbnail()).toEqual([]);
+  const result = await decide();
+  expect(await decide()).toEqual(result);
+  expect(await thumbnail()).toEqual([{ thumbnail_url: first }]);
+
+  const next = nextRevision();
+  await receive(next);
+  expect((await decide(next.source.publication_id)).course_id).toBe(result.course_id);
+  expect(await thumbnail()).toEqual([{ thumbnail_url: first }]);
+
+  const rejected = { ...next, course: { ...next.course, thumbnail_url: second },
+    source: { ...next.source, revision: next.source.revision + 1, publication_id: '20000000-0000-4000-8000-000000000009' } };
+  await receive(rejected);
+  await decide(rejected.source.publication_id, 'REJECTED');
+  expect(await thumbnail()).toEqual([{ thumbnail_url: first }]);
+
+  const replacement = { ...rejected,
+    source: { ...rejected.source, revision: rejected.source.revision + 1, publication_id: '20000000-0000-4000-8000-000000000010' } };
+  await receive(replacement);
+  expect(await thumbnail()).toEqual([{ thumbnail_url: first }]);
+  expect((await decide(replacement.source.publication_id)).course_id).toBe(result.course_id);
+  expect(await thumbnail()).toEqual([{ thumbnail_url: second }]);
 });
 
 it('deniega un revisor ajeno, un instructor inhabilitado y los roles del navegador', async () => {

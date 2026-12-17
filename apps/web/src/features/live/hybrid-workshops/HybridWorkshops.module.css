@@ -194,6 +194,7 @@
 .button:focus-visible,
 .publication:focus-visible,
 .disclosure > summary:focus-visible,
+.guideSection > summary:focus-visible,
 .link:focus-visible {
   outline: 2px solid var(--content-accent);
   outline-offset: 2px;
@@ -740,6 +741,40 @@
   font-size: 0.74rem;
   line-height: 1.6;
   white-space: pre-wrap;
+}
+
+.documentSection .documentText {
+  max-width: 72ch;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+
+.preparationSteps {
+  margin: 0;
+  padding-inline-start: 1.5rem;
+  list-style: decimal;
+  line-height: 1.7;
+  font-size: 0.9rem;
+}
+
+.guideSection {
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--content-border);
+  border-radius: 0.65rem;
+}
+
+.guideSection > summary {
+  cursor: pointer;
+  padding-block: 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.documentSection .guideSection p {
+  margin-block: 0.4rem 0.25rem;
+  font-size: 0.9rem;
 }
 
 .editions {

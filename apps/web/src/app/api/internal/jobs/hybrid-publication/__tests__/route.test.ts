@@ -143,6 +143,27 @@ describe('recepción interna de publicación híbrida', () => {
     expect((await post(body)).status).toBe(409);
   });
 
+  it('negocia portadas y bloquea su recepción si falta la migración', async () => {
+    const instructor = fixture.course.instructor_id;
+    const thumbnailUrl = 'https://example.supabase.co/storage/v1/object/public/thumbnails/organizations/'
+      + fixture.source.organization_id + '/artifacts/' + fixture.source.artifact_id + '/' + asset.id + '.png';
+    const publication = { ...fixture, course: { ...fixture.course, thumbnail_url: thumbnailUrl } };
+    backend.rpc.mockResolvedValueOnce({ data: instructor, error: null })
+      .mockResolvedValueOnce({ data: true, error: null });
+    const response = await post({ type: 'capabilities', actor_id: actor, course_thumbnail: true,
+      organization_id: fixture.source.organization_id, organization_slug: fixture.source.organization_slug,
+      instructor_email: 'Docente@example.test' });
+    expect(await response.json()).toEqual({ version: '2.0', instructor_id: instructor, course_thumbnail: true });
+
+    backend.rpc.mockResolvedValueOnce({ data: false, error: null });
+    expect((await post({ type: 'receive', actor_id: actor, publication })).status).toBe(503);
+    expect(backend.rpc).not.toHaveBeenCalledWith('receive_hybrid_publication', expect.anything());
+
+    backend.rpc.mockResolvedValueOnce({ data: true, error: null }).mockResolvedValueOnce({ data: 'RECEIVED', error: null });
+    expect((await post({ type: 'receive', actor_id: actor, publication })).status).toBe(200);
+    expect(backend.rpc).toHaveBeenLastCalledWith('receive_hybrid_publication', expect.objectContaining({ p_payload: publication }));
+  });
+
   it('verifica los bytes exactos de la firma y deniega replays fuera de ventana', async () => {
     const body = JSON.stringify({ type: 'reserve_asset', ...operation });
     expect((await POST(request(body + ' ', body))).status).toBe(401);

@@ -119,6 +119,11 @@ async function verifyLargeVideo(storage: AssetStorage, path: string, asset: Hybr
   }
 }
 
+async function requireThumbnailSupport(db: Admin) {
+  const { data, error } = await db.rpc('hybrid_publication_thumbnail_ready');
+  if (error || data !== true) throw new HybridPublicationError('HYBRID_PUBLICATION_UNAVAILABLE', 503);
+}
+
 export async function executeHybridPublicationOperation(operation: HybridPublicationOperation) {
   if (operation.type !== 'status' && !hybridWorkspaceEnabled()) {
     throw new HybridPublicationError('HYBRID_PUBLICATION_UNAVAILABLE', 503);
@@ -133,12 +138,16 @@ export async function executeHybridPublicationOperation(operation: HybridPublica
     });
     if (error) databaseError(error);
     if (typeof data !== 'string') throw new HybridPublicationError('HYBRID_PUBLICATION_UNAVAILABLE', 503);
-    if (!operation.large_video) return { version: '2.0', instructor_id: data };
+    if (operation.course_thumbnail) await requireThumbnailSupport(db);
+    const capability = {
+      version: '2.0', instructor_id: data, ...(operation.course_thumbnail ? { course_thumbnail: true } : {}),
+    };
+    if (!operation.large_video) return capability;
     const limit = await db.rpc('hybrid_publication_large_video_limit');
     if (limit.error || typeof limit.data !== 'number' || limit.data <= HYBRID_ASSET_MAX_BYTES) {
       throw new HybridPublicationError('HYBRID_PUBLICATION_UNAVAILABLE', 503);
     }
-    return { version: '2.0', instructor_id: data, max_video_bytes: limit.data };
+    return { ...capability, max_video_bytes: limit.data };
   }
   if (operation.type === 'status') {
     const { source } = operation;
@@ -153,7 +162,8 @@ export async function executeHybridPublicationOperation(operation: HybridPublica
     return { publication_id: source.publication_id, revision: source.revision, status: data };
   }
   if (operation.type === 'receive') {
-    const { source, lessons } = operation.publication;
+    const { source, course, lessons } = operation.publication;
+    if (course.thumbnail_url) await requireThumbnailSupport(db);
     if (lessons.some(lesson => lesson.activities.some(activity =>
       activity.type === 'ai_chat' && !dialogueActivityConfigSchema.safeParse(activity.configuration).success,
     ))) {

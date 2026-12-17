@@ -320,6 +320,9 @@
     "sessionsScheduleHint": "Usa la plantilla aprobada para programar ediciones del taller en distintas fechas.",
     "agenda": "Agenda de la sesión",
     "preparationDocuments": "Ver preparación y documentos",
+    "reviewAgenda": "Comprueba la agenda y los tiempos de cada bloque.",
+    "reviewPractice": "Ensaya la actividad y define qué evidencia recogerás.",
+    "reviewSlides": "Prueba la presentación y prepara una alternativa técnica.",
     "documentsCount_one": "{{count}} documento",
     "documentsCount_other": "{{count}} documentos",
     "forParticipants": "Para participantes",
@@ -619,6 +622,8 @@
       "noResultsBody": "Ningún curso de esta página coincide con la búsqueda."
     },
     "detail": {
+      "manageHybrid": "Gestionar taller híbrido",
+      "assignLearners": "Asignar alumnos",
       "back": "Volver a {{section}}",
       "loading": "Cargando curso…",
       "courseInfo": "Información del curso",

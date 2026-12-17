@@ -33,10 +33,17 @@ function DocumentCard({ document }: { document: PreparationDocument }) {
       {document.reason && <p className={styles.muted}>{document.reason}</p>}
       {groups.map(group => <div key={group.key} className={styles.documentSection}>
         <p className={styles.label}>{group.title}</p>
-        {group.sections.map((section, index) => <div key={index} className={styles.documentSection}>
-          <h4>{section.heading}</h4>
-          <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.7, maxWidth: "72ch", overflowWrap: "anywhere" }}>{section.body}</p>
-        </div>)}
+        {group.sections.map((section, index) => document.kind === "facilitator_guide" ? (
+          <details key={index} className={styles.guideSection} open={index === 0}>
+            <summary>{section.heading}</summary>
+            <p className={styles.documentText}>{section.body}</p>
+          </details>
+        ) : (
+          <div key={index} className={styles.documentSection}>
+            <h4>{section.heading}</h4>
+            <p className={styles.documentText}>{section.body}</p>
+          </div>
+        ))}
       </div>)}
     </div>
   </details>;
@@ -107,7 +114,11 @@ export function SessionTemplate({ orgSlug, preparation: { session_id, template }
       <div className={styles.disclosureBody}>
         {essentials.length > 0 && <>
           <h4>{t("hybridWorkspace.essential", "Imprescindibles para impartir")}</h4>
-          <p>{t("hybridWorkspace.checklist", "Confirma los tiempos y objetivos, ensaya las actividades y comprueba la presentación antes de iniciar.")}</p>
+          <ol className={styles.preparationSteps}>
+            <li>{t("hybridWorkspace.reviewAgenda", "Comprueba la agenda y los tiempos de cada bloque.")}</li>
+            <li>{t("hybridWorkspace.reviewPractice", "Ensaya la actividad y define qué evidencia recogerás.")}</li>
+            <li>{t("hybridWorkspace.reviewSlides", "Prueba la presentación y prepara una alternativa técnica.")}</li>
+          </ol>
           {essentials.map(document => <DocumentCard key={document.id} document={document} />)}
         </>}
         {supporting.length > 0 && <details className={styles.disclosure}>

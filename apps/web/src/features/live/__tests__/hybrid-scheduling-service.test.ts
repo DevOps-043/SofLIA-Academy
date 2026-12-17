@@ -18,14 +18,15 @@ function setup(kind:'reserved'|'linked'|'conflict'|'historical'='reserved') {
   const calls:string[]=[];
   function query(data:unknown) {
     const result={data,error:null};
-    const builder={select:()=>builder,eq:()=>builder,order:()=>builder,limit:()=>builder,
+    const builder={select:()=>builder,eq:()=>builder,in:()=>builder,order:()=>builder,limit:()=>builder,
       maybeSingle:async()=>result,single:async()=>result,then:(accept:(value:typeof result)=>unknown)=>Promise.resolve(result).then(accept)};
     return builder;
   }
   const db={from:vi.fn((table:string)=>query(table==='hybrid_publication_revisions'?{...fixture.source,source_organization_id:fixture.source.organization_id,payload:fixture}
     :table==='hybrid_publication_artifacts'?{course_id:courseId}:table==='hybrid_publication_decisions'?{status:'APPROVED',revision:fixture.source.revision}
     :table==='courses'?{id:courseId,instructor_id:fixture.course.instructor_id,is_active:true,hybrid_activated_at:'2026-12-10T12:00:00Z'}
-    :kind==='historical'?[{template_id:params.templateId,session_id:linkedId}]:[])),
+    :table==='live_sessions'?[{id:linkedId,starts_at:'2026-12-10T16:30:00Z',duration_minutes:90}]
+    :table==='hybrid_publication_live_sessions'&&kind==='historical'?[{template_id:params.templateId,session_id:linkedId}]:[])),
     rpc:vi.fn(async()=>{calls.push('reserve');return {data:kind==='linked'?{kind:'linked',sessionId:requestId}:{kind:'reserved',requestId},
       error:kind==='conflict'?{message:'HYBRID_SCHEDULING_RESERVED'}:null};})};
   vi.mocked(createAdminSupabase).mockReturnValue(db as never);

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import useSWR from "swr";
 import { ArrowLeft, CalendarCheck, CheckCircle2, Star, TrendingUp, Users } from "lucide-react";
 import { liveFetch } from "@/features/live/client";
+import { courseSchedulingGuideSchema, type CourseSchedulingGuide } from "@/features/live/scheduling-guide.contract";
 import { Pagination } from "@/features/live/Pagination";
 import inLive from "@/features/live/in-live/InLive.module.css";
 import { PanelHero, PanelStats } from "./workspace/PanelHero";
@@ -33,6 +34,13 @@ export function InstructorCourseDetails({ orgSlug, courseId, view }: { orgSlug: 
   const { data, error, mutate } = useSWR<CourseContent | Learners | Reviews>(`${endpoint}?view=${query}&page=${page}`, liveFetch, {
     keepPreviousData: true,
   });
+  const showManagement = view === "courses" || view === "statistics";
+  const { data: guide, error: guideError } = useSWR<CourseSchedulingGuide>(
+    showManagement && data && !error ? `${endpoint}/scheduling` : null,
+    async (url: string) => courseSchedulingGuideSchema.parse(await liveFetch(url)),
+  );
+  const management = !guideError && !error && guide?.kind === "hybrid" && guide.enabled &&
+    guide.courseId === courseId && guide.publicationId ? guide : undefined;
   const refresh = () => { void mutate(); };
   const course = data?.course as ({ title: string; thumbnail_url?: string | null } | undefined);
 
@@ -47,8 +55,16 @@ export function InstructorCourseDetails({ orgSlug, courseId, view }: { orgSlug: 
         </Link>
         {view !== "statistics" && <Link className={workspace.heroLink} href={`/${orgSlug}/instructor/statistics/${courseId}`}>{t("workspace.detail.openLearners", "Alumnos y progreso")}</Link>}
         {view !== "messages" && <Link className={workspace.heroLink} href={`/${orgSlug}/instructor/messages/${courseId}`}>{t("workspace.detail.contact", "Enviar mensajes")}</Link>}
+        {management && <Link className={workspace.heroLink}
+          href={`/${orgSlug}/instructor/hybrid?publication=${management.publicationId}`}>
+          {t("workspace.detail.manageHybrid", "Gestionar taller híbrido")}
+        </Link>}
+        {management?.isAdmin && <Link className={workspace.heroLink}
+          href={`/${orgSlug}/business-panel/courses/${courseId}`}>
+          {t("workspace.detail.assignLearners", "Asignar alumnos")}
+        </Link>}
       </PanelHero>
-      {view === "statistics" && <p>{t("workspace.detail.assignment", "Para agregar alumnos, solicita la asignación del curso al administrador de la organización desde el panel empresarial.")}</p>}
+      {view === "statistics" && !management?.isAdmin && <p>{t("workspace.detail.assignment", "Para agregar alumnos, solicita la asignación del curso al administrador de la organización desde el panel empresarial.")}</p>}
 
       {error && (
         <div className={inLive.banner} role="alert">

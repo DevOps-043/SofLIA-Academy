@@ -220,8 +220,22 @@ La comprobación de tipos de la aplicación conserva 228 diagnósticos
 reproducidos en la base `f4558886`, con las mismas dependencias del lock.
 La comparación no detectó diagnósticos nuevos en la rama.
 
+## Portada de un taller
+
+Architect puede enviar una portada opcional como URL pública de la miniatura
+del propio artefacto. Academy comprueba que el receptor y la migración admiten
+la portada antes de recibir la revisión. Al aprobar, la URL se guarda en
+`courses.thumbnail_url` dentro de la misma transacción. El catálogo y el
+detalle del instructor leen esa columna. Una revisión rechazada o sin portada
+conserva la imagen vigente.
+
+Aplica la [migración de portada](../../supabase/migrations/20261217120000_hybrid_publication_thumbnail.sql)
+antes de desplegar el receptor de Academy. Después despliega Architect.
+
 ## Revisión del instructor y asignación de alumnos
 
 En Talleres híbridos, el instructor de una publicación aprobada puede abrir el contenido y consultar alumnos, progreso y asistencia. La administración puede acceder a la asignación desde el curso en el panel empresarial. El enlace respeta la organización actual y la autorización del destino.
 
-La preparación destaca ficha de conducción, plan de sesión, guía del ponente y presentación cuando aplican. Los demás documentos se consultan en el grupo de apoyo. La programación muestra la zona del dispositivo y advierte al recargar con datos pendientes.
+Desde **Mis cursos**, abre la ficha o **Alumnos y progreso**. **Gestionar taller híbrido** selecciona la publicación aprobada que devuelve la guía de programación. **Asignar alumnos** abre la ficha del mismo curso en el panel empresarial y solo aparece si la guía confirma permisos de administración. El panel de destino comprueba de nuevo el acceso. La audiencia de una edición se gestiona desde su ficha en **In Live**.
+
+La preparación destaca ficha de conducción, plan de sesión, guía del ponente y presentación cuando aplican. Una lista de tres pasos orienta la preparación. La guía del ponente abre su primera sección y permite desplegar el resto por separado, conservando los grupos de participantes y de facilitación. Los demás documentos se consultan en el grupo de apoyo. La programación muestra la zona del dispositivo y advierte al recargar con datos pendientes.

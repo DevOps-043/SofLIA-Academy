@@ -320,6 +320,9 @@
     "sessionsScheduleHint": "Use o modelo aprovado para agendar edições do workshop em datas diferentes.",
     "agenda": "Agenda da sessão",
     "preparationDocuments": "Ver preparação e documentos",
+    "reviewAgenda": "Confira a agenda e o tempo de cada bloco.",
+    "reviewPractice": "Ensaie a atividade e defina quais evidências serão coletadas.",
+    "reviewSlides": "Teste a apresentação e prepare uma alternativa técnica.",
     "documentsCount_one": "{{count}} documento",
     "documentsCount_other": "{{count}} documentos",
     "forParticipants": "Para participantes",
@@ -619,6 +622,8 @@
       "noResultsBody": "Nenhum curso desta página corresponde à busca."
     },
     "detail": {
+      "manageHybrid": "Gerenciar oficina híbrida",
+      "assignLearners": "Atribuir alunos",
       "back": "Voltar para {{section}}",
       "loading": "Carregando curso…",
       "courseInfo": "Informações do curso",

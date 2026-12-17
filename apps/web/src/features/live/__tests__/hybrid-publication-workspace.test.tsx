@@ -162,6 +162,56 @@ describe('presentación de la revisión', () => {
     expect(within(activities).getByRole('listitem')).toHaveTextContent(/Lectura|Ejercicio|Evaluación|Diálogo con SofLIA/);
   });
 
+  it('prioriza la preparación y permite desplegar cada sección reservada de la guía', async () => {
+    const publication = structuredClone(fixture);
+    const documents = publication.session_preparations[0].template.preparation.documents;
+    const guide = documents.find(document => document.kind === 'facilitator_guide')!;
+    guide.title = 'Guía del ponente';
+    guide.facilitator_sections = [
+      { heading: 'Qué comprender', body: 'Primera nota reservada.\nSegunda línea de la nota.' },
+      { heading: 'Qué conducir', body: 'Criterio reservado para conducir la práctica.' },
+      ...Array.from({ length: 29 }, (_, index) => ({
+        heading: `Sección ${index + 3}`,
+        body: 'Contenido reservado. '.repeat(67).slice(0, 1324),
+      })),
+    ];
+    const participantDocument = documents.find(document => document.kind === 'participant_material')!;
+    participantDocument.title = 'Material del participante';
+    participantDocument.participant_sections = [{ heading: 'Consigna', body: 'Material para el grupo.' }];
+    participantDocument.facilitator_sections = [{ heading: 'Notas privadas', body: 'Respuesta esperada reservada.' }];
+
+    renderReview('instructor', publication);
+    fireEvent.click(await screen.findByRole('button', { name: /Aprobado/ }));
+    const preparation = (await screen.findByText('Ver preparación y documentos')).closest('details')!;
+    const checklist = within(preparation).getByText('Comprueba la agenda y los tiempos de cada bloque.').closest('ol')!;
+    expect(within(checklist).getAllByRole('listitem', { hidden: true })).toHaveLength(3);
+    const support = within(preparation).getByText('Documentos de apoyo (10)').closest('details')!;
+    expect(support.open).toBe(false);
+    const guideCard = within(preparation).getByText(guide.title).closest('details')!;
+    expect(support).not.toContainElement(guideCard);
+    expect(guideCard.querySelectorAll('details')).toHaveLength(31);
+    expect(within(guideCard).queryByText('Para participantes')).toBeNull();
+    expect(within(guideCard).getByText('Para quien facilita')).toBeInTheDocument();
+    const first = within(guideCard).getByText('Qué comprender').closest('details')!;
+    const second = within(guideCard).getByText('Qué conducir').closest('details')!;
+    expect(first.open).toBe(true);
+    expect(second.open).toBe(false);
+    expect(first.querySelector('p')?.textContent).toBe(guide.facilitator_sections[0].body);
+    const toggle = within(guideCard).getByText('Qué conducir');
+    fireEvent.click(toggle);
+    expect(second.open).toBe(true);
+    expect(first.open).toBe(true);
+    fireEvent.click(toggle);
+    expect(second.open).toBe(false);
+
+    const participantCard = within(support).getByText(participantDocument.title).closest('details')!;
+    const forParticipants = within(participantCard).getByText('Para participantes').parentElement!;
+    expect(within(forParticipants).getByText('Material para el grupo.')).toBeInTheDocument();
+    expect(within(forParticipants).queryByText('Respuesta esperada reservada.')).toBeNull();
+    const forFacilitator = within(participantCard).getByText('Para quien facilita').parentElement!;
+    expect(within(forFacilitator).getByText('Respuesta esperada reservada.')).toBeInTheDocument();
+  });
+
   it('expone los documentos de preparación con su audiencia', async () => {
     renderReview('instructor');
     fireEvent.click(await screen.findByRole('button', { name: /Aprobado/ }));

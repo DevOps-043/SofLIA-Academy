@@ -18,6 +18,7 @@ const operationSchema = z.discriminatedUnion('type', [
     organization_slug: z.string().max(100).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     instructor_email: z.string().trim().email().max(254).transform(value => value.toLowerCase()),
     large_video: z.literal(true).optional(),
+    course_thumbnail: z.literal(true).optional(),
   }).strict(),
   z.object({ type: z.literal('reserve_asset'), ...asset }).strict(),
   z.object({ type: z.literal('confirm_asset'), ...asset }).strict(),
