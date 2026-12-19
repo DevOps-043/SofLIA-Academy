@@ -19,6 +19,10 @@ export type CourseRow = {
   learning_objectives: string[] | null
   created_at: string
   updated_at: string
+  hybrid_organization_id: string | null
+  hybrid_activated_at: string | null
+  is_active: boolean | null
+  approval_status: string | null
 }
 
 export type GeneratedCourseMetadataRow = {

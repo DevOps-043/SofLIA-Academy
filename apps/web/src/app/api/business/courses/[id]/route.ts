@@ -4,8 +4,8 @@ import { requireBusinessCourseCatalog } from '@/features/business-panel/services
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCourseEnrollmentCounts } from '@/features/courses/services/course-enrollment-counts.server.service'
 import { logger } from '@/lib/utils/logger'
-import { SubscriptionService } from '@/features/business-panel/services/subscription.service'
-import { SessionService } from '@/features/auth/services/session.service'
+import { fetchSubscriptionStatus } from '@/features/business-panel/services/business-course-subscription-status.server.service'
+import { businessCourseScope, isActivatedOwnHybridCourse } from '@/features/business-panel/services/business-course-scope'
 
 interface CourseModuleRow {
   module_id: string
@@ -100,6 +100,9 @@ export async function GET(
         thumbnail_url,
         slug,
         is_active,
+        hybrid_organization_id,
+        hybrid_activated_at,
+        approval_status,
         price,
         average_rating,
         student_count,
@@ -110,6 +113,7 @@ export async function GET(
       `,
       )
       .eq('id', id)
+      .or(businessCourseScope(auth.organizationId))
       .eq('is_active', true)
       .or('approval_status.eq.approved,approval_status.is.null')
       .single()
@@ -395,71 +399,10 @@ export async function GET(
       )
     }, 0)
 
-    // Verificar membresía y estado de compra a nivel de organización
-    let hasSubscription = false
-    let isOrganizationPurchased = false
-    let canAssign = false
-    let canPurchaseForFree = false
-    let monthlyCourseCount = 0
-    let maxCoursesPerPeriod = 10
-
-    try {
-      const currentUser = await SessionService.getCurrentUser()
-
-      if (currentUser && auth.organizationId) {
-        try {
-          // Verificar membresía activa — pasar auth.organizationId para evitar resolución
-          // incorrecta en usuarios pertenecientes a múltiples empresas
-          hasSubscription = await SubscriptionService.hasActiveSubscription(
-            currentUser.id,
-            auth.organizationId,
-          )
-        } catch (subError) {
-          logger.warn(
-            '⚠️ Error checking subscription (non-critical):',
-            subError,
-          )
-          hasSubscription = false
-        }
-
-        try {
-          // Verificar si la organización ya compró el curso
-          const { data: orgPurchase } = await purchaseClient
-            .from('organization_course_purchases')
-            .select('purchase_id')
-            .eq('organization_id', auth.organizationId)
-            .eq('course_id', course.id)
-            .eq('access_status', 'active')
-            .maybeSingle()
-
-          isOrganizationPurchased = !!orgPurchase
-
-          // Si no está comprado, verificar si puede comprarlo gratis
-          if (!isOrganizationPurchased && hasSubscription) {
-            const limitCheck =
-              await SubscriptionService.canOrganizationPurchaseCourse(
-                auth.organizationId,
-                10,
-              )
-            canPurchaseForFree = limitCheck.canPurchase
-            monthlyCourseCount = limitCheck.currentCount
-            maxCoursesPerPeriod = limitCheck.maxCourses
-          }
-
-          canAssign = hasSubscription && isOrganizationPurchased
-        } catch (purchaseError) {
-          logger.warn(
-            '⚠️ Error checking organization purchase (non-critical):',
-            purchaseError,
-          )
-          isOrganizationPurchased = false
-          canAssign = false
-        }
-      }
-    } catch (userError) {
-      logger.warn('⚠️ Error getting current user (non-critical):', userError)
-      // Continuar sin información de usuario
-    }
+    const subscriptionStatus = await fetchSubscriptionStatus(
+      purchaseClient, auth.userId, auth.organizationId ?? undefined, course.id,
+      isActivatedOwnHybridCourse(course, auth.organizationId),
+    )
 
     return NextResponse.json({
       success: true,
@@ -503,15 +446,7 @@ export async function GET(
               profile_picture_url: review.users?.profile_picture_url,
             },
           })) || [],
-        subscription_status: {
-          has_subscription: hasSubscription,
-          is_purchased: isOrganizationPurchased, // Mantener para compatibilidad
-          is_organization_purchased: isOrganizationPurchased,
-          can_assign: canAssign,
-          can_purchase_for_free: canPurchaseForFree,
-          monthly_course_count: monthlyCourseCount,
-          max_courses_per_period: maxCoursesPerPeriod,
-        },
+        subscription_status: subscriptionStatus,
       },
     })
   } catch (error) {

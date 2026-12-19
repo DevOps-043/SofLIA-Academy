@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireBusiness } from '@/lib/auth/requireBusiness'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/utils/logger'
-import { SubscriptionService } from '@/features/business-panel/services/subscription.service'
+import { checkBusinessAssignmentEntitlement } from '@/features/business-panel/services/business-course-subscription-status.server.service'
+import { businessCourseScope } from '@/features/business-panel/services/business-course-scope'
 import { SessionService } from '@/features/auth/services/session.service'
 import { readSupabasePagesByIds } from '@/lib/api/pagination'
 import { apiError } from '@/lib/api/errors'
@@ -12,7 +13,7 @@ import { courseAssignSchema, type CourseAssignBody } from './schema'
 /**
  * POST /api/business/courses/[id]/assign
  * Asigna un curso a usuarios de la organización
- * Requiere: membresía activa Y que el usuario haya adquirido el curso primero
+ * Los cursos del catálogo comercial requieren membresía activa y adquisición.
  */
 async function handlePost(
   _request: NextRequest,
@@ -43,41 +44,12 @@ async function handlePost(
     // Obtener organizationId
     const organizationId = auth.organizationId
 
-    // Validar que la organización tenga membresía activa
-    const hasSubscription = await SubscriptionService.hasActiveSubscription(
-      currentUser.id,
-      organizationId,
-    )
-    if (!hasSubscription) {
-      return apiError(
-        'SUBSCRIPTION_REQUIRED',
-        'Se requiere una membresía activa (Team/Enterprise) para asignar cursos',
-        403,
-      )
-    }
-
-    // Verificar que la organización haya adquirido el curso primero
-    const { data: orgPurchase } = await supabase
-      .from('organization_course_purchases')
-      .select('purchase_id')
-      .eq('organization_id', organizationId)
-      .eq('course_id', courseId)
-      .eq('access_status', 'active')
-      .maybeSingle()
-
-    if (!orgPurchase) {
-      return apiError(
-        'COURSE_PURCHASE_REQUIRED',
-        'Tu organización debe adquirir el curso primero antes de poder asignarlo a usuarios',
-        403,
-      )
-    }
-
     // Verificar que el curso exista y esté activo
     const { data: course, error: courseError } = await supabase
       .from('courses')
-      .select('id, title')
+      .select('id, title, hybrid_organization_id, hybrid_activated_at, is_active, approval_status')
       .eq('id', courseId)
+      .or(businessCourseScope(organizationId))
       .eq('is_active', true)
       .eq('approval_status', 'approved')
       .single()
@@ -85,6 +57,15 @@ async function handlePost(
     if (courseError || !course) {
       logger.error('Error fetching course:', courseError)
       return apiError('COURSE_NOT_FOUND', 'Curso no encontrado', 404)
+    }
+
+    const entitlement = await checkBusinessAssignmentEntitlement(supabase, currentUser.id, organizationId, [course])
+    if (entitlement === 'course_unavailable') return apiError('COURSE_NOT_FOUND', 'Curso no encontrado', 404)
+    if (entitlement === 'subscription_required') {
+      return apiError('SUBSCRIPTION_REQUIRED', 'Se requiere una membresía activa (Team/Enterprise) para asignar cursos', 403)
+    }
+    if (entitlement === 'purchase_required') {
+      return apiError('COURSE_PURCHASE_REQUIRED', 'Tu organización debe adquirir el curso primero antes de poder asignarlo a usuarios', 403)
     }
 
     const { user_ids, due_date, start_date, approach, message } = body

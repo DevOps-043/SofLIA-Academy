@@ -259,6 +259,8 @@
     "titleSource": "Title from the template approved in Architect"
   },
   "hybridWorkspace": {
+    "previewCourse": "Review Academy content",
+    "instructorAccess": "The assigned instructor can edit and view teaching statistics in My courses.",
     "loadingList": "Loading publications…",
     "loadingReview": "Loading review…",
     "publications": "Publications from Architect",

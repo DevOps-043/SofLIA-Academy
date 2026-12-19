@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { SessionService } from '@/features/auth/services/session.service'
-import { SubscriptionService } from '@/features/business-panel/services/subscription.service'
+import { checkBusinessAssignmentEntitlement } from '@/features/business-panel/services/business-course-subscription-status.server.service'
 import { readAllSupabasePages, readSupabasePagesByIds } from '@/lib/api/pagination'
 import { apiError } from '@/lib/api/errors'
 import { withZodBody } from '@/lib/api/with-validation'
@@ -65,18 +65,6 @@ async function handlePost(_request: NextRequest, body: AssignCoursesBody) {
 
     const organizationId = auth.organizationId
 
-    const hasSubscription = await SubscriptionService.hasActiveSubscription(
-      currentUser.id,
-      organizationId,
-    )
-    if (!hasSubscription) {
-      return apiError(
-        'NO_ACTIVE_SUBSCRIPTION',
-        'Se requiere una membresía activa (Team/Enterprise) para asignar cursos',
-        403,
-      )
-    }
-
     const { entity_id, course_ids, start_date, due_date, approach, message } =
       body
 
@@ -124,39 +112,9 @@ async function handlePost(_request: NextRequest, body: AssignCoursesBody) {
 
     const user_ids = [...new Set(nodeUsers.map(user => user.user_id))]
 
-    const { data: orgPurchases, error: purchaseError } = await readSupabasePagesByIds(course_ids, (ids, from, to) => supabase
-      .from('organization_course_purchases')
-      .select('course_id')
-      .eq('organization_id', organizationId)
-      .in('course_id', ids)
-      .eq('access_status', 'active')
-      .order('purchase_id')
-      .range(from, to))
-
-    if (purchaseError) {
-      return apiError(
-        'COURSE_VALIDATION_FAILED',
-        'Error al validar cursos adquiridos',
-        500,
-      )
-    }
-
-    const purchasedCourseIds = new Set(orgPurchases.map(purchase => purchase.course_id))
-    const missingCourses = course_ids.filter(
-      (id) => !purchasedCourseIds.has(id),
-    )
-
-    if (missingCourses.length > 0) {
-      return apiError(
-        'COURSES_NOT_PURCHASED',
-        `La organización no ha adquirido los siguientes cursos: ${missingCourses.join(', ')}`,
-        403,
-      )
-    }
-
     const { data: coursesData, error: coursesError } = await readSupabasePagesByIds(course_ids, (ids, from, to) => supabase
       .from('courses')
-      .select('id, title')
+      .select('id, title, hybrid_organization_id, hybrid_activated_at, is_active, approval_status')
       .in('id', ids)
       .or(businessCourseScope(organizationId))
       .order('id')
@@ -170,6 +128,15 @@ async function handlePost(_request: NextRequest, body: AssignCoursesBody) {
     )
     if (course_ids.some(id => !courseTitleMap.has(id))) {
       return apiError('COURSE_NOT_FOUND', 'Al menos un curso no está disponible para esta organización', 404)
+    }
+
+    const entitlement = await checkBusinessAssignmentEntitlement(supabase, currentUser.id, organizationId, coursesData)
+    if (entitlement === 'course_unavailable') return apiError('COURSE_NOT_FOUND', 'Al menos un curso propio no está activo para esta organización', 404)
+    if (entitlement === 'subscription_required') {
+      return apiError('NO_ACTIVE_SUBSCRIPTION', 'Se requiere una membresía activa (Team/Enterprise) para asignar cursos', 403)
+    }
+    if (entitlement === 'purchase_required') {
+      return apiError('COURSES_NOT_PURCHASED', 'La organización no ha adquirido algunos de los cursos especificados', 403)
     }
 
     const enrolledByCourse = new Map<string, Set<string>>()

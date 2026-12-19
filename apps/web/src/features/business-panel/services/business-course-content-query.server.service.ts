@@ -19,7 +19,8 @@ export async function fetchCourseRow(
     .select(`
       id, title, description, category, level, instructor_id,
       duration_total_minutes, thumbnail_url, slug, price, average_rating,
-      student_count, review_count, learning_objectives, created_at, updated_at
+      student_count, review_count, learning_objectives, created_at, updated_at,
+      hybrid_organization_id, hybrid_activated_at, is_active, approval_status
     `)
     .eq('id', courseId)
     .or(businessCourseScope(organizationId))

@@ -11,7 +11,7 @@ const endpoint = `${base}/${fixture.source.publication_id}`;
 const courseId='20000000-0000-4000-8000-000000000091';
 vi.mock('next/navigation',()=>({useSearchParams:()=>new URLSearchParams()}));
 
-function renderReview(role: 'reviewer' | 'instructor' | 'admin', publication = fixture, reservation: SchedulingReservation | null = null, initialFailure?: 'list') {
+function renderReview(role: 'reviewer' | 'instructor' | 'admin' | 'admin-instructor', publication = fixture, reservation: SchedulingReservation | null = null, initialFailure?: 'list') {
   const status = role === 'reviewer' ? 'RECEIVED' : 'APPROVED';
   let failList = initialFailure === 'list';
   const fetcher = vi.fn(async (url: string, options: RequestInit = {}) => {
@@ -27,7 +27,8 @@ function renderReview(role: 'reviewer' | 'instructor' | 'admin', publication = f
     });
     return Response.json({
       publication, status, sessions: [], canReview: role !== 'instructor',
-      canSchedule: role === 'instructor', canActivate: false,
+      canManageCourse: role === 'instructor' || role === 'admin-instructor',
+      canSchedule: role === 'instructor' || role === 'admin-instructor', canActivate: false,
       courseId,
     });
   });
@@ -44,11 +45,23 @@ afterEach(() => {
 });
 
 describe('revisión y programación híbrida en Academy', () => {
-  it('enlaza la asignación del curso aprobado para administración', async () => {
+  it('enlaza la asignación y la vista previa para administración sin autoría', async () => {
     renderReview('admin');
     fireEvent.click(await screen.findByRole('button', { name: /Aprobado/ }));
     expect(await screen.findByRole('link', { name: /Asignar curso a alumnos/ }))
       .toHaveAttribute('href', `/pulsehub/business-panel/courses/${courseId}`);
+    expect(screen.getByRole('link', { name: 'Revisar contenido de Academy' })).toHaveAttribute('href', '#hybrid-content');
+    expect(screen.queryByRole('link', { name: /Ver alumnos/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver contenido del curso' })).not.toBeInTheDocument();
+    expect(screen.getByText(/estadísticas docentes están disponibles para el instructor asignado/)).toBeInTheDocument();
+  });
+
+  it('conserva gestión docente y asignación cuando el administrador también es autor', async () => {
+    renderReview('admin-instructor');
+    fireEvent.click(await screen.findByRole('button', { name: /Aprobado/ }));
+    expect(await screen.findByRole('link', { name: 'Ver contenido del curso' })).toHaveAttribute('href', `/pulsehub/instructor/courses/${courseId}`);
+    expect(screen.getByRole('link', { name: /Ver alumnos/ })).toHaveAttribute('href', `/pulsehub/instructor/statistics/${courseId}`);
+    expect(screen.getByRole('link', { name: /Asignar curso a alumnos/ })).toBeInTheDocument();
   });
 
   it('muestra el recorrido y exige confirmar antes de aprobar la revisión seleccionada', async () => {

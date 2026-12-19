@@ -65,6 +65,7 @@ export async function readHybridPublication(context: LiveContext, publicationId:
       const scheduled = times.find(item => item.id === row.session_id);
       return { ...row, starts_at: scheduled?.starts_at, duration_minutes: scheduled?.duration_minutes };
     }), canReview: context.isAdmin,
+    canManageCourse: status === 'APPROVED' && course?.instructor_id === context.userId,
     canSchedule: current && course?.instructor_id === context.userId && course.is_active === true && Boolean(course.hybrid_activated_at),
     canActivate: current && context.isAdmin && course?.hybrid_activated_at === null,
     courseId: course?.id ?? null,

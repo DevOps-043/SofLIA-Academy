@@ -69,8 +69,13 @@ export function HybridPublicationWorkspace({ orgSlug }: { orgSlug: string }) {
       <div className={styles.main}>
         <ReviewOverview review={review} />
         {review.courseId && review.status === "APPROVED" && <nav className={styles.documentSection} aria-label={t("hybridWorkspace.manage", "Gestionar curso")}>
-          <Link className={styles.link} href={`/${orgSlug}/instructor/courses/${review.courseId}`}>{t("hybridWorkspace.openCourse", "Ver contenido del curso")}</Link>
-          <Link className={styles.link} href={`/${orgSlug}/instructor/statistics/${review.courseId}`}>{t("hybridWorkspace.learners", "Ver alumnos, progreso y asistencia")}</Link>
+          {review.canManageCourse ? <>
+            <Link className={styles.link} href={`/${orgSlug}/instructor/courses/${review.courseId}`}>{t("hybridWorkspace.openCourse", "Ver contenido del curso")}</Link>
+            <Link className={styles.link} href={`/${orgSlug}/instructor/statistics/${review.courseId}`}>{t("hybridWorkspace.learners", "Ver alumnos, progreso y asistencia")}</Link>
+          </> : <>
+            <a className={styles.link} href="#hybrid-content">{t("hybridWorkspace.previewCourse", "Revisar contenido de Academy")}</a>
+            <p className={styles.muted}>{t("hybridWorkspace.instructorAccess", "La edición y las estadísticas docentes están disponibles para el instructor asignado en Mis cursos.")}</p>
+          </>}
           {review.canReview
             ? <Link className={styles.link} href={`/${orgSlug}/business-panel/courses/${review.courseId}`}>{t("hybridWorkspace.assign", "Asignar curso a alumnos en el panel empresarial")}</Link>
             : <p className={styles.muted}>{t("hybridWorkspace.assignment", "Para agregar alumnos, solicita la asignación del curso a quien administra tu organización.")}</p>}

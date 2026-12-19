@@ -234,7 +234,9 @@ antes de desplegar el receptor de Academy. Después despliega Architect.
 
 ## Revisión del instructor y asignación de alumnos
 
-En Talleres híbridos, el instructor de una publicación aprobada puede abrir el contenido y consultar alumnos, progreso y asistencia. La administración puede acceder a la asignación desde el curso en el panel empresarial. El enlace respeta la organización actual y la autorización del destino.
+En Talleres híbridos, el instructor de una publicación aprobada puede abrir el contenido y consultar alumnos, progreso y asistencia. La capacidad `canManageCourse` se obtiene de la autoría del curso en la organización actual. Un administrador sin autoría puede consultar la vista previa y acceder a la asignación desde el curso en el panel empresarial. Cada destino conserva su comprobación de autorización.
+
+Los cursos propios publicados desde Architect, aprobados y activados, pueden asignarse a los usuarios de su organización sin compra ni suscripción comercial. La ficha empresarial indica el acceso como curso propio y las rutas de asignación individual y jerárquica aplican la misma regla. Para cursos comerciales siguen siendo necesarias la membresía y la adquisición. El ámbito de organización y los permisos de administración se comprueban antes de crear asignaciones.
 
 Desde **Mis cursos**, abre la ficha o **Alumnos y progreso**. **Gestionar taller híbrido** selecciona la publicación aprobada que devuelve la guía de programación. **Asignar alumnos** abre la ficha del mismo curso en el panel empresarial y solo aparece si la guía confirma permisos de administración. El panel de destino comprueba de nuevo el acceso. La audiencia de una edición se gestiona desde su ficha en **In Live**.
 

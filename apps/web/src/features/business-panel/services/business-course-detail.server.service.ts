@@ -22,6 +22,7 @@ import {
 import { fetchCourseSupplements } from './business-course-supplements-query.server.service'
 import { buildCourseStats } from './business-course-stats.mapper'
 import { fetchSubscriptionStatus } from './business-course-subscription-status.server.service'
+import { isActivatedOwnHybridCourse } from './business-course-scope'
 
 export class BusinessCourseDetailServerService {
   static async getCourseDetail({
@@ -49,6 +50,7 @@ export class BusinessCourseDetailServerService {
         businessUserId,
         organizationId,
         course.id,
+        isActivatedOwnHybridCourse(course, organizationId),
       ),
       getCourseEnrollmentCounts(catalogClient, [course.id], organizationId),
     ])

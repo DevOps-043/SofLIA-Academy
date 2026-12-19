@@ -51,14 +51,17 @@ export function BusinessCourseDetailSidebar({
 }: BusinessCourseDetailSidebarProps) {
   const { t } = useTranslation('business')
   const isPurchased = course.subscription_status?.is_organization_purchased
+  const isOwnHybridCourse = course.subscription_status?.is_own_hybrid_course === true
+  const hasCourseAccess = isPurchased || isOwnHybridCourse
+  const canAssign = course.subscription_status?.can_assign === true
   const isFree = course.subscription_status?.can_purchase_for_free
 
-  const statusTitle = isPurchased
+  const statusTitle = isOwnHybridCourse ? 'Curso propio de Architect' : isPurchased
     ? 'Adquirido'
     : isFree
       ? 'Disponible sin costo'
       : `$${course.price?.toFixed(2) || '0.00'} USD`
-  const statusDescription = isPurchased
+  const statusDescription = hasCourseAccess
     ? 'Listo para asignar'
     : isFree
       ? 'Incluido en tu membresía'
@@ -75,7 +78,7 @@ export function BusinessCourseDetailSidebar({
       <span className={styles.sidebarAccent} aria-hidden="true" />
       <header className={styles.sidebarStatus}>
         <span className={styles.sidebarStatusIcon} aria-hidden="true">
-          {isPurchased ? <CheckCircle2 /> : <Zap />}
+          {hasCourseAccess ? <CheckCircle2 /> : <Zap />}
         </span>
         <div className={styles.sidebarStatusCopy}>
           <small>Estado de acceso</small>
@@ -117,8 +120,8 @@ export function BusinessCourseDetailSidebar({
       <div className={styles.sidebarActions}>
         <button
           type="button"
-          onClick={isPurchased ? () => setIsAssignModalOpen(true) : onPurchase}
-          disabled={isPurchasing || course.subscription_status?.has_subscription === false}
+          onClick={hasCourseAccess ? () => setIsAssignModalOpen(true) : onPurchase}
+          disabled={isPurchasing || (hasCourseAccess ? !canAssign : course.subscription_status?.has_subscription === false)}
           className={styles.sidebarPrimary}
         >
           {isPurchasing ? (
@@ -126,7 +129,7 @@ export function BusinessCourseDetailSidebar({
               <Loader2 className="animate-spin" aria-hidden="true" />
               Procesando
             </>
-          ) : isPurchased ? (
+          ) : hasCourseAccess ? (
             <>
               <span className={styles.buttonIcon}><Users aria-hidden="true" /></span>
               Asignar a usuarios
@@ -139,7 +142,7 @@ export function BusinessCourseDetailSidebar({
           )}
         </button>
 
-        {isPurchased ? (
+        {hasCourseAccess && canAssign ? (
           <button type="button" onClick={onOpenDefaultModal} className={styles.sidebarSecondary}>
             <span className={styles.buttonIcon}><Sparkles aria-hidden="true" /></span>
             {t('assignCourse.defaults.title')}
@@ -147,7 +150,7 @@ export function BusinessCourseDetailSidebar({
         ) : null}
       </div>
 
-      {course.subscription_status?.has_subscription === false ? (
+      {!isOwnHybridCourse && course.subscription_status?.has_subscription === false ? (
         <p className={styles.sidebarNote}>Requiere una membresía activa.</p>
       ) : null}
 

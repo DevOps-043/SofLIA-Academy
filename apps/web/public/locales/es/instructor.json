@@ -259,6 +259,8 @@
     "titleSource": "Título de la plantilla aprobada en Architect"
   },
   "hybridWorkspace": {
+    "previewCourse": "Revisar contenido de Academy",
+    "instructorAccess": "La edición y las estadísticas docentes están disponibles para el instructor asignado en Mis cursos.",
     "loadingList": "Cargando publicaciones…",
     "loadingReview": "Cargando revisión…",
     "publications": "Publicaciones de Architect",

@@ -259,6 +259,8 @@
     "titleSource": "Título do modelo aprovado no Architect"
   },
   "hybridWorkspace": {
+    "previewCourse": "Revisar conteúdo da Academy",
+    "instructorAccess": "A edição e as estatísticas de ensino estão disponíveis para o instrutor designado em Meus cursos.",
     "loadingList": "Carregando publicações…",
     "loadingReview": "Carregando revisão…",
     "publications": "Publicações do Architect",

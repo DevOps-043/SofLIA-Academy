@@ -51,6 +51,7 @@ export interface BusinessCourseSubscriptionStatus {
   is_purchased: boolean
   is_organization_purchased: boolean
   can_assign: boolean
+  is_own_hybrid_course?: boolean
   can_purchase_for_free?: boolean
   monthly_course_count?: number
   max_courses_per_period?: number

@@ -23,7 +23,7 @@ const nodeId = '30000000-0000-4000-8000-000000000002'
 const courseId = '30000000-0000-4000-8000-000000000003'
 const members = Array.from({ length: 101 }, (_, i) => ({ user_id: 'member-' + i }))
 
-function setup(failEnrollmentPage = false) {
+function setup(failEnrollmentPage = false, ownHybrid = false) {
   const requests: URL[] = []
   const writes: Array<{ table: string; body: unknown }> = []
   const fetchPage: typeof fetch = async (input, init) => {
@@ -45,7 +45,8 @@ function setup(failEnrollmentPage = false) {
       case 'organization_course_purchases':
         return Response.json(offset === 0 ? [{ course_id: courseId }] : [])
       case 'courses':
-        return Response.json(offset === 0 ? [{ id: courseId, title: 'Curso' }] : [])
+        return Response.json(offset === 0 ? [{ id: courseId, title: 'Curso', hybrid_organization_id: ownHybrid ? organizationId : null,
+          hybrid_activated_at: ownHybrid ? '2026-12-18T12:00:00Z' : null, is_active: true, approval_status: 'approved' }] : [])
       case 'user_course_enrollments':
         if (failEnrollmentPage && offset > 0) {
           return Response.json({ code: '42501', message: 'Lectura de matrículas fallida' }, { status: 400 })
@@ -95,6 +96,15 @@ describe('asignaciones jerárquicas paginadas', () => {
     const { writes } = setup(true)
     expect((await requestAssignment()).status).toBe(500)
     expect(writes).toEqual([])
+  })
+
+  it('asigna a la estructura un taller propio activo sin membresía ni compra', async () => {
+    vi.mocked(SubscriptionService.hasActiveSubscription).mockResolvedValue(false)
+    const { requests, writes } = setup(false, true)
+    expect((await requestAssignment()).status).toBe(200)
+    expect(SubscriptionService.hasActiveSubscription).not.toHaveBeenCalled()
+    expect(requests.some(url => url.pathname.endsWith('/organization_course_purchases'))).toBe(false)
+    expect(writes.find(write => write.table === 'organization_course_assignments')?.body).toHaveLength(101)
   })
 
   it('filtra la entidad en la consulta paginada y conserva el conteo total', async () => {

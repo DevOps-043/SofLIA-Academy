@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, expect, it, vi } from 'vitest';
-import { scheduleHybridTemplate } from '../hybrid-publications.server';
+import { readHybridPublication, scheduleHybridTemplate } from '../hybrid-publications.server';
 import { readCourseSchedulingGuide } from '../services/scheduling-guide.service';
 import { scheduleSession } from '../services/schedule.service';
 import fixture from '@/lib/course-import/contracts/fixtures/hybrid-package-v2.json';
@@ -41,6 +41,13 @@ it('reserva la plantilla antes de llamar al programador existente y conserva req
   expect(calls).toEqual(['reserve','schedule']);
   expect(scheduleSession).toHaveBeenCalledWith(context,expect.objectContaining({request_id:requestId,starts_at:params.startsAt}),
     expect.objectContaining({publicationId:params.publicationId,templateId:params.templateId,state:expect.objectContaining({engine_revision:`hybrid:${params.publicationId}:${params.templateId}`})}));
+});
+it('solo ofrece gestión docente al instructor asignado aunque un administrador pueda revisar', async () => {
+  const {context}=setup();
+  expect(await readHybridPublication(context,params.publicationId)).toMatchObject({canManageCourse:true,canReview:false});
+  expect(await readHybridPublication({...context,isAdmin:true},params.publicationId)).toMatchObject({canManageCourse:true,canReview:true});
+  expect(await readHybridPublication({...context,isAdmin:true,userId:linkedId},params.publicationId)).toMatchObject({canManageCourse:false,canReview:true,canSchedule:false});
+  await expect(readHybridPublication({...context,userId:linkedId},params.publicationId)).rejects.toMatchObject({status:404});
 });
 it('una edición histórica no impide reservar la nueva edición de una plantilla',async()=>{
   const {context,calls}=setup('historical');
