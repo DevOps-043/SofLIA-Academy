@@ -50,6 +50,13 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "geolocation=(), microphone=(), camera=()"
 
+# Entregar el archivo original sin el script de métricas de Netlify.
+[[headers]]
+  for = "/openai-business-profile-907c576b7661cfc033b2d7a39018d751ab23fc621e776d974931ce1f425f4782.html"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
+    Cache-Control = "public, max-age=0, must-revalidate, no-transform"
+
 # Cache para assets estáticos
 [[headers]]
   for = "/_next/static/*"
