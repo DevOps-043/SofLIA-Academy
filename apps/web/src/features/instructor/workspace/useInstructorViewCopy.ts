@@ -24,9 +24,9 @@ export function useInstructorViewCopy(): Record<CourseToolView, CourseToolCopy> 
       icon: BookOpen,
       eyebrow: t("workspace.views.courses.eyebrow", "Contenido de tus cursos"),
       title: t("workspace.views.courses.title", "Mis cursos"),
-      description: t("workspace.views.courses.description", "Edita la información, los módulos, las lecciones y las actividades de los cursos de tu autoría."),
+      description: t("workspace.views.courses.description", "Abre un curso para editar su contenido o gestionar su taller híbrido. En Alumnos y progreso puedes consultar las inscripciones y la asistencia."),
       toolLabel: t("workspace.views.courses.tool", "Contenido"),
-      ctaLabel: t("workspace.views.courses.cta", "Editar contenido"),
+      ctaLabel: t("workspace.views.courses.cta", "Gestionar curso"),
     },
     statistics: {
       icon: BarChart3,

@@ -36,7 +36,7 @@ export function PanelHero({ eyebrow, title, description, icon: Icon, imageUrl, t
         <h1 id={titleId} className={inLive.heroTitle}>{title}</h1>
         {description && <p className={inLive.heroDescription}>{description}</p>}
       </div>
-      <div className={inLive.heroActions}>
+      <div className={cn(inLive.heroActions, styles.panelActions)}>
         <span className={inLive.heroIcon} aria-hidden="true"><Icon /></span>
         {children}
       </div>

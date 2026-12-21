@@ -580,9 +580,9 @@
       "courses": {
         "eyebrow": "Contenido de tus cursos",
         "title": "Mis cursos",
-        "description": "Edita la información, los módulos, las lecciones y las actividades de los cursos de tu autoría.",
+        "description": "Abre un curso para editar su contenido o gestionar su taller híbrido. En Alumnos y progreso puedes consultar las inscripciones y la asistencia.",
         "tool": "Contenido",
-        "cta": "Editar contenido"
+        "cta": "Gestionar curso"
       },
       "statistics": {
         "eyebrow": "Desempeño del grupo",

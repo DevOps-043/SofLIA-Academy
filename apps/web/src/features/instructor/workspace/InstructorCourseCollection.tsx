@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BookOpen, RotateCcw, Search } from "lucide-react";
@@ -68,7 +69,20 @@ export function InstructorCourseCollection({ orgSlug, view, catalog, coursePage,
                 href={`/${orgSlug}/instructor/${view}/${course.id}`}
                 toolLabel={copy.toolLabel} toolIcon={copy.icon} ctaLabel={copy.ctaLabel}
                 caption={t("workspace.courses.caption", "Curso de tu autoría")}
-              />
+              >
+                {view === "courses" && (
+                  <div className={styles.courseActions}>
+                    <Link href={`/${orgSlug}/instructor/statistics/${course.id}`}>
+                      {t("workspace.detail.openLearners", "Alumnos y progreso")}
+                    </Link>
+                    {catalog.isAdmin && (
+                      <Link href={`/${orgSlug}/business-panel/courses/${course.id}`}>
+                        {t("workspace.detail.assignHybrid", "Asignar alumnos")}
+                      </Link>
+                    )}
+                  </div>
+                )}
+              </InstructorCourseCard>
             ))}
           </div>
         ) : (

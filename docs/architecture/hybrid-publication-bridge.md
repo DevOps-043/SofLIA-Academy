@@ -230,6 +230,10 @@ La preparación destaca ficha de conducción, plan de sesión, guía del ponente
 
 La tarjeta usa la descripción y la portada disponibles del curso autorizado. Solo se enriquecen los identificadores devueltos por el catálogo. La recepción del paquete no acredita por sí sola visibilidad en una organización. Comprueba el instructor vinculado y la revisión aprobada.
 
-Desde el curso, Gestionar taller híbrido abre directamente la publicación identificada por la guía de programación. El enlace de asignación requiere el indicador administrativo de esa guía. Las rutas de destino vuelven a verificar los permisos. La guía del ponente permite desplegar secciones de forma independiente.
+En Mis cursos, cada tarjeta ofrece Alumnos y progreso y, si el catálogo confirma el rol administrativo, Asignar alumnos. Gestionar curso abre el contenido. Tanto en el contenido como en el progreso, Gestionar taller híbrido abre la publicación identificada por la guía de programación. En esas dos vistas del taller, la asignación requiere el indicador administrativo de la guía. El instructor sin ese permiso debe pedir la asignación a la administración de la organización en Academy. Si falla la consulta, se puede reintentar sin salir del curso. Las rutas de destino vuelven a verificar los permisos. La guía del ponente permite desplegar secciones de forma independiente.
 
 La verificación local incluyó 50 pruebas de acciones de curso, taller, aislamiento y decisión de publicación. No se verificó la publicación del curso específico en producción.
+
+### H-15 · Verificación local
+
+Pasaron 21 pruebas de acciones de curso y guía de programación, además de ESLint en los archivos TypeScript modificados. La comprobación de tipos de features devuelve diez errores en otros componentes. Se reprodujeron los mismos códigos y ubicaciones al sustituir en memoria los archivos cambiados por los de la revisión anterior. Pendiente la comprobación visual en producción.

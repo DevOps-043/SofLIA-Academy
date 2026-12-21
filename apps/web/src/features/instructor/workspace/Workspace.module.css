@@ -779,3 +779,37 @@ textarea.input {
     transform: none;
   }
 }
+
+.courseActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.courseActions a {
+  position: relative;
+  z-index: 4;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.75rem;
+  color: var(--content-text);
+  background: color-mix(in srgb, var(--content-accent) 12%, transparent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.courseActions a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+.panelActions {
+  min-width: 0;
+  max-width: min(32rem, 40vw);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 48rem) {
+  .panelActions {
+    max-width: 100%;
+  }
+}
