@@ -1,9 +1,9 @@
 {
   "hero": {
-    "eyebrow": "Pulse Hub · Aplicativo de desktop",
+    "eyebrow": "SofLIA Hub · Aplicativo de desktop",
     "titleStart": "Todo o seu ecossistema,",
-    "titleHighlight": "a um pulso de distância.",
-    "description": "O Pulse Hub leva a SofLIA ao seu desktop: seu assistente de IA, cursos e ferramentas de produtividade integrados ao sistema operacional, sem abrir o navegador.",
+    "titleHighlight": "no seu desktop.",
+    "description": "O SofLIA Hub leva a SofLIA ao seu desktop: seu assistente de IA, cursos e ferramentas de produtividade integrados ao sistema operacional, sem abrir o navegador.",
     "versionBadge": "Versão {{version}} disponível",
     "downloadFor": "Baixar para {{platform}}",
     "goToPlatforms": "Ver todas as plataformas",
@@ -21,7 +21,7 @@
     "recommended": "Detectado no seu dispositivo",
     "download": "Baixar",
     "comingSoon": "Em breve",
-    "comingSoonNote": "Estamos levando o Pulse Hub para o macOS. Estará disponível muito em breve.",
+    "comingSoonNote": "Esta versão não inclui um instalador para {{platform}}.",
     "sizeLabel": "Tamanho",
     "ram": "4 GB de RAM (8 GB recomendado)",
     "disk": "~300 MB de espaço em disco",
@@ -85,7 +85,7 @@
       },
       {
         "title": "Sincronização",
-        "description": "Faça login e aproveite o Pulse Hub no seu fluxo diário."
+        "description": "Faça login e aproveite o SofLIA Hub no seu fluxo diário."
       }
     ]
   },
@@ -95,7 +95,7 @@
     "updates": "Atualizações automáticas integradas"
   },
   "changelog": {
-    "title": "Novidades do Pulse Hub",
+    "title": "Novidades do SofLIA Hub",
     "subtitle": "Histórico de versões e melhorias.",
     "close": "Fechar",
     "empty": "Nenhum histórico disponível por enquanto.",

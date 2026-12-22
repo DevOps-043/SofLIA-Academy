@@ -1,52 +1,26 @@
 .page,
 .statePage {
   color: var(--settings-text);
-  background: var(--settings-page);
   font-family: var(--font-ui, 'Inter Tight', sans-serif);
 }
 
 .page {
-  min-height: 100vh;
-  padding: clamp(1rem, 2vw, 2rem);
+  width: min(100%, 92rem);
+  margin-inline: auto;
+  container-type: inline-size;
+  font-family: var(--font-inter-tight), sans-serif;
+  --settings-sheet:
+    linear-gradient(125deg, color-mix(in srgb, var(--dashboard-accent) 5%, transparent), transparent 52%),
+    color-mix(in srgb, var(--settings-card) 80%, transparent);
 }
 
 .hero {
-  position: relative;
   display: flex;
-  min-height: 12.5rem;
-  align-items: flex-end;
+  min-height: clamp(12rem, 16vw, 15rem);
+  align-items: center;
   justify-content: space-between;
   gap: 2rem;
-  overflow: hidden;
-  padding: clamp(1.5rem, 3vw, 2.75rem);
-  border: 1px solid color-mix(in srgb, var(--settings-accent) 40%, transparent);
-  border-radius: 2rem;
-  color: var(--settings-hero-text);
-  background: var(--settings-hero);
-  box-shadow: 0 24px 70px color-mix(in srgb, var(--settings-text) 13%, transparent);
-}
-
-.hero::before {
-  position: absolute;
-  top: -10rem;
-  right: -5rem;
-  width: 25rem;
-  height: 25rem;
-  border: 1px solid color-mix(in srgb, var(--settings-accent) 34%, transparent);
-  border-radius: 50%;
-  content: '';
-}
-
-.hero::after {
-  position: absolute;
-  right: 2rem;
-  bottom: 1.5rem;
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: var(--settings-accent);
-  box-shadow: 0 0 28px var(--settings-accent);
-  content: '';
+  padding: clamp(1.5rem, 3.3vw, 3rem);
 }
 
 .heroCopy,
@@ -74,11 +48,13 @@
   color: var(--settings-hero-muted) !important;
 }
 
-.eyebrow svg {
-  width: 1rem;
+.eyebrow::before {
+  content: '';
+  width: 1.7rem;
+  height: 1px;
+  background: var(--dashboard-accent);
 }
 
-.hero h1,
 .heroTitle {
   max-width: 49rem;
   margin: 0;
@@ -107,14 +83,15 @@
   padding: 1rem;
   border: 1px solid color-mix(in srgb, var(--settings-hero-text) 18%, transparent);
   border-radius: 1rem;
-  background: color-mix(in srgb, var(--settings-hero-text) 7%, transparent);
+  background: #03172861;
+  box-shadow: inset 0 1px 1px #ffffff29;
   backdrop-filter: blur(14px);
 }
 
 .heroStatus svg {
   width: 1.25rem;
   flex: 0 0 auto;
-  color: var(--settings-accent);
+  color: color-mix(in srgb, var(--dashboard-accent) 50%, white);
 }
 
 .heroStatus span {
@@ -141,11 +118,14 @@
 .canvas {
   border: 1px solid var(--settings-border);
   border-radius: 1.5rem;
-  background: var(--settings-card);
-  box-shadow: 0 18px 48px color-mix(in srgb, var(--settings-text) 7%, transparent);
+  background: var(--settings-sheet);
+  box-shadow:
+    inset 0 1px 1px #ffffff26,
+    0 14px 42px #0016330e;
 }
 
 .rail {
+  backdrop-filter: blur(18px) saturate(140%);
   align-self: start;
   position: sticky;
   top: 6.5rem;
@@ -170,7 +150,7 @@
 
 .railItem {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.65rem;
   width: 100%;
@@ -180,7 +160,11 @@
   color: var(--settings-muted);
   background: transparent;
   text-align: left;
-  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, color 180ms ease;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    background 180ms ease,
+    color 180ms ease;
 }
 
 .railItem:hover {
@@ -195,12 +179,6 @@
   background: var(--settings-accent-soft);
 }
 
-.railIndex {
-  color: var(--settings-soft);
-  font-family: var(--font-label, 'IBM Plex Sans', sans-serif);
-  font-size: 0.62rem;
-}
-
 .railIcon,
 .canvasIcon,
 .errorMark,
@@ -208,7 +186,7 @@
   display: grid;
   place-items: center;
   border: 1px solid var(--settings-border);
-  color: var(--settings-accent);
+  color: color-mix(in srgb, var(--settings-accent) 45%, var(--settings-text));
   background: var(--settings-card);
 }
 
@@ -235,16 +213,16 @@
 }
 
 .railCopy small {
-  overflow: hidden;
-  color: var(--settings-soft);
-  font-size: 0.68rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--settings-muted);
+  font-size: 0.76rem;
+  line-height: 1.35;
 }
 
 .railArrow {
   opacity: 0;
-  transition: opacity 180ms ease, transform 180ms ease;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
 }
 
 .railItem[data-active='true'] .railArrow {
@@ -276,6 +254,8 @@
 }
 
 .canvas {
+  container-type: inline-size;
+  position: relative;
   min-width: 0;
   overflow: visible;
 }
@@ -301,13 +281,15 @@
 }
 
 .canvasKicker {
-  color: var(--settings-accent);
+  color: color-mix(in srgb, var(--settings-accent) 48%, var(--settings-text));
 }
 
 .canvasHeader h2 {
   margin: 0.15rem 0 0;
   font-family: var(--font-display, 'Newsreader', serif);
-  font-size: clamp(1.55rem, 2vw, 2rem);
+  font-size: clamp(1.75rem, 2.4vw, 2.35rem);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
   font-weight: 400;
 }
 
@@ -387,7 +369,29 @@
   }
 }
 
-@media (max-width: 900px) {
+@media (prefers-reduced-motion: no-preference) {
+  .heroCopy,
+  .canvasHeader {
+    animation: settle 0.45s cubic-bezier(0.2, 0.74, 0.2, 1);
+  }
+  .railIcon svg {
+    transition: transform 0.38s cubic-bezier(0.2, 0.74, 0.2, 1);
+  }
+  .railItem:hover .railIcon svg {
+    transform: scale(1.12) rotate(-6deg);
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0.55;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@container (max-width: 900px) {
   .hero {
     min-height: auto;
     align-items: flex-start;
@@ -399,7 +403,7 @@
   }
 
   .workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .rail {
@@ -407,25 +411,30 @@
     overflow-x: auto;
   }
 
-  .railHeading,
-  .planNote {
+  .railHeading {
     display: none;
   }
 
   .railItems {
     display: flex;
-    width: max-content;
-    min-width: 100%;
+    flex-wrap: wrap;
   }
 
   .railItem {
-    min-width: 13.5rem;
+    flex: 1 1 12rem;
+    min-width: 0;
   }
 }
 
-@media (max-width: 600px) {
-  .page {
-    padding: 0.75rem;
+@container (max-width: 600px) {
+  .railCopy small {
+    display: none;
+  }
+  .railItem {
+    padding: 0.55rem 0.8rem;
+  }
+  .hero > svg {
+    opacity: 0.3;
   }
 
   .hero {

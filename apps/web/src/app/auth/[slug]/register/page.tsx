@@ -5,7 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { OrganizationAuthLayout } from '@/features/auth/components/OrganizationAuth/OrganizationAuthLayout';
 import { OrganizationRegisterForm } from '@/features/auth/components/OrganizationAuth/OrganizationRegisterForm';
-import { AuthExperience } from '@/features/auth/components/AuthExperience';
+import { AuthShell } from '../../AuthShell';
 import type { OrganizationAuthStyles } from '@/features/auth/components/OrganizationAuth/organization-auth.styles';
 import { validateInvitationAction } from '@/features/auth/actions/invitation';
 import { getExistingAccountInvitationLoginPath } from '@/features/auth/services/invitation-auth-routing.service';
@@ -157,12 +157,12 @@ export default function OrganizationRegisterPage() {
 
   if (isLoading) {
     return (
-      <AuthExperience>
+      <AuthShell organization={{identity:null, style:{}, registration:true}}>
         <div className="flex min-h-64 flex-col items-center justify-center gap-4">
           <Loader2 className="h-8 w-8 animate-spin text-accent" aria-hidden="true" />
           <p className="text-sm font-medium opacity-60">{t('actions.loading')}</p>
         </div>
-      </AuthExperience>
+      </AuthShell>
     );
   }
 

@@ -1,3 +1,5 @@
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import dynamic from 'next/dynamic'
 import type { ReportsAnalyticsAiInsights, ReportsAnalyticsResponse } from '../../types/reports-analytics.types'
 import { AcademicPerformanceCards } from './AcademicPerformanceCards'
@@ -14,6 +16,11 @@ import { SegmentPerformancePanel } from './SegmentPerformancePanel'
 import { SofLIAQualityPanel } from './SofLIAQualityPanel'
 import styles from './ReportsAnalytics.module.css'
 import type { ReportsAnalyticsLocale, ReportsAnalyticsT, ThemeTokens } from './types'
+
+const surfaceProps = {
+  className: `${styles.surfaceFrame} ${glass.glint}`,
+  onPointerMove: trackGlass,
+}
 
 const ChartSkeleton = () => <div className={styles.chartSkeleton} aria-hidden="true" />
 
@@ -90,15 +97,15 @@ export function ReportsLoadedContent({
         />
 
         <div className={styles.twoColumnGrid}>
-          <div id="tour-reports-workforce" className={styles.surfaceFrame}>
+          <div id="tour-reports-workforce" {...surfaceProps}>
             <WorkforceStatusPanel data={data} theme={theme} t={t} />
           </div>
-          <div id="tour-reports-radar" className={styles.surfaceFrame}>
+          <div id="tour-reports-radar" {...surfaceProps}>
             <OrgRadarChart data={data} theme={theme} t={t} />
           </div>
         </div>
 
-        <div id="tour-reports-funnel" className={styles.surfaceFrame}>
+        <div id="tour-reports-funnel" {...surfaceProps}>
           <LearningFunnelChart data={data} theme={theme} t={t} />
         </div>
       </section>
@@ -110,15 +117,15 @@ export function ReportsLoadedContent({
           description={t('reportsAnalytics.groups.riskDescription')}
         />
 
-        <div id="tour-reports-risk-users" className={styles.surfaceFrame}>
+        <div id="tour-reports-risk-users" {...surfaceProps}>
           <RiskPrioritiesTable priorityUsers={data.priorityUsers} theme={theme} t={t} />
         </div>
 
-        <div id="tour-reports-compliance" className={styles.surfaceFrame}>
+        <div id="tour-reports-compliance" {...surfaceProps}>
           <ComplianceBarChart data={data} theme={theme} t={t} />
         </div>
 
-        <div id="tour-reports-course-risk" className={styles.surfaceFrame}>
+        <div id="tour-reports-course-risk" {...surfaceProps}>
           <CourseRiskTable courses={data.courses} theme={theme} t={t} />
         </div>
       </section>
@@ -131,19 +138,19 @@ export function ReportsLoadedContent({
         />
 
         <div className={styles.balancedGrid}>
-          <div id="tour-reports-scatter" className={styles.surfaceFrame}>
+          <div id="tour-reports-scatter" {...surfaceProps}>
             <TeamScatterChart data={data} theme={theme} t={t} />
           </div>
-          <div id="tour-reports-trend" className={styles.surfaceFrame}>
+          <div id="tour-reports-trend" {...surfaceProps}>
             <LearningTrendChart data={data} theme={theme} t={t} />
           </div>
         </div>
 
-        <div id="tour-reports-ranking" className={styles.surfaceFrame}>
+        <div id="tour-reports-ranking" {...surfaceProps}>
           <RankingTablesPanel data={data} theme={theme} t={t} />
         </div>
 
-        <div id="tour-reports-segments" className={styles.surfaceFrame}>
+        <div id="tour-reports-segments" {...surfaceProps}>
           <SegmentPerformancePanel data={data} theme={theme} t={t} />
         </div>
       </section>
@@ -155,15 +162,15 @@ export function ReportsLoadedContent({
           description={t('reportsAnalytics.groups.qualityDescription')}
         />
 
-        <div id="tour-reports-academic" className={styles.surfaceFrame}>
+        <div id="tour-reports-academic" {...surfaceProps}>
           <AcademicPerformanceCards data={data} theme={theme} t={t} />
         </div>
 
-        <div id="tour-reports-soflia-quality" className={styles.surfaceFrame}>
+        <div id="tour-reports-soflia-quality" {...surfaceProps}>
           <SofLIAQualityPanel data={data} theme={theme} t={t} />
         </div>
 
-        <div id="tour-reports-notes" className={styles.surfaceFrame}>
+        <div id="tour-reports-notes" {...surfaceProps}>
           <NotesCompositionPanel data={data} theme={theme} t={t} />
         </div>
       </section>
@@ -175,7 +182,7 @@ export function ReportsLoadedContent({
           description={t('reportsAnalytics.groups.intelligenceDescription')}
         />
 
-        <div id="tour-reports-insights" className={styles.surfaceFrame}>
+        <div id="tour-reports-insights" {...surfaceProps}>
           <AiInsightsPanel
             insights={insights}
             isExportingPdf={isExportingInsightsPdf}
@@ -190,7 +197,7 @@ export function ReportsLoadedContent({
           />
         </div>
 
-        <div className={styles.surfaceFrame}>
+        <div {...surfaceProps}>
           <DataQualityPanel data={data} theme={theme} t={t} />
         </div>
       </section>

@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion';
-import { Phone } from 'lucide-react';
+import { Smartphone as Phone } from 'lucide-react';
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
-import { SelectField, type SelectOption } from '../../../../core/components/SelectField/SelectField';
+import { OrganizationRegisterDropdown } from '../OrganizationAuth/organization-register-form/OrganizationRegisterDropdown';
+import { resolveCountryDialing } from './register-form-options';
+import type { SelectOption } from '../../../../core/components/SelectField/SelectField';
 import type { RegisterFormData } from '../../types/auth.types';
 import { TextInput } from '../TextInput';
 
@@ -31,7 +33,10 @@ export function RegisterPhoneField({
       </label>
       <div className="flex gap-2">
         <div className="w-36 flex-shrink-0">
-          <SelectField
+          <OrganizationRegisterDropdown
+            id="countryCode"
+            label={t('auth.register.countryPlaceholder')}
+            compactLabel={selectedCountryCode+' '+resolveCountryDialing(selectedCountryCode)?.dialCode}
             value={selectedCountryCode}
             onChange={onCountryChange}
             options={countryOptions}

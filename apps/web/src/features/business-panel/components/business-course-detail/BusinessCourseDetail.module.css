@@ -223,7 +223,7 @@
   grid-row: 1 / 3;
   width: 0.9rem;
   height: 0.9rem;
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
 }
 
 .heroMetaItem strong {
@@ -353,7 +353,7 @@
 .sectionHeading h3 svg {
   width: 1.05rem;
   height: 1.05rem;
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
 }
 
 .contentHeader span {
@@ -392,7 +392,7 @@
   height: 0.95rem;
   flex: 0 0 auto;
   margin-top: 0.08rem;
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
 }
 
 .metricGrid {
@@ -426,7 +426,7 @@
 .metric svg {
   width: 0.85rem;
   height: 0.85rem;
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
 }
 
 .metric strong {
@@ -505,7 +505,7 @@
   height: 2.25rem;
   place-items: center;
   border-radius: 0.72rem;
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
   background: color-mix(in srgb, var(--detail-accent) 8%, transparent);
   font-family: var(--font-system-label);
   font-size: 0.68rem;
@@ -576,7 +576,7 @@
   height: 1.9rem;
   place-items: center;
   border-radius: 0.62rem;
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
   background: color-mix(in srgb, var(--detail-accent) 8%, transparent);
 }
 
@@ -622,7 +622,7 @@
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--detail-accent) 22%, var(--detail-border));
   border-radius: 0.85rem;
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
   background: color-mix(in srgb, var(--detail-accent) 8%, transparent);
 }
 
@@ -759,7 +759,7 @@
 .featureList svg {
   width: 0.88rem;
   height: 0.88rem;
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
 }
 
 .reviewList {
@@ -897,7 +897,7 @@
 .instructorEmail svg {
   width: 0.85rem;
   height: 0.85rem;
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
 }
 
 .instructorEmail span {
@@ -943,7 +943,7 @@
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--detail-accent) 22%, var(--detail-border));
   border-radius: 1rem;
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
   background: color-mix(in srgb, var(--detail-accent) 7%, transparent);
 }
 
@@ -1106,7 +1106,7 @@
   align-items: center;
   gap: 0.45rem;
   margin: 0 0 0.65rem;
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
   font-family: var(--font-system-label);
   font-size: 0.55rem;
   font-weight: 650;
@@ -1147,7 +1147,7 @@
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--detail-accent) 22%, var(--detail-border));
   border-radius: 0.78rem;
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
   background: color-mix(in srgb, var(--detail-accent) 8%, var(--detail-input));
   line-height: 0;
 }
@@ -1219,7 +1219,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 0.65rem;
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
   background: color-mix(in srgb, var(--detail-accent) 9%, transparent);
   line-height: 0;
 }
@@ -1353,7 +1353,7 @@
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--detail-accent) 24%, var(--detail-border));
   border-radius: 0.95rem;
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
   background: color-mix(in srgb, var(--detail-accent) 8%, var(--detail-input));
 }
 
@@ -1375,7 +1375,7 @@
 }
 
 .sidebarStatusCopy small {
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
   font-family: var(--font-system-label);
   font-size: 0.48rem;
   font-weight: 650;
@@ -1459,7 +1459,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 0.55rem;
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
   background: color-mix(in srgb, var(--detail-accent) 8%, transparent);
   line-height: 0;
 }
@@ -1480,7 +1480,7 @@
 }
 
 .overviewLead > span {
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
   font-family: var(--font-system-label);
   font-size: 0.52rem;
   font-weight: 650;
@@ -1522,7 +1522,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 0.58rem;
-  color: var(--detail-accent);
+  color: color-mix(in srgb, var(--detail-accent) 38%, var(--detail-text));
   background: color-mix(in srgb, var(--detail-accent) 8%, transparent);
   line-height: 0;
 }
@@ -1549,6 +1549,53 @@
   max-width: 82ch;
   font-size: 0.86rem;
   line-height: 1.72;
+}
+
+.page {
+  --glass-accent: var(--detail-accent);
+  font-family: var(--font-inter-tight), sans-serif;
+}
+.hero {
+  position: relative;
+}
+.hero,
+.tabSurface,
+.sidebar {
+  border-radius: 1.65rem;
+  background:
+    radial-gradient(
+      ellipse at 90% 0%,
+      color-mix(in srgb, var(--detail-accent) 10%, transparent),
+      transparent 55%
+    ),
+    color-mix(in srgb, var(--detail-card) 80%, transparent);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    inset 0 1px 1px #ffffff26,
+    0 15px 40px #00163310;
+}
+.heroTitle {
+  font-family: var(--font-newsreader), serif;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.backButton,
+.tab,
+.heroBadge {
+  border-radius: 2rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tab svg,
+  .backButton svg {
+    transition: transform 0.35s cubic-bezier(0.2, 0.74, 0.2, 1);
+  }
+  .tab:hover svg {
+    transform: translateY(-2px);
+  }
+  .backButton:hover svg {
+    transform: translateX(-3px);
+  }
 }
 
 @media (max-width: 68rem) {

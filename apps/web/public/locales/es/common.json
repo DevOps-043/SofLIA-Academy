@@ -254,10 +254,11 @@
         "strong": "Fuerte"
       },
       "requirements": {
-        "minChars": "8+ caracteres",
+        "minChars": "12+ caracteres",
         "uppercase": "Mayúscula",
         "lowercase": "Minúscula",
-        "number": "Un número"
+        "number": "Un número",
+        "special": "Un símbolo"
       },
       "validation": {
         "passwordMin": "La contraseña debe tener al menos 12 caracteres",
@@ -281,6 +282,7 @@
       "owner": "Propietario"
     },
     "invitation": {
+      "title": "Tu invitación",
       "verifying": "Verificando invitación...",
       "acceptedTitle": "¡Te has unido exitosamente!",
       "acceptedDescriptionPrefix": "Ahora formas parte de",
@@ -290,8 +292,8 @@
       "organizationInviteDescription": "Te han invitado a unirte a esta organización",
       "valid": "Invitación válida",
       "assignedRole": "Rol asignado:",
-      "remainingUses": "{{count}} lugar disponible",
-      "remainingUses_plural": "{{count}} lugares disponibles",
+      "remainingUses_one": "{{count}} lugar disponible",
+      "remainingUses_other": "{{count}} lugares disponibles",
       "validUntil": "Válida hasta el {{date}}",
       "joining": "Uniéndome...",
       "acceptAndJoin": "Aceptar invitación y unirme",
@@ -1051,26 +1053,29 @@
     },
     "contactPage": {
       "eyebrow": "Contacto SofLIA",
-      "title": "Hablemos de tu estrategia de capacitacion en IA",
-      "subtitle": "Cuéntanos que necesita tu organizacion y prepararemos una conversacion concreta: demo, diagnostico o plan Enterprise segun tu contexto.",
+      "title": "¿Qué quieres",
+      "titleAccent": "mejorar?",
+      "subtitle": "Cuéntanos cómo trabaja tu equipo y qué les cuesta hacer hoy. Podemos revisar un proceso, preparar una demostración o resolver una duda sobre SofLIA.",
       "backHome": "Volver al inicio",
-      "formTitle": "Solicita una demo ejecutiva",
+      "formTitle": "Tu mensaje",
       "formSubtitle": "Completa el formulario y nuestro equipo te contactara para coordinar el siguiente paso.",
-      "responseNote": "Respondemos normalmente en menos de 24 horas habiles.",
+      "responseNote": "Solemos responder en menos de 24 horas hábiles.",
       "form": {
-        "phone": "Telefono o WhatsApp",
-        "companySize": "Tamano de empresa",
-        "interest": "Que te interesa revisar",
+        "submit": "Enviar mensaje",
+        "success": "Gracias por escribirnos. Nuestro equipo se pondrá en contacto contigo pronto.",
+        "phone": "Teléfono o WhatsApp",
+        "companySize": "Tamaño de empresa",
+        "interest": "Motivo de contacto",
         "message": "Cuéntanos sobre tus objetivos, equipo o reto principal",
         "companySizeOptions": {
           "small": "1-50 colaboradores",
           "medium": "51-250 colaboradores",
           "large": "251-1000 colaboradores",
-          "enterprise": "Mas de 1000 colaboradores"
+          "enterprise": "Más de 1000 colaboradores"
         },
         "interestOptions": {
           "demo": "Demo ejecutiva",
-          "assessment": "Diagnostico de capacitacion",
+          "assessment": "Diagnóstico de necesidades",
           "enterprise": "Plan Enterprise",
           "support": "Otra consulta"
         }

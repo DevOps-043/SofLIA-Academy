@@ -1,5 +1,7 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import { Search, UsersRound } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -156,7 +158,7 @@ export function ProgressOverviewTable({
   }, [data.filters.courseId, searchQuery, statusFilter])
 
   return (
-    <section className={styles.progressPanel} aria-labelledby="reports-progress-title">
+    <section className={`${styles.progressPanel} ${glass.glint}`} onPointerMove={trackGlass} aria-labelledby="reports-progress-title">
       <header className={styles.progressHeader}>
         <div className={styles.progressHeaderCopy}>
           <h2 id="reports-progress-title">

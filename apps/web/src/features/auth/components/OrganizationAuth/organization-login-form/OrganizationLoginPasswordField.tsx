@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
-import { Eye, EyeOff, Lock } from 'lucide-react'
+import { AccessKey as Lock } from '../../AccessIcons'
+import { Eye, EyeOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { FieldError } from './FieldError'

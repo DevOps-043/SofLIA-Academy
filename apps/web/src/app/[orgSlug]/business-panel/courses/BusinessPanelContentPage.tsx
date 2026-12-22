@@ -1,8 +1,12 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { AcademyWave, trackGlass } from '@/core/components/panel/AcademyWave'
+import { useTranslation } from 'react-i18next'
+import { useMotionSafe } from '@/lib/utils/motion'
 import type { CSSProperties } from 'react'
 import { useState } from 'react'
-import { BookOpen, LibraryBig, Route, type LucideIcon } from 'lucide-react'
+import { BookOpen, Route, type LucideIcon } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useBusinessPanelTheme } from '@/features/business-panel/hooks/useBusinessPanelTheme'
 import { useTourStore } from '@/features/tours/tour.store'
@@ -26,6 +30,10 @@ type ContentPanelVariables = CSSProperties & Record<`--content-${string}`, strin
 
 export function BusinessPanelContentPage({ initialTab }: BusinessPanelContentPageProps) {
   const [activeTab, setActiveTab] = useState<ContentTab>(initialTab)
+  const { t } = useTranslation('business')
+  const { disableHeavy } = useMotionSafe()
+  const isPath = activeTab === 'paths'
+  const titleId = isPath ? 'learning-paths-page-title' : 'courses-page-title'
   const theme = useBusinessPanelTheme()
   const stopTour = useTourStore((state) => state.stopTour)
   const router = useRouter()
@@ -69,18 +77,23 @@ export function BusinessPanelContentPage({ initialTab }: BusinessPanelContentPag
   return (
     <div className={styles.page} style={contentPanelVariables}>
       <div className={styles.pageStack}>
-        <nav className={styles.sectionNav} aria-label="Secciones de contenido">
-          <div className={styles.sectionNavLabel}>
-            <span className={styles.sectionNavLabelIcon} aria-hidden="true">
-              <LibraryBig />
-            </span>
-            <span className={styles.sectionNavCopy}>
-              <span className={styles.sectionNavEyebrow}>Centro de aprendizaje</span>
-              <strong>Contenido</strong>
-              <span className={styles.sectionNavDescription}>Catálogo, rutas y asignaciones</span>
-            </span>
+        <section
+          id={isPath ? 'tour-paths-hero' : undefined}
+          data-tour-id={isPath ? undefined : 'business-panel-courses--hero'}
+          className={`${styles.hero} ${glass.hero} ${glass.glint}`}
+          aria-labelledby={titleId}
+          onPointerMove={trackGlass}
+        >
+          <AcademyWave still={disableHeavy} />
+          <div className={styles.heroCopy} key={activeTab}>
+            <p className={styles.eyebrow}>{t(isPath ? 'learningPathsPage.badge' : 'courses.badge')}</p>
+            <h1 className={styles.heroTitle} id={titleId}>
+              {t(isPath ? 'learningPathsPage.title' : 'courses.title')}
+            </h1>
+            <p className={styles.heroDescription}>
+              {t(isPath ? 'learningPathsPage.subtitle' : 'courses.subtitle')}
+            </p>
           </div>
-
           <div className={styles.sectionTabs} role="tablist" aria-label="Tipo de contenido">
             {tabs.map(({ id, label, icon: Icon }) => {
               const isActive = activeTab === id
@@ -102,7 +115,7 @@ export function BusinessPanelContentPage({ initialTab }: BusinessPanelContentPag
               )
             })}
           </div>
-        </nav>
+        </section>
 
         <div
           id={`content-panel-${activeTab}`}

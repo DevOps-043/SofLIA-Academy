@@ -18,6 +18,7 @@ export interface OrganizationLoginFieldProps {
 }
 
 export interface OrganizationLoginOptionsProps {
+  organizationSlug: string
   palette: OrganizationAuthPalette
   register: UseFormRegister<LoginFormData>
   rememberMe: boolean

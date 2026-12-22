@@ -29,7 +29,7 @@ export function MobileMenu({ state, t }: MobileMenuProps) {
       aria-hidden={!isOpen}
     >
       <div className="overflow-hidden">
-        <div className="border-t border-gray-200 bg-white dark:border-white/10 dark:bg-carbon-900">
+        <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-gray-200 bg-white dark:border-white/10 dark:bg-carbon-900">
           <div className="container mx-auto px-4 py-4">
             <div className="flex flex-col gap-2">
               <MobileNavLinks links={LANDING_NAV_LINKS} t={t} onNavigate={closeMenu} />

@@ -1,3 +1,4 @@
+import styles from './Reviews.module.css'
 import type { AdminCourse } from '@/features/admin/actions/adminCourses.actions'
 import { useBusinessPanelTheme } from '../../../hooks/useBusinessPanelTheme'
 import { CourseThumbnail } from './CourseThumbnail'
@@ -36,14 +37,9 @@ export function CourseReviewImage({ course, labels }: CourseReviewImageProps) {
       }
 
   return (
-    <div className="relative h-52 overflow-hidden">
+    <div className={styles.cover}>
       <CourseThumbnail thumbnailUrl={course.thumbnail_url} title={course.title} />
-      <div
-        className="absolute inset-x-0 bottom-0 h-24"
-        style={{
-          background: 'linear-gradient(180deg, rgba(15,23,42,0) 0%, rgba(15,23,42,0.84) 100%)',
-        }}
-      />
+
       <div className="absolute top-4 right-4 flex flex-col items-end gap-2">
         <ReviewBadge label={labels.statusBadge} tone={statusTone} />
         <ReviewBadge label={labels.typeBadge} tone={typeTone} />

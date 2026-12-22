@@ -1,5 +1,7 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import { ChevronDown, ChevronUp, RefreshCcw, RotateCcw, SlidersHorizontal, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { ReportsAnalyticsResponse } from '../../types/reports-analytics.types'
@@ -121,7 +123,7 @@ export function FiltersBar({
   return (
     <section
       id="tour-reports-filters"
-      className={styles.filtersSurface}
+      className={`${styles.filtersSurface} ${glass.glint}`} onPointerMove={trackGlass}
       aria-label={t('reportsAnalytics.filters.panelLabel')}
     >
       <div className={styles.filtersPrimary}>

@@ -1,0 +1,168 @@
+.content {
+  --accent: var(--org-link, var(--aqua));
+  min-width: 0;
+}
+.content h1 {
+  margin-bottom: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.subtitle,
+.notice {
+  line-height: 1.55;
+  color: var(--mute);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.pending {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1rem;
+  min-height: 15rem;
+}
+.pending svg {
+  color: var(--aqua);
+}
+.iconBadge {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  aspect-ratio: 1;
+  margin-bottom: 1.5rem;
+  border-radius: 1.1rem;
+  color: var(--accent);
+  background:
+    linear-gradient(145deg, rgb(var(--rgb) / 0.06), transparent),
+    color-mix(in srgb, currentColor 7%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  box-shadow: inset 0 1px 2px #ffffff22;
+}
+.iconBadge svg {
+  stroke-width: 1.5;
+}
+.details {
+  display: grid;
+  border-block: 1px solid var(--rule);
+  margin: 0 0 1.5rem;
+  padding: 0.7rem 0;
+}
+.detailsRow,
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.52rem 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.detailsRow > svg {
+  color: var(--accent);
+  flex: none;
+  stroke-width: 1.5;
+}
+.detailsRow > div {
+  flex-wrap: wrap;
+}
+.role {
+  padding: 0.28rem 0.7rem;
+  color: var(--accent);
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font-size: 0.83rem;
+  font-weight: 550;
+}
+.status {
+  padding: 0.5rem 0 1rem;
+}
+.status > div:first-child {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  border-color: var(--rule);
+  color: var(--accent);
+}
+.status p:last-child {
+  color: var(--mute);
+}
+.alert {
+  color: var(--ink);
+  padding: 0.85rem;
+  border-left: 2px solid var(--accent);
+  font-size: 0.93rem;
+}
+.actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+}
+.content .primaryButton,
+.content .secondaryButton,
+.content .backLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.8rem 1rem;
+  line-height: 1.35;
+  text-align: center;
+  cursor: pointer;
+  border-radius: 999px;
+  transition:
+    background 0.3s,
+    border-color 0.3s,
+    translate 0.3s var(--ease);
+}
+.content .primaryButton,
+.content .primaryButton:hover:not(:disabled) {
+  color: var(--org-on-action-color, var(--paper));
+  background: var(--org-action-color, var(--ink));
+}
+.primaryButton:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+.content .secondaryButton,
+.content .backLink {
+  border: 1px solid var(--rule);
+  background: rgb(var(--rgb) / 0.035);
+  color: var(--ink);
+}
+.content :is(.secondaryButton, .backLink):hover {
+  border-color: var(--accent);
+}
+.actions button > svg {
+  flex: none;
+}
+.notice {
+  font-size: 0.83rem;
+  text-align: center;
+  margin: 1.45rem auto 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .content {
+    animation: enter 0.55s var(--ease);
+  }
+  .content
+    :is(.primaryButton, .secondaryButton, .backLink):hover:not(:disabled) {
+    translate: 0 -2px;
+  }
+  .detailsRow {
+    animation: enter 0.56s var(--ease) backwards;
+  }
+  .detailsRow:nth-child(2) {
+    animation-delay: 0.055s;
+  }
+  .detailsRow:nth-child(3) {
+    animation-delay: 0.11s;
+  }
+  .detailsRow:nth-child(4) {
+    animation-delay: 0.165s;
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    translate: 0 9px;
+  }
+}

@@ -1,5 +1,8 @@
 "use client";
 
+import glass from "@/core/components/panel/AcademyGlass.module.css";
+import { trackGlass } from "@/core/components/panel/AcademyWave";
+import { PanelHero } from "@/features/instructor/workspace/PanelHero";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
@@ -67,32 +70,27 @@ export function InstructorInLivePage({ orgSlug }: { orgSlug: string }) {
   return (
     <InLiveSurface>
       <div className={styles.stack}>
-        {data && (
-          <InLiveSectionNav
-            tab={tab} onTabChange={setTab} showInstructors={data.isAdmin}
-            broadcasting={data.sessions.some((session) => session.status === "live")}
-          />
-        )}
-
-        {tab === "sessions" && <section className={styles.hero} aria-labelledby="in-live-title">
-          <div className={styles.heroAtmosphere} aria-hidden="true" />
-          <div className={styles.heroRingLarge} aria-hidden="true" />
-          <div className={styles.heroRingSmall} aria-hidden="true" />
-          <div className={styles.heroDot} aria-hidden="true" />
-          <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>{t("inLive.hero.eyebrow", "Sesiones síncronas")}</p>
-            <h1 id="in-live-title" className={styles.heroTitle}>{t("inLive.hero.title", "In Live")}</h1>
-            <p className={styles.heroDescription}>
-              {t("inLive.hero.description", "Programa, transmite y consulta el historial de tus reuniones y webinars en SofLIA Hub.")}
-            </p>
+        <PanelHero
+          titleId="in-live-title"
+          icon={tab === "sessions" ? Radio : Users}
+          eyebrow={t("inLive.hero.eyebrow", "Sesiones síncronas")}
+          title={tab === "sessions" ? t("inLive.hero.title", "In Live") : t("inLive.nav.instructors", "Instructores")}
+          description={tab === "sessions"
+            ? t("inLive.hero.description", "Programa, transmite y consulta el historial de tus reuniones y webinars en SofLIA Hub.")
+            : t("inLive.access.description", "Habilita In Live para un miembro activo de SofLIA Academy en esta organización. Los cursos se asignan por separado.")}
+        >
+          <div className={styles.liveActions}>
+            {data && <InLiveSectionNav
+              tab={tab} onTabChange={setTab} showInstructors={data.isAdmin}
+              broadcasting={data.sessions.some((session) => session.status === "live")}
+            />}
+            {tab === "sessions" && (
+              <button type="button" className={styles.newSession} onClick={openDialog} disabled={!data}>
+                <Plus aria-hidden="true" /> {t("inLive.hero.newSession", "Nueva sesión")}
+              </button>
+            )}
           </div>
-          <div className={styles.heroActions}>
-            <span className={styles.heroIcon} aria-hidden="true"><Radio /></span>
-            <button type="button" className={styles.newSession} onClick={openDialog} disabled={!data}>
-              <Plus aria-hidden="true" /> {t("inLive.hero.newSession", "Nueva sesión")}
-            </button>
-          </div>
-        </section>}
+        </PanelHero>
 
         {loadError && (
           <div className={styles.banner} role="alert">
@@ -115,7 +113,7 @@ export function InstructorInLivePage({ orgSlug }: { orgSlug: string }) {
               <div className={styles.agenda}>
                 <AgendaImport key={orgSlug} orgSlug={orgSlug} courses={data.courses} completed={() => state.reload()} />
               </div>
-            <dl className={styles.stats}>
+            <dl className={`${styles.stats} ${glass.glint}`} onPointerMove={trackGlass}>
               {stats.map(({ icon: Icon, label, value }, index) => (
                 <div key={label} className={styles.stat} style={{ animationDelay: `${index * 50}ms` }}>
                   <span className={styles.statIcon} aria-hidden="true"><Icon /></span>

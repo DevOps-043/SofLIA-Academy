@@ -1,9 +1,15 @@
 .page {
+  --sheet: linear-gradient(126deg, color-mix(in srgb, var(--users-accent) 5%, transparent), transparent 44%),
+    color-mix(in srgb, var(--users-card) 78%, transparent);
+  --depth: inset 0 1px 1px #ffffff24, 0 15px 38px #0016330e;
+  --dashboard-primary: var(--users-primary);
+  --dashboard-accent: var(--users-accent);
+  --glass-accent: var(--users-accent);
   width: min(100%, 92rem);
   margin-inline: auto;
   padding: 0;
   color: var(--users-text);
-  font-family: var(--font-system-ui);
+  font-family: var(--font-inter-tight), sans-serif;
 }
 
 .pageStack {
@@ -16,7 +22,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  min-height: 10.5rem;
+  min-height: clamp(12rem, 16vw, 14.5rem);
   overflow: hidden;
   border: 1px solid;
   border-radius: 2rem;
@@ -26,51 +32,6 @@
     0 1.4rem 3.5rem rgb(2 12 23 / 0.14),
     inset 0 1px 0 rgb(255 255 255 / 0.08);
   isolation: isolate;
-}
-
-.heroAtmosphere {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background:
-    radial-gradient(circle at 88% 8%, rgb(255 255 255 / 0.13), transparent 18rem),
-    linear-gradient(110deg, rgb(2 12 23 / 0.08), transparent 55%);
-  pointer-events: none;
-}
-
-.heroRingLarge,
-.heroRingSmall {
-  position: absolute;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.heroRingLarge {
-  top: -10.5rem;
-  right: -5rem;
-  width: 24rem;
-  height: 24rem;
-}
-
-.heroRingSmall {
-  top: -6.2rem;
-  right: -0.5rem;
-  width: 15rem;
-  height: 15rem;
-  opacity: 0.72;
-}
-
-.heroDot {
-  position: absolute;
-  right: 1.65rem;
-  bottom: 1.55rem;
-  width: 0.42rem;
-  height: 0.42rem;
-  border-radius: 50%;
-  background: var(--users-accent);
-  box-shadow: 0 0 1.2rem color-mix(in srgb, var(--users-accent) 66%, transparent);
-  pointer-events: none;
 }
 
 .heroCopy {
@@ -116,8 +77,8 @@
 .heroDescription {
   max-width: 34rem;
   margin: 0.7rem 0 0;
-  color: rgb(255 255 255 / 0.76);
-  font-size: 0.84rem;
+  color: rgb(255 255 255 / 0.9);
+  font-size: 0.94rem;
   line-height: 1.55;
 }
 
@@ -757,16 +718,6 @@ button.statItem:hover {
     box-shadow 185ms ease;
 }
 
-.userCard::before {
-  position: absolute;
-  top: 0;
-  right: 1.1rem;
-  left: 1.1rem;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--users-accent), transparent);
-  content: "";
-  opacity: 0.28;
-}
 
 .userCard:hover {
   transform: translateY(-2px);
@@ -1625,6 +1576,110 @@ button.statItem:hover {
   opacity: 0.44;
 }
 
+
+.pageStack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.hero > svg {
+  opacity: 0.56;
+}
+.statsSurface,
+.controlsSurface,
+.userCard,
+.managementCard,
+.listRow {
+  background: var(--sheet);
+  box-shadow: var(--depth);
+}
+.statsSurface,
+.controlsSurface {
+  backdrop-filter: saturate(145%) blur(18px);
+  border-radius: 1.55rem;
+}
+.statItem {
+  transition: background-color 0.32s ease;
+}
+.statIcon {
+  transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .statItem:hover {
+    background-color: color-mix(in srgb, var(--users-accent) 7%, transparent);
+  }
+  .statItem:hover .statIcon {
+    transform: translateY(-2px) rotate(-5deg);
+  }
+}
+
+.hero {
+  gap: 1.25rem;
+}
+.heroActions {
+  max-width: min(34rem, 43vw);
+}
+.heroButton,
+.heroPrimaryButton {
+  border-radius: 2rem;
+  font-family: inherit;
+  font-size: 0.82rem;
+  white-space: normal;
+  line-height: 1.2;
+}
+.heroButton {
+  background: #03172861;
+}
+.heroPrimaryButton {
+  color: #081c2d;
+  background: #f6fafb;
+  border-color: #ffffffaa;
+}
+.heroPrimaryButton:hover {
+  background: color-mix(in srgb, var(--users-accent) 20%, white);
+}
+.userCard,
+.managementCard {
+  border-radius: 1.65rem;
+  padding: 1.28rem;
+}
+.userCardHeader {
+  align-items: center;
+}
+.avatar {
+  box-shadow:
+    0 0 0 3px var(--users-card),
+    0 0 0 4px var(--users-border);
+}
+.cardPrimaryAction,
+.cardAction,
+.iconAction,
+.paginationButton {
+  border-radius: 2rem;
+}
+.tabStrip,
+.viewToggle {
+  border-radius: 1.35rem;
+}
+.tabButton,
+.viewButton {
+  border-radius: 1.15rem;
+}
+.filterMenu {
+  backdrop-filter: blur(24px);
+  background: color-mix(in srgb, var(--users-card) 95%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .avatar,
+  .cardAction svg,
+  .iconAction svg {
+    transition: transform 0.35s cubic-bezier(0.2, 0.74, 0.2, 1);
+  }
+  .userCard:hover .avatar,
+  .cardAction:hover svg,
+  .iconAction:hover svg {
+    transform: scale(1.06);
+  }
+}
+
 @media (max-width: 78rem) {
   .hero {
     grid-template-columns: 1fr;
@@ -1695,7 +1750,15 @@ button.statItem:hover {
     border-right: 0;
   }
 
+  .statsSurface .statItem {
+    grid-template-columns: 2rem minmax(0,1fr);
+    gap:.55rem;
+    padding:.65rem;
+  }
+  .statIcon {width:2rem;height:2rem;}
+  .statLabel {white-space:normal;overflow-wrap:anywhere;}
   .statItem:last-child {
+    grid-column:1/-1;
     border-bottom: 0;
   }
 
@@ -1765,7 +1828,7 @@ button.statItem:hover {
   }
 
   .statsSurface {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2,minmax(0,1fr));
     border-radius: 1.15rem;
   }
 

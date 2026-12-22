@@ -1,4 +1,10 @@
 .page {
+  --sheet: linear-gradient(126deg, color-mix(in srgb, var(--hierarchy-accent) 5%, transparent), transparent 44%),
+    color-mix(in srgb, var(--hierarchy-surface) 78%, transparent);
+  --depth: inset 0 1px 1px #ffffff24, 0 15px 38px #0016330e;
+  --dashboard-primary: var(--hierarchy-primary);
+  --dashboard-accent: var(--hierarchy-accent);
+  --glass-accent: var(--hierarchy-accent);
   --hierarchy-action: var(--org-action-color, var(--color-primary));
   --hierarchy-accent: var(--org-accent-color, var(--color-accent));
   --hierarchy-on-action: var(--org-on-action-color, var(--color-bg-light));
@@ -27,7 +33,7 @@
   width: min(100%, 92rem);
   margin-inline: auto;
   color: var(--hierarchy-text);
-  font-family: var(--font-system-ui);
+  font-family: var(--font-inter-tight), sans-serif;
 }
 
 .pageStack {
@@ -39,7 +45,7 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  min-height: 10.5rem;
+  min-height: clamp(12rem, 16vw, 14.5rem);
   align-items: center;
   gap: 2rem;
   overflow: hidden;
@@ -51,51 +57,6 @@
     0 1.4rem 3.5rem var(--hierarchy-shadow),
     inset 0 1px 0 rgb(255 255 255 / 0.08);
   isolation: isolate;
-}
-
-.heroAtmosphere {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background:
-    radial-gradient(circle at 88% 8%, rgb(255 255 255 / 0.13), transparent 18rem),
-    linear-gradient(110deg, rgb(2 12 23 / 0.08), transparent 55%);
-  pointer-events: none;
-}
-
-.heroRingLarge,
-.heroRingSmall {
-  position: absolute;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.heroRingLarge {
-  top: -10.5rem;
-  right: -5rem;
-  width: 24rem;
-  height: 24rem;
-}
-
-.heroRingSmall {
-  top: -6.2rem;
-  right: -0.5rem;
-  width: 15rem;
-  height: 15rem;
-  opacity: 0.72;
-}
-
-.heroDot {
-  position: absolute;
-  right: 1.65rem;
-  bottom: 1.55rem;
-  width: 0.42rem;
-  height: 0.42rem;
-  border-radius: 50%;
-  background: var(--hierarchy-accent);
-  box-shadow: 0 0 1.2rem color-mix(in srgb, var(--hierarchy-accent) 66%, transparent);
-  pointer-events: none;
 }
 
 .heroCopy {
@@ -141,8 +102,8 @@
 .heroDescription {
   max-width: 34rem;
   margin: 0.7rem 0 0;
-  color: rgb(255 255 255 / 0.82) !important;
-  font-size: 0.84rem;
+  color: rgb(255 255 255 / 0.9) !important;
+  font-size: 0.94rem;
   line-height: 1.55;
 }
 
@@ -4077,6 +4038,123 @@
   }
 }
 
+
+.pageStack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.hero > svg {
+  opacity: 0.56;
+}
+.treeSummary,
+.treeWorkspace,
+.settingsCard,
+.surface {
+  background: var(--sheet);
+  box-shadow: var(--depth);
+}
+.treeSummary,
+.settingsCard {
+  backdrop-filter: saturate(145%) blur(18px);
+  border-radius: 1.55rem;
+}
+.treeSummaryItem {
+  transition: background-color 0.32s ease;
+}
+.treeSummaryIcon {
+  transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .treeSummaryItem:hover {
+    background-color: color-mix(in srgb, var(--hierarchy-accent) 7%, transparent);
+  }
+  .treeSummaryItem:hover .treeSummaryIcon {
+    transform: translateY(-2px) rotate(-5deg);
+  }
+}
+
+.heroTabs {
+  border-radius: 2rem;
+  background: #02182d55;
+}
+.heroTab {
+  border-radius: 2rem;
+}
+.heroTabActive,
+.heroTabActive:hover {
+  color: #081c2d;
+  background: #f6fafb;
+}
+.treeWorkspace {
+  border-radius: 1.75rem;
+}
+.treeCanvas {
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--hierarchy-text) 9%, transparent) 0.85px, transparent 1px)
+      0 0/1.3rem 1.3rem,
+    color-mix(in srgb, var(--hierarchy-surface) 54%, transparent);
+}
+.treeSidebar {
+  backdrop-filter: blur(22px) saturate(145%);
+}
+.treeSidebarTitle,
+.treeCanvasTitle {
+  font:
+    300 1.85rem/1.1 var(--font-newsreader),
+    serif;
+  letter-spacing: -0.035em;
+}
+.nodeRow {
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--hierarchy-surface) 90%, transparent);
+}
+.glassButton,
+.dashboardTab,
+.treeSidebarActions button {
+  border-radius: 2rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .heroTab svg,
+  .treeSidebarActions svg {
+    transition: transform 0.35s cubic-bezier(0.2, 0.74, 0.2, 1);
+  }
+  .heroTab:hover svg,
+  .treeSidebarActions button:hover svg {
+    transform: scale(1.12) rotate(-5deg);
+  }
+  .orgMapNode[data-selected="true"] .orgMapNodeHalo {
+    animation: orbit 28s linear infinite;
+  }
+}
+@keyframes orbit {
+  to {
+    rotate: 1turn;
+  }
+}
+.orgMapControls,
+.mapSelectionPanel,
+.orgMapTopbar {
+  background: color-mix(in srgb, var(--hierarchy-surface) 84%, transparent);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+.orgMapNodeCircle {
+  border-width: 1px;
+  background:
+    radial-gradient(ellipse at 37% 0%, #ffffff47, transparent 52%),
+    linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--map-node-tone) 21%, var(--hierarchy-surface)),
+      var(--hierarchy-surface) 80%
+    );
+  box-shadow:
+    inset 0 2px 2px #ffffff52,
+    inset 0 -6px 14px color-mix(in srgb, var(--map-node-tone) 10%, transparent),
+    0 10px 22px #00183119;
+  transition:
+    transform 0.36s cubic-bezier(0.2, 0.74, 0.2, 1),
+    box-shadow 0.32s,
+    border-color 0.32s;
+}
+
 @media (max-width: 72rem) {
   .hero {
     padding-inline: 2rem;
@@ -4447,18 +4525,21 @@
   }
 
   .treeSummary {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2,minmax(0,1fr));
   }
 
   .treeSummaryItem,
   .treeSummaryItem:nth-child(2) {
     min-height: 4.8rem;
+    padding: .6rem;
+    gap: .5rem;
+    flex-wrap: wrap;
     border-top: 0;
     border-right: 0;
     border-bottom: 1px solid var(--hierarchy-divider);
   }
 
-  .treeSummaryItem:last-child {
+  .treeSummaryItem:nth-last-child(-n+2) {
     border-bottom: 0;
   }
 

@@ -90,7 +90,11 @@
   border: 0;
   border-radius: 0.95rem;
   padding: 0.85rem 1.2rem;
-  background: linear-gradient(105deg, var(--color-accent), var(--color-success));
+  background: linear-gradient(
+    105deg,
+    var(--color-accent),
+    var(--color-success)
+  );
   box-shadow:
     0 1rem 2.8rem rgb(var(--color-accent-rgb) / 0.22),
     inset 0 1px rgb(var(--color-bg-light-rgb) / 0.3);
@@ -137,5 +141,98 @@
   .submit,
   .inputIcon {
     transition: none;
+  }
+}
+
+.control.trigger {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 0 1rem;
+  gap: 0.72rem;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+.trigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trigger svg {
+  color: var(--home-muted);
+  transition:
+    color 0.24s,
+    rotate 0.32s;
+}
+.trigger[data-state='open'] svg,
+.trigger:hover svg {
+  color: var(--teal);
+}
+.trigger[data-state='open'] svg:last-child {
+  rotate: 180deg;
+}
+.trigger[data-state='open'] {
+  border-color: var(--teal);
+  background: rgb(68 190 174/0.08);
+}
+.menu {
+  --accent: #006d69;
+  z-index: 110;
+  width: var(--radix-select-trigger-width);
+  max-height: var(--radix-select-content-available-height);
+  border: 1px solid #0a254025;
+  border-radius: 1.1rem;
+  backdrop-filter: blur(26px) saturate(155%);
+  box-shadow:
+    0 16px 42px #001b3230,
+    inset 0 1px #ffffff35;
+  background: rgb(251 254 255/0.92);
+  color: #0a2540;
+  overflow: hidden;
+  font:
+    450 0.9rem/1.3 var(--font-inter-tight),
+    sans-serif;
+  transform-origin: var(--radix-select-content-transform-origin);
+  padding: 0.36rem;
+}
+:global(.dark) .menu {
+  --accent: #72decc;
+  background: rgb(12 28 39/0.97);
+  color: #f2f5f6;
+  border-color: #e6ffff29;
+}
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.72rem 0.75rem;
+  gap: 0.4rem;
+  min-height: 42px;
+  border-radius: 0.75rem;
+  cursor: pointer;
+  outline: none;
+  transition: background 0.16s;
+}
+.option:first-child {
+  opacity: 0.75;
+  font-size: 0.84rem;
+}
+.option[data-state='checked'] {
+  color: var(--accent);
+}
+.option[data-highlighted] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu[data-state='open'] {
+    animation: unfold 0.23s cubic-bezier(0.2, 0.75, 0.22, 1);
   }
 }

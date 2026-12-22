@@ -1,5 +1,7 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import { useTranslation } from 'react-i18next'
 
 import { UsersFilterBar } from './UsersFilterBar'
@@ -14,7 +16,7 @@ export function UsersFilterSection({ logic }: UsersFilterSectionProps) {
   const { t } = useTranslation('business')
 
   return (
-    <section id="tour-users-filters" className={styles.controlsSurface} aria-label={t('users.filters.title', 'Filtros de usuarios')}>
+    <section id="tour-users-filters" className={`${styles.controlsSurface} ${glass.glint}`} onPointerMove={trackGlass} aria-label={t('users.filters.title', 'Filtros de usuarios')}>
       <UsersFilterBar
         activeTab={logic.activeTab}
         setActiveTab={logic.setActiveTab}

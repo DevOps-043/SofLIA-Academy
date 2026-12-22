@@ -1,4 +1,7 @@
 'use client'
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { AcademyWave, trackGlass } from '@/core/components/panel/AcademyWave'
+
 
 import type { CSSProperties } from 'react'
 import { useEffect, useState } from 'react'
@@ -25,7 +28,7 @@ type DashboardVariables = CSSProperties & Record<`--dashboard-${string}`, string
 export function BusinessPanelDashboard() {
   const { t } = useTranslation('business')
   const [isStatsOpenMobile, setIsStatsOpenMobile] = useState(false)
-  const { interfaceTransition } = useMotionSafe()
+  const { interfaceTransition, disableHeavy } = useMotionSafe()
 
   const {
     activities,
@@ -67,17 +70,10 @@ export function BusinessPanelDashboard() {
         initial={{ opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={interfaceTransition}
-        className={styles.hero}
-        style={{
-          background: themeColors.heroBackground,
-          borderColor: themeColors.heroBorderColor,
-        }}
+        className={`${styles.hero} ${glass.hero} ${glass.glint}`}
+        onPointerMove={trackGlass}
       >
-        <div className={styles.heroAtmosphere} aria-hidden="true" />
-        <div className={styles.heroRingLarge} aria-hidden="true" />
-        <div className={styles.heroRingSmall} aria-hidden="true" />
-        <div className={styles.heroDot} aria-hidden="true" />
-
+        <AcademyWave still={disableHeavy}/>
         <div className={styles.heroCopy}>
           <p
             className={styles.eyebrow}
@@ -241,7 +237,7 @@ function DashboardGreeting({
   userName: string
 }) {
   const currentTime = useMinuteTicker()
-  return <>{getGreeting(currentTime)}, {userName}.</>
+  return <>{getGreeting(currentTime)}, <em>{userName}.</em></>
 }
 
 function DashboardDateText({

@@ -1,3 +1,4 @@
+import { getContrastRatio } from '@/core/theme/color-engine'
 import { describe, expect, it } from 'vitest'
 import {
   buildOrganizationAuthPalette,
@@ -6,6 +7,21 @@ import {
 } from '../organization-auth.styles'
 
 describe('organization-auth.styles', () => {
+  it('mantiene el botón de marca y adapta el contraste de enlaces y foco', () => {
+    const palette = buildOrganizationAuthPalette(
+      {
+        primary_button_color: '#ecbc75',
+        accent_color: '#cbbaff',
+        card_background: '#ffffff',
+      },
+      false,
+    )
+    expect(palette.primaryColor).toBe('#ecbc75')
+    expect(
+      getContrastRatio(palette.linkColor, palette.cardBg),
+    ).toBeGreaterThanOrEqual(4.5)
+    expect(palette.focusColor).toBe(palette.linkColor)
+  })
   it('genera paleta consistente para tema oscuro', () => {
     const palette = buildOrganizationAuthPalette(
       {

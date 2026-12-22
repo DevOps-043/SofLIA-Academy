@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic'
 import { FormProvider } from 'react-hook-form'
 import { ToastNotification } from '../../../../core/components/ToastNotification'
 import { HumanVerificationField } from '../HumanVerificationField'
-import { authExperienceStyles } from '../AuthExperience'
+import styles from './OrganizationAccess.module.css'
 import {
   OrganizationRegisterActions,
   OrganizationRegisterCredentialsFields,
@@ -25,12 +25,10 @@ const LegalDocumentsModal = dynamic(
 )
 
 const SafeLegalDocumentsModal = LegalDocumentsModal as unknown as (
-  props: ComponentProps<typeof LegalDocumentsModal>
+  props: ComponentProps<typeof LegalDocumentsModal>,
 ) => JSX.Element
 
-export function OrganizationRegisterForm(
-  props: OrganizationRegisterFormProps,
-) {
+export function OrganizationRegisterForm(props: OrganizationRegisterFormProps) {
   const registerForm = useOrganizationRegisterForm(props)
   const {
     bulkInviteToken,
@@ -58,7 +56,7 @@ export function OrganizationRegisterForm(
   return (
     <>
       <FormProvider {...form}>
-        <form onSubmit={handleSubmit(onSubmit)} className={`${authExperienceStyles.form} space-y-4`}>
+        <form onSubmit={handleSubmit(onSubmit)} className={styles.form}>
           <OrganizationRegisterIdentityFields
             register={register}
             errors={errors}

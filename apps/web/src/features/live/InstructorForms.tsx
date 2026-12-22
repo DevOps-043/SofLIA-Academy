@@ -1,5 +1,7 @@
 "use client";
 
+import { AcademyWave } from "@/core/components/panel/AcademyWave";
+import { useMotionSafe } from "@/lib/utils/motion";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import useSWR from "swr";
@@ -35,6 +37,7 @@ export function InstructorScheduleForm({
   orgSlug, courses, busy, error, notice, schedule, onScheduled, onClose,
 }: InstructorScheduleFormProps) {
   const { t } = useTranslation("instructor");
+  const { disableHeavy } = useMotionSafe();
   const [courseId, setCourseId] = useState("");
   const [sessionType, setSessionType] = useState<SessionKind>("meeting");
   const [title, setTitle] = useState("");
@@ -80,6 +83,7 @@ export function InstructorScheduleForm({
       onReset={resetFields}
     >
       <header className={styles.header}>
+        <AcademyWave still={disableHeavy} />
         <p className={styles.headerEyebrow}><Radio aria-hidden="true" /> {t("inLive.form.eyebrow", "Programar en SofLIA Hub")}</p>
         <h2 id="instructor-schedule" className={styles.headerTitle}>{t("inLive.form.title", "Nueva sesión")}</h2>
         <p className={styles.headerDescription}>

@@ -87,7 +87,8 @@ export function GoogleLoginButton({
 
   return (
     <motion.button
-      data-auth-provider
+      data-auth-provider="Google"
+      aria-label="Google"
       type="button"
       onClick={handleGoogleLogin}
       disabled={isLoading}
@@ -112,6 +113,7 @@ export function GoogleLoginButton({
       ) : (
         <GoogleIcon />
       )}
+      <span data-provider-name className="hidden">Google</span>
     </motion.button>
   );
 }

@@ -21,7 +21,11 @@
   padding: clamp(1.1rem, 2.2vw, 1.5rem);
   color: var(--content-text);
   background:
-    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--content-accent) 5%, transparent), transparent 14rem),
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--content-accent) 5%, transparent),
+      transparent 14rem
+    ),
     var(--content-card);
   box-shadow: 0 0.75rem 2rem rgb(2 12 23 / 0.05);
   animation: rise 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -356,7 +360,11 @@
 .overview {
   composes: card;
   background:
-    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--content-accent) 12%, transparent), transparent 20rem),
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--content-accent) 12%, transparent),
+      transparent 20rem
+    ),
     var(--content-card);
 }
 
@@ -895,6 +903,14 @@
   }
 }
 
+.card {
+  background: var(--live-sheet);
+  box-shadow: var(--live-depth);
+  border-radius: 1.55rem;
+}
+.button {
+  border-radius: 2rem;
+}
 @media (max-width: 72rem) {
   .review {
     grid-template-columns: minmax(0, 1fr);

@@ -1,19 +1,13 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, ChevronRight, Globe2 } from 'lucide-react'
+import { ChevronRight, Globe2 } from 'lucide-react'
 
+import { LanguagePanel } from '../LanguageSelector/LanguagePanel'
 import { cn } from '@/shared/utils/cn'
 import { MenuItem } from './MenuItem'
 import styles from './UserDropdown.module.css'
 
-const LANGUAGE_OPTIONS = [
-  { value: 'es' as const, code: 'ES' },
-  { value: 'en' as const, code: 'EN' },
-  { value: 'pt' as const, code: 'PT' },
-]
-
 interface LanguageSubmenuProps {
   activeSubmenu: string | null
-  accentColor: string
   isMounted: boolean
   language: 'es' | 'en' | 'pt'
   setActiveSubmenu: (submenu: string | null) => void
@@ -23,7 +17,6 @@ interface LanguageSubmenuProps {
 
 export function LanguageSubmenu({
   activeSubmenu,
-  accentColor,
   isMounted,
   language,
   setActiveSubmenu,
@@ -36,6 +29,7 @@ export function LanguageSubmenu({
     <div>
       <MenuItem
         icon={Globe2}
+        expanded={isOpen}
         label={isMounted ? t('menu.languages.title') : '...'}
         rightElement={(
           <div className={styles.languageMeta}>
@@ -59,30 +53,14 @@ export function LanguageSubmenu({
             exit={{ height: 0, opacity: 0 }}
             className="overflow-hidden"
           >
-            <div className={styles.submenu}>
-              {LANGUAGE_OPTIONS.map((option) => {
-                const isActive = language === option.value
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => {
-                      setLanguage(option.value)
-                      setActiveSubmenu(null)
-                    }}
-                    className={cn(styles.submenuOption, isActive && styles.submenuActive)}
-                  >
-                    <span>{option.code}</span>
-                    <span>{isMounted ? t(`menu.languages.${option.value}`) : '...'}</span>
-                    {isActive && (
-                      <Check
-                        className={styles.submenuCheck}
-                        style={{ color: accentColor }}
-                      />
-                    )}
-                  </button>
-                )
-              })}
+            <div className={styles.languagePanel}>
+              <LanguagePanel
+                language={language}
+                onLanguageChange={(value) => {
+                  setLanguage(value)
+                  setActiveSubmenu(null)
+                }}
+              />
             </div>
           </motion.div>
         )}

@@ -1,0 +1,288 @@
+.frame {
+  --academy-ease: cubic-bezier(0.2, 0.74, 0.2, 1);
+  font-family: var(--font-inter-tight), sans-serif;
+}
+.frame::before {
+  z-index: -1;
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse at 83% 0%,
+      color-mix(in srgb, var(--color-accent) 9%, transparent),
+      transparent 52%
+    ),
+    radial-gradient(
+      ellipse at 5% 85%,
+      color-mix(in srgb, var(--color-primary) 7%, transparent),
+      transparent 47%
+    );
+}
+.glint::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  padding: 1px;
+  z-index: 3;
+  mask:
+    linear-gradient(black, black) content-box,
+    linear-gradient(black, black);
+  mask-composite: exclude;
+  background: radial-gradient(
+    ellipse 210px 145px at var(--shine-x, 20%) var(--shine-y, 0%),
+    var(--glass-accent, var(--color-accent)),
+    transparent
+  );
+  opacity: 0.5;
+  transition: opacity 0.35s;
+}
+.glint:hover::after {
+  opacity: 0.95;
+}
+.top.top {
+  position: relative;
+  border-radius: 2rem;
+  backdrop-filter: saturate(155%) blur(26px);
+  background-image: linear-gradient(
+    120deg,
+    #ffffff12,
+    transparent 45%,
+    #ffffff08
+  );
+  box-shadow:
+    inset 0 1px 1px #ffffff28,
+    0 12px 36px #00163110;
+}
+.top h1 {
+  letter-spacing: -0.025em;
+  font-weight: 550;
+  font-size: 1rem;
+}
+.adminTop.adminTop {
+  position: sticky;
+  margin: 0.75rem 0.85rem 0;
+  width: calc(100% - 1.7rem);
+  border: 1px solid;
+}
+.rail.rail {
+  flex-shrink: 0;
+  border-radius: 1.8rem;
+  box-shadow:
+    0 14px 48px #00112910,
+    inset 0 1px 1px #ffffff29;
+  font-family: var(--font-inter-tight), sans-serif;
+}
+.rail nav {
+  padding: 1.15rem 0.72rem;
+  scrollbar-width: thin;
+}
+.rail nav ul {
+  display: grid;
+  gap: 0.35rem;
+}
+.rail nav li {
+  margin: 0;
+  min-width: 0;
+}
+.rail nav a {
+  min-height: 2.95rem;
+  border-radius: 1.05rem;
+  transition:
+    background-color 0.24s,
+    color 0.24s,
+    opacity 0.24s,
+    box-shadow 0.24s;
+}
+.rail nav a span {
+  font-size: 0.94rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  text-overflow: ellipsis;
+}
+.rail nav a svg {
+  width: 1.26rem;
+  height: 1.26rem;
+  stroke-width: 1.55;
+  transition: transform 0.35s var(--academy-ease);
+}
+.rail nav a[aria-current='page'] {
+  background-image: linear-gradient(127deg, #ffffff22, transparent 68%);
+  outline: 1px solid #ffffff1f;
+  outline-offset: -1px;
+}
+.rail nav a[aria-current='page'] svg {
+  fill: color-mix(in srgb, currentColor 14%, transparent);
+}
+.rail nav a:focus-visible,
+.top button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+.rail > div:last-child {
+  border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  padding: 1rem;
+}
+.rail > div:last-child > div {
+  margin: 0;
+}
+@media (min-width: 1024px) {
+  .adminRail.adminRail {
+    margin: 0.85rem 0 0.85rem 0.85rem;
+    height: calc(100% - 1.7rem);
+  }
+}
+@media (max-width: 1023px) {
+  .rail.rail {
+    top: 0.65rem;
+    height: calc(100% - 1.3rem);
+    max-width: 94vw;
+    border-radius: 0 1.7rem 1.7rem 0;
+    z-index: 1100;
+  }
+  .frame:has(.rail[data-open='true']) > header {
+    z-index: 90;
+  }
+}
+.hero.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(
+      ellipse at 93% 34%,
+      color-mix(in srgb, var(--dashboard-accent) 34%, transparent),
+      transparent 52%
+    ),
+    linear-gradient(
+      115deg,
+      color-mix(in srgb, var(--dashboard-primary) 28%, #061423),
+      color-mix(in srgb, var(--dashboard-primary) 44%, #092437)
+    );
+  border: 1px solid color-mix(in srgb, var(--dashboard-accent) 26%, transparent);
+  border-radius: clamp(1.55rem, 2.3vw, 2.25rem);
+  box-shadow:
+    inset 0 1px 1px #ffffff2b,
+    0 18px 50px #00163114;
+  --glass-accent: var(--dashboard-accent);
+}
+.hero h1 {
+  font:
+    300 clamp(2.45rem, 4vw, 4.3rem)/1.03 var(--font-newsreader),
+    serif;
+  letter-spacing: -0.052em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.hero h1 em {
+  color: color-mix(in srgb, var(--dashboard-accent) 38%, white);
+  font-weight: 300;
+}
+.wave {
+  position: absolute;
+  right: -2%;
+  top: -8%;
+  width: 63%;
+  height: 120%;
+  pointer-events: none;
+  color: color-mix(in srgb, var(--dashboard-accent) 80%, white);
+  opacity: 0.78;
+  mask-image: linear-gradient(90deg, transparent, black 54%);
+}
+.spark {
+  stroke-dasharray: 0.08 0.92;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wave[data-still='false'] {
+    animation: swell 11s ease-in-out infinite alternate;
+  }
+  .wave[data-still='false'] .spark {
+    animation: travel 8s ease-in-out infinite;
+  }
+  .rail nav a:hover svg {
+    transform: translateY(-1px) scale(1.09);
+  }
+  .rail nav a:hover span {
+    translate: 2px 0;
+  }
+  .rail nav a span {
+    transition: translate 0.3s var(--academy-ease);
+  }
+}
+@keyframes swell {
+  from {
+    transform: scaleY(0.84) translateY(4%);
+  }
+  to {
+    transform: scaleY(1.13) translateY(-3%);
+  }
+}
+@keyframes travel {
+  0% {
+    stroke-dashoffset: 0.1;
+  }
+  14%,
+  48% {
+    opacity: 0.85;
+  }
+  65%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -1;
+  }
+}
+@media (max-width: 720px) {
+  .wave {
+    width: 94%;
+    right: -16%;
+    opacity: 0.4;
+    mask-image: linear-gradient(90deg, transparent 10%, black 86%);
+  }
+  .hero h1 {
+    font-size: clamp(2.1rem, 9vw, 3rem);
+  }
+}
+.admin {
+  max-width: 92rem;
+  margin-inline: auto;
+  color: var(--dashboard-text);
+}
+.admin .hero {
+  padding: clamp(1.5rem, 3vw, 3rem);
+}
+.admin .hero > div:last-child {
+  max-width: 70%;
+}
+.admin section h2 {
+  font:
+    300 clamp(1.9rem, 2.65vw, 2.6rem)/1.1 var(--font-newsreader),
+    serif;
+  letter-spacing: -0.04em;
+}
+.admin .metric {
+  border-radius: 1.55rem;
+  min-height: 7.3rem;
+}
+.admin .metric p:first-child {
+  font:
+    500 0.86rem/1.35 var(--font-inter-tight),
+    sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: normal;
+}
+.admin .metric p + p {
+  font:
+    500 2rem/1.1 var(--font-inter-tight),
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+@media (max-width: 720px) {
+  .admin .hero > div:last-child {
+    max-width: 100%;
+  }
+}

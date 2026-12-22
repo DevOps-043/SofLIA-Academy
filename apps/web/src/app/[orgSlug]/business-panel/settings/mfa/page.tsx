@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 
+import styles from '@/features/business-panel/components/PanelDetails.module.css'
 import { MfaSettingsPanel } from '@/features/auth/components/MfaSettingsPanel'
 
 export const metadata: Metadata = {
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function BusinessPanelMfaSettingsPage() {
   return (
-    <main className="space-y-6">
+    <main className={styles.security}>
       <MfaSettingsPanel />
     </main>
   )

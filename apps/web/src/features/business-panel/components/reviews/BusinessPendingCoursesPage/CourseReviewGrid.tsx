@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import styles from './Reviews.module.css'
 import type { AdminCourse } from '@/features/admin/actions/adminCourses.actions'
 import { CourseReviewCard } from './CourseReviewCard'
 import type { ReviewTab, ReviewTranslator } from './types'
@@ -25,12 +25,7 @@ export function CourseReviewGrid({
   onReject,
 }: CourseReviewGridProps) {
   return (
-    <motion.div
-      id="tour-reviews-grid"
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"
-    >
+    <div id="tour-reviews-grid" className={styles.grid}>
       {courses.map((course, index) => (
         <CourseReviewCard
           key={course.id}
@@ -48,7 +43,9 @@ export function CourseReviewGrid({
             levelLabel: tReviews('labels.level'),
             notAvailable: tReviews('fallbacks.notAvailable'),
             statusBadge:
-              course.approval_status === 'rejected' ? tReviews('badges.rejected') : tReviews('badges.pending'),
+              course.approval_status === 'rejected'
+                ? tReviews('badges.rejected')
+                : tReviews('badges.pending'),
             typeBadge: course.is_update ? tReviews('badges.update') : tReviews('badges.new'),
             viewAction: tReviews('actions.view'),
           }}
@@ -58,6 +55,6 @@ export function CourseReviewGrid({
           onReject={onReject}
         />
       ))}
-    </motion.div>
+    </div>
   )
 }

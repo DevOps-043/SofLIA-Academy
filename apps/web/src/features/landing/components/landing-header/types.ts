@@ -6,12 +6,6 @@ export interface LandingNavLink {
   href: string;
 }
 
-export interface LandingLanguageOption {
-  value: SupportedLanguage;
-  label: string;
-  flag: string;
-}
-
 export interface LandingHeaderState {
   isScrolled: boolean;
   isMobileMenuOpen: boolean;

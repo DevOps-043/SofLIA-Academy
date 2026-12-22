@@ -1,4 +1,9 @@
 .page.page {
+  background-image: radial-gradient(
+    ellipse at 90% 0%,
+    color-mix(in srgb, var(--live-accent) 9%, transparent),
+    transparent 55%
+  );
   --instructor-nav-offset: 5.75rem;
   --instructor-border: color-mix(in srgb, var(--live-text) 14%, transparent);
   --instructor-tint: color-mix(in srgb, var(--live-accent) 9%, var(--live-card));
@@ -23,6 +28,7 @@
 
 .content {
   container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .hero {
@@ -35,7 +41,8 @@
   padding: clamp(1.25rem, 4vw, 2.5rem);
   border: 1px solid var(--instructor-border);
   border-radius: 1.5rem;
-  background: radial-gradient(ellipse at top right, var(--instructor-tint), transparent 74%), var(--live-card);
+  background:
+    radial-gradient(ellipse at top right, var(--instructor-tint), transparent 74%), var(--live-card);
 }
 
 .heroCopy {
@@ -70,7 +77,11 @@
   border-radius: 1.35rem;
   color: var(--content-text);
   background:
-    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--content-accent) 8%, transparent), transparent 12rem),
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--content-accent) 8%, transparent),
+      transparent 12rem
+    ),
     color-mix(in srgb, var(--content-card) 97%, transparent);
   box-shadow:
     0 0.75rem 2rem rgb(2 12 23 / 0.06),
@@ -217,7 +228,9 @@
   border-radius: 50%;
   color: var(--content-text);
   background: var(--content-input);
-  transition: background-color 0.15s, border-color 0.15s;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
 }
 
 .collapseButton:hover {
@@ -321,8 +334,13 @@
   gap: clamp(1.15rem, 2vw, 1.8rem);
 }
 
-.courseList li:first-child { padding-top: 0; }
-.courseList li:last-child { padding-bottom: 0; border-bottom: 0; }
+.courseList li:first-child {
+  padding-top: 0;
+}
+.courseList li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
 
 .courseTitle {
   display: flex;
@@ -366,6 +384,31 @@
   }
 }
 
+.sidebar {
+  background: var(--live-sheet);
+  border-radius: 1.75rem;
+  backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: var(--live-depth);
+}
+.mobileSidebar {
+  background: color-mix(in srgb, var(--content-card) 97%, transparent);
+}
+.brandIcon {
+  color: var(--live-ink);
+}
+.navLink {
+  border-radius: 1rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .navIcon svg,
+  .collapseButton svg {
+    transition: transform 0.35s cubic-bezier(0.2, 0.74, 0.2, 1);
+  }
+  .navLink:hover .navIcon svg,
+  .collapseButton:hover svg {
+    transform: scale(1.1) translateY(-1px);
+  }
+}
 @media (min-width: 64rem) {
   .layout {
     width: 100%;
@@ -377,7 +420,7 @@
 
   .content {
     width: 100%;
-    max-width: 120rem;
+    max-width: 92rem;
     margin-inline: auto;
   }
 

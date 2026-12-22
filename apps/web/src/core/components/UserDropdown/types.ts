@@ -17,6 +17,7 @@ export interface MenuItemProps {
   onClick: () => void
   rightElement?: ReactNode
   highlight?: boolean
+  expanded?: boolean
 }
 
 export const USER_DROPDOWN_BACKDROP_Z_INDEX = 1000002

@@ -1,5 +1,9 @@
-import { AlertTriangle, Clock3, RefreshCcw, Sparkles } from 'lucide-react'
-import { BusinessPanelStatCard } from '../../shared/BusinessPanelStatCard'
+import { BookPlus, ClipboardClock, FileClock, FileX2 } from 'lucide-react'
+import type { CSSProperties } from 'react'
+import styles from './Reviews.module.css'
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
+
 import { useBusinessPanelTheme } from '../../../hooks/useBusinessPanelTheme'
 import type { ReviewCounts, ReviewTranslator } from './types'
 
@@ -11,32 +15,24 @@ interface ReviewStatsGridProps {
 export function ReviewStatsGrid({ counts, tReviews }: ReviewStatsGridProps) {
   const panelTheme = useBusinessPanelTheme()
 
+  const stats = [
+    { key: 'pending', Icon: ClipboardClock, color: panelTheme.actionColor },
+    { key: 'rejected', Icon: FileX2, color: panelTheme.dangerColor },
+    { key: 'updates', Icon: FileClock, color: panelTheme.brandColor },
+    { key: 'fresh', Icon: BookPlus, color: panelTheme.successColor },
+  ] as const
+
   return (
-    <div id="tour-reviews-stats" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-      <BusinessPanelStatCard
-        icon={<Clock3 className="w-5 h-5" />}
-        title={tReviews('stats.pending')}
-        value={counts.pending}
-        iconColor={panelTheme.actionColor}
-      />
-      <BusinessPanelStatCard
-        icon={<AlertTriangle className="w-5 h-5" />}
-        title={tReviews('stats.rejected')}
-        value={counts.rejected}
-        iconColor={panelTheme.dangerColor}
-      />
-      <BusinessPanelStatCard
-        icon={<RefreshCcw className="w-5 h-5" />}
-        title={tReviews('stats.updates')}
-        value={counts.updates}
-        iconColor={panelTheme.brandColor}
-      />
-      <BusinessPanelStatCard
-        icon={<Sparkles className="w-5 h-5" />}
-        title={tReviews('stats.fresh')}
-        value={counts.fresh}
-        iconColor={panelTheme.successColor}
-      />
-    </div>
+    <dl id="tour-reviews-stats" className={`${styles.stats} ${glass.glint}`} onPointerMove={trackGlass}>
+      {stats.map(({ key, Icon, color }) => (
+        <div key={key} style={{ '--tone': color } as CSSProperties}>
+          <dt>
+            <Icon aria-hidden="true" />
+            {tReviews(`stats.${key}`)}
+          </dt>
+          <dd>{counts[key]}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }

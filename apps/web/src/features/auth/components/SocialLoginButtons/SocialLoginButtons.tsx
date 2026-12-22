@@ -52,7 +52,7 @@ export function SocialLoginButtons({
 
       {/* Botones de providers en fila horizontal */}
       {hasAnyProvider && (
-        <div className="flex items-center justify-center gap-3">
+        <div data-provider-row className="flex items-center justify-center gap-3">
           {googleEnabled && (
             <motion.div
               initial={{ opacity: 0, scale: 0.8 }}

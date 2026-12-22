@@ -1,5 +1,8 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
+import { useMotionSafe } from '@/lib/utils/motion'
 import { motion } from 'framer-motion'
 import { Clock3, Play, Star, UserRound, Video } from 'lucide-react'
 
@@ -25,10 +28,11 @@ export function BusinessCourseDetailHero({
   levelStyles,
   formatDuration,
 }: BusinessCourseDetailHeroProps) {
+  const { disableHeavy } = useMotionSafe()
   return (
-    <section className={styles.hero} aria-labelledby="course-detail-title">
+    <section className={`${styles.hero} ${glass.glint}`} onPointerMove={trackGlass} aria-labelledby="course-detail-title">
       <motion.div
-        initial={{ opacity: 0, y: 8 }}
+        initial={disableHeavy ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         className={styles.heroMedia}
       >
@@ -48,7 +52,7 @@ export function BusinessCourseDetailHero({
       </motion.div>
 
       <motion.div
-        initial={{ opacity: 0, y: 8 }}
+        initial={disableHeavy ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.06 }}
         className={styles.heroCopy}

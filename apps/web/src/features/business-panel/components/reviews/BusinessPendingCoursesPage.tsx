@@ -1,5 +1,8 @@
 'use client'
 
+import type { CSSProperties } from 'react'
+import { useBusinessPanelTheme } from '../../hooks/useBusinessPanelTheme'
+import styles from './BusinessPendingCoursesPage/Reviews.module.css'
 import { useEffect } from 'react'
 import { useTour } from '@/features/tours'
 import { businessPanelReviewsTour } from '@/features/tours/config/business-panel-reviews.tour'
@@ -14,9 +17,8 @@ import { CourseReviewGrid } from './BusinessPendingCoursesPage/CourseReviewGrid'
 import { useBusinessPendingCoursesPage } from './BusinessPendingCoursesPage/useBusinessPendingCoursesPage'
 import type { BusinessPendingCoursesPageProps } from './BusinessPendingCoursesPage/types'
 
-export function BusinessPendingCoursesPage({
-  basePath,
-}: BusinessPendingCoursesPageProps) {
+export function BusinessPendingCoursesPage({ basePath }: BusinessPendingCoursesPageProps) {
+  const theme = useBusinessPanelTheme()
   const page = useBusinessPendingCoursesPage()
   const { autoStartIfNeeded } = useTour(businessPanelReviewsTour)
 
@@ -36,11 +38,21 @@ export function BusinessPendingCoursesPage({
 
   return (
     <>
-      <div className="space-y-8">
-        <ReviewHeader
-          title={page.tReviews('title')}
-          subtitle={page.tReviews('subtitle')}
-        />
+      <div
+        className={styles.page}
+        style={
+          {
+            '--dashboard-primary': theme.primaryColor,
+            '--dashboard-accent': theme.accentColor,
+            '--review-text': theme.textColor,
+            '--review-muted': theme.subtextColor,
+            '--review-border': theme.borderColor,
+            '--review-surface': theme.cardBg,
+            '--review-input': theme.inputBg,
+          } as CSSProperties
+        }
+      >
+        <ReviewHeader title={page.tReviews('title')} subtitle={page.tReviews('subtitle')} />
         <ReviewStatsGrid counts={page.counts} tReviews={page.tReviews} />
         <ReviewFiltersPanel
           activeTab={page.activeTab}

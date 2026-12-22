@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { User } from 'lucide-react';
+import { ProfileIcon as User } from '../AccessIcons';
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
 import type { RegisterFormData } from '../../types/auth.types';
 import { TextInput } from '../TextInput';

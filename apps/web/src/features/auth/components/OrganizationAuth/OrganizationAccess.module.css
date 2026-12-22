@@ -1,0 +1,208 @@
+.identity {
+  --teal: var(--org-highlight);
+  position: sticky;
+  top: 10svh;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: clamp(20px, 3vw, 44px);
+  padding-block: 2rem;
+  isolation: isolate;
+}
+.identity::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, var(--org-secondary) 12%, transparent),
+    transparent 68%
+  );
+  pointer-events: none;
+}
+.logo {
+  display: block;
+  width: min(78%, 26rem);
+  height: clamp(9rem, 24svh, 18rem);
+  object-fit: contain;
+  filter: drop-shadow(0 12px 32px rgb(0 0 0/0.08));
+}
+.name {
+  font: 300 clamp(2.55rem, 4.2vw, 4.7rem)/1.04
+    var(--org-font, var(--home-display));
+  letter-spacing: -0.052em;
+  text-align: center;
+  color: var(--ink);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.identity > svg {
+  width: 82%;
+  margin: 0;
+  max-height: 5rem;
+}
+.content,
+.form,
+.form > * {
+  min-width: 0;
+}
+.form {
+  display: grid;
+  gap: 1.15rem;
+}
+.header {
+  text-align: left;
+  margin-bottom: 0.5rem;
+}
+.title {
+  font: 300 clamp(2.55rem, 3.65vw, 3.65rem)/1.04
+    var(--org-font, var(--home-display));
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.subtitle {
+  margin: 0.65rem 0 0;
+  font-size: 0.96rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+  opacity: 0.8;
+}
+.form :is(label[for], [data-auth-field] > label) {
+  font-size: 0.88rem;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.form [data-auth-control] > div {
+  padding-block: 0.7rem;
+  min-height: 3.18rem;
+}
+.form [data-auth-control] input {
+  min-width: 0;
+}
+.form [data-auth-options] {
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.form [data-auth-options] :is(button, span) {
+  font-size: 0.87rem;
+}
+.form [data-auth-options] button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.form button[type='submit'] {
+  position: relative;
+  overflow: hidden;
+  min-height: 3.25rem;
+  font-size: 1rem;
+  font-weight: 550;
+  border-radius: 999px;
+  color: var(--org-on-action-color, white);
+}
+.form button[type='submit']::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 24%,
+    #ffffff47,
+    transparent 74%
+  );
+  transform: translateX(-115%);
+}
+.content [data-auth-provider] {
+  border-color: var(--org-border);
+  border-radius: 1rem;
+}
+.content [data-auth-provider]:hover {
+  border-color: var(--org-highlight);
+}
+.form :focus-visible {
+  outline: 2px solid var(--org-highlight);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .identity {
+    animation: arrive 0.72s var(--ease) backwards;
+  }
+  .form button[type='submit']:hover::after {
+    transform: translateX(115%);
+    transition: transform 0.75s var(--ease);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@media (min-width: 851px) {
+  [data-organization='registration'] .identity {
+    align-self: start;
+    top: 15svh;
+  }
+}
+@media (max-width: 850px) {
+  .identity {
+    position: relative;
+    top: auto;
+    flex-direction: row;
+    gap: 1rem;
+    padding: 1rem 0 2.2rem;
+    width: min(100%, 32rem);
+  }
+  .logo {
+    width: clamp(5rem, 22vw, 10rem);
+    height: 4.75rem;
+  }
+  .name {
+    font-size: clamp(1.7rem, 5.5vw, 2.3rem);
+    text-align: left;
+  }
+  .identity > svg {
+    position: absolute;
+    inset: auto 0 0.55rem;
+    height: 1.5rem;
+    width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  .title {
+    font-size: clamp(2.25rem, 10vw, 3.2rem);
+  }
+  .form {
+    gap: 1rem;
+  }
+}
+
+.form a[href^='/auth/'] {
+  color: var(--org-link);
+}
+.form label:empty {
+  display: none;
+}
+.form label:empty + div {
+  margin-top: 0;
+}
+.form button[aria-controls='country-selector-options'] {
+  min-height: 3.25rem;
+  border-radius: 1rem;
+}
+.form label[for='phoneNumber'] + div > div {
+  min-width: 0;
+}
+.form [data-auth-options] input:focus-visible + div {
+  outline: 2px solid var(--org-link);
+  outline-offset: 3px;
+}

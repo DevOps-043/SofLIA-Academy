@@ -3,7 +3,8 @@
   margin-inline: auto;
   padding: 0;
   color: var(--dashboard-text);
-  font-family: var(--font-system-ui);
+  font-family:var(--font-inter-tight),sans-serif;
+ --glass-accent:var(--dashboard-accent);
 }
 
 .hero {
@@ -11,7 +12,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  min-height: 10.5rem;
+  min-height:clamp(13rem,17vw,16rem);
   overflow: hidden;
   border: 1px solid;
   border-radius: 2rem;
@@ -23,62 +24,17 @@
   isolation: isolate;
 }
 
-.heroAtmosphere {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background:
-    radial-gradient(circle at 85% 12%, rgb(255 255 255 / 0.13), transparent 19rem),
-    linear-gradient(110deg, rgb(2 12 23 / 0.09), transparent 52%);
-  pointer-events: none;
-}
-
-.heroRingLarge,
-.heroRingSmall {
-  position: absolute;
-  right: -5rem;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.heroRingLarge {
-  top: -10.5rem;
-  width: 24rem;
-  height: 24rem;
-}
-
-.heroRingSmall {
-  top: -6rem;
-  right: -0.5rem;
-  width: 15rem;
-  height: 15rem;
-  opacity: 0.72;
-}
-
-.heroDot {
-  position: absolute;
-  right: 1.65rem;
-  bottom: 1.55rem;
-  width: 0.42rem;
-  height: 0.42rem;
-  border-radius: 50%;
-  background: var(--dashboard-accent);
-  box-shadow: 0 0 1.2rem color-mix(in srgb, var(--dashboard-accent) 66%, transparent);
-  pointer-events: none;
-}
-
 .heroCopy {
   position: relative;
   z-index: 1;
-  max-width: 58rem;
+  max-width:min(70%,58rem);
   min-width: 0;
 }
 
 .eyebrow {
   margin: 0;
   font-family: var(--font-system-label);
-  font-size: 0.61rem;
+  font-size:.7rem;
   font-weight: 600;
   letter-spacing: 0.15em;
   line-height: 1.3;
@@ -102,7 +58,7 @@
   max-width: 44rem;
   margin: 0.58rem 0 0;
   color: var(--color-bg-light);
-  font-family: var(--font-system-display);
+  font-family:var(--font-newsreader),serif;
   font-size: clamp(2.15rem, 3.1vw, 3.05rem);
   font-weight: 300;
   letter-spacing: -0.038em;
@@ -111,12 +67,12 @@
 }
 
 .heroMeta {
-  display: flex;
+  display: flex;flex-wrap:wrap;
   align-items: center;
   gap: 1.1rem;
   margin-top: 0.8rem;
   color: rgb(255 255 255 / 0.72);
-  font-size: 0.79rem;
+  font-size:1rem;
 }
 
 .heroMeta > p {
@@ -127,9 +83,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
-  white-space: nowrap;
+  white-space:normal;
   font-family: var(--font-system-label);
-  font-size: 0.65rem;
+  font-size:.84rem;
 }
 
 .heroDate svg {
@@ -158,8 +114,8 @@
 .sectionHeader h2 {
   margin: 0;
   color: var(--dashboard-text);
-  font-family: var(--font-system-display);
-  font-size: clamp(1.65rem, 2.2vw, 2.05rem);
+  font-family:var(--font-newsreader),serif;
+  font-size: clamp(1.95rem,2.7vw,2.7rem);
   font-weight: 300;
   letter-spacing: -0.028em;
   line-height: 1.05;
@@ -168,7 +124,7 @@
 .sectionHeader > div > p:last-child {
   margin: 0.32rem 0 0;
   color: var(--dashboard-subtext);
-  font-size: 0.78rem;
+  font-size:.94rem;
   line-height: 1.5;
 }
 
@@ -197,23 +153,23 @@
   grid-template-columns: 2.7rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.9rem;
-  min-height: 6.3rem;
+  min-height:7.75rem;
   height: 100%;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--dashboard-border) 76%, transparent);
-  border-radius: 1.15rem;
-  padding: 1rem 1.1rem;
+  border-radius:1.5rem;
+  padding:1.2rem;backdrop-filter:blur(18px) saturate(125%);
   background:
     radial-gradient(
       circle at 96% 0%,
       color-mix(in srgb, var(--stat-accent) 7%, transparent),
       transparent 8rem
     ),
-    color-mix(in srgb, var(--dashboard-card) 96%, transparent);
+    color-mix(in srgb, var(--dashboard-card) 78%, transparent);
   box-shadow:
     0 0.7rem 1.8rem rgb(2 12 23 / 0.045),
     inset 0 1px 0 rgb(255 255 255 / 0.035);
-  animation: dashboard-card-in 440ms ease-out both;
+  animation: dashboard-card-in 440ms ease-out backwards;
   transition:
     transform 180ms ease,
     border-color 180ms ease,
@@ -238,8 +194,7 @@
 }
 
 .statIcon svg {
-  width: 1.08rem;
-  height: 1.08rem;
+  width:1.35rem;height:1.35rem;fill:color-mix(in srgb,currentColor 10%,transparent);
   stroke-width: 1.7;
 }
 
@@ -247,25 +202,16 @@
   min-width: 0;
 }
 
-.statCopy p {
-  overflow: hidden;
-  margin: 0 0 0.28rem;
-  color: var(--dashboard-subtext);
-  font-family: var(--font-system-label);
-  font-size: 0.59rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  line-height: 1.25;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
+.statCopy p{
+ margin:0 0 .4rem;color:var(--dashboard-subtext);font-size:.94rem;font-weight:500;line-height:1.25;
+ overflow-wrap:anywhere;text-wrap:pretty
 }
 
 .statCopy strong {
   display: block;
   color: var(--dashboard-text);
   font-family: var(--font-system-label);
-  font-size: 1.55rem;
+  font-size:2.05rem;
   font-variant-numeric: tabular-nums;
   font-weight: 500;
   letter-spacing: -0.035em;
@@ -293,7 +239,7 @@
   height: 0.88rem;
 }
 
-.statCardInteractive:hover .statArrow {
+.statLink:focus-visible .statArrow,.statCardInteractive:hover .statArrow {
   color: var(--stat-accent);
   opacity: 1;
   transform: translateX(0);
@@ -326,10 +272,11 @@
 }
 
 .activityCard {
+  backdrop-filter:blur(20px);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--dashboard-border) 78%, transparent);
   border-radius: 1.35rem;
-  background: color-mix(in srgb, var(--dashboard-card) 97%, transparent);
+  background: color-mix(in srgb, var(--dashboard-card) 80%, transparent);
   box-shadow:
     0 0.9rem 2.6rem rgb(2 12 23 / 0.05),
     inset 0 1px 0 rgb(255 255 255 / 0.035);
@@ -499,7 +446,7 @@
 .emptyActivity h3 {
   margin: 0.85rem 0 0;
   color: var(--dashboard-text);
-  font-family: var(--font-system-display);
+  font-family:var(--font-newsreader),serif;
   font-size: 1.35rem;
   font-weight: 300;
 }
@@ -540,6 +487,7 @@
 }
 
 @media (max-width: 62rem) {
+ .heroCopy{max-width:100%}
   .hero {
     grid-template-columns: 1fr;
     min-height: auto;

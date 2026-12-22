@@ -13,6 +13,8 @@ tsc-*.tmp
 settings.local.json
 # Next.js - All patterns to cover any location
 .next/
+apps/web/.next-dev/
+apps/web/tsconfig.next-dev-*.json
 **/.next/
 */.next/
 apps/*/.next/

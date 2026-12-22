@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Loader2, UserPlus } from 'lucide-react';
+import { Loader2, ArrowRight } from 'lucide-react';
 
 type Translate = (key: string) => string;
 
@@ -29,7 +29,7 @@ export function RegisterSubmitButton({
         </>
       ) : (
         <>
-          <UserPlus className="w-5 h-5" />
+          <ArrowRight className="order-last w-5 h-5" />
           <span>{t('auth.register.create')}</span>
         </>
       )}

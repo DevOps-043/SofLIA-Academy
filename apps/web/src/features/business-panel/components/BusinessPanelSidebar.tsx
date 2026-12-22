@@ -33,6 +33,7 @@ export function BusinessPanelSidebar({
       <SidebarOverlay isOpen={isOpen} overlayBg={sidebar.theme.overlayBg} onClose={onClose} />
 
       <SidebarSurface
+        isOpen={isOpen}
         ref={sidebar.sidebarRef}
         sidebarStyle={sidebar.sidebarStyle}
         sidebarWidth={sidebar.sidebarWidth}

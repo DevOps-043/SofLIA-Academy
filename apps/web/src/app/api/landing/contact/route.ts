@@ -43,7 +43,7 @@ const createTransporter = () => {
 };
 
 // Email de destino para solicitudes de demo
-const DEMO_REQUEST_EMAIL = 'ernesto.hernandez@pulsehub.mx';
+const DEMO_REQUEST_EMAIL = 'contacto@soflia.ai';
 
 function escapeHtml(value: string | undefined) {
   return (value || '')
@@ -51,7 +51,7 @@ function escapeHtml(value: string | undefined) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
+    .replace(/'/g, '&apos;');
 }
 
 async function handlePost(_request: NextRequest, body: LandingContactBody) {

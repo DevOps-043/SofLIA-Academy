@@ -1,5 +1,7 @@
 'use client';
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useThemeStore } from '../../../../../core/stores/themeStore';
@@ -48,7 +50,8 @@ export function ModernNavbar({
         className={dashboardStyles.navShell}
       >
         <div
-          className={dashboardStyles.navBar}
+          onPointerMove={disableHeavyEffects?undefined:trackGlass}
+          className={`${dashboardStyles.navBar} ${glass.top} ${glass.glint}`}
           style={{ '--dashboard-nav-bg': colors.navBg } as CSSProperties}
         >
           <div className={dashboardStyles.navInner}>

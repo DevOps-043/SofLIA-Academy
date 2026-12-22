@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Eye, EyeOff, Lock } from 'lucide-react';
+import { AccessKey as Lock } from '../AccessIcons';
+import { Eye, EyeOff } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 // Define interface for custom colors passed from parent

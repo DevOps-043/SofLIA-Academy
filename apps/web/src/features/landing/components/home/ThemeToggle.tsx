@@ -1,6 +1,6 @@
 'use client';
 
-import { Moon, Sun } from 'lucide-react';
+import { NavigationIcon } from './NavigationIcon';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useThemeStore } from '@/core/stores/themeStore';
@@ -30,11 +30,7 @@ export function ThemeToggle() {
       aria-label={isMounted ? label : t('nav.toggleTheme')}
       title={isMounted ? label : undefined}
     >
-      {isMounted && isDark ? (
-        <Sun size={17} aria-hidden="true" />
-      ) : (
-        <Moon size={17} aria-hidden="true" />
-      )}
+      <NavigationIcon name={isMounted && isDark ? 'light' : 'dark'} />
     </button>
   );
 }

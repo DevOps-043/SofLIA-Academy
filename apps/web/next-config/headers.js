@@ -17,7 +17,8 @@ async function headers() {
     },
     ...SHORT_CACHE_API_ROUTES.map(shortCacheApiHeaders),
     ...PRIVATE_ROUTE_SOURCES.map(privateRouteHeaders),
-    ...STATIC_CACHE_ROUTES.map(staticCacheHeaders),
+    // Development chunks keep their filenames across edits.
+    ...(process.env.NODE_ENV === 'production' ? STATIC_CACHE_ROUTES.map(staticCacheHeaders) : []),
     {
       source: '/:path*',
       headers: securityHeaders(),

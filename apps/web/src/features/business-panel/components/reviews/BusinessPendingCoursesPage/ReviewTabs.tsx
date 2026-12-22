@@ -1,4 +1,5 @@
 import { useBusinessPanelTheme } from '../../../hooks/useBusinessPanelTheme'
+import styles from './Reviews.module.css'
 import type { ReviewCounts, ReviewTab, ReviewTranslator } from './types'
 
 interface ReviewTabsProps {
@@ -17,7 +18,7 @@ export function ReviewTabs({ activeTab, counts, tReviews, onTabChange }: ReviewT
 
   return (
     <div
-      className="inline-flex p-1 rounded-[18px] border gap-1"
+      className={styles.tabs}
       style={{ backgroundColor: panelTheme.cardBg, borderColor: panelTheme.borderColor }}
     >
       {tabs.map((tab) => {
@@ -26,6 +27,7 @@ export function ReviewTabs({ activeTab, counts, tReviews, onTabChange }: ReviewT
         return (
           <button
             key={tab.id}
+            aria-pressed={isActive}
             type="button"
             onClick={() => onTabChange(tab.id)}
             className="px-5 py-3 rounded-[14px] text-sm font-semibold transition-all duration-200 inline-flex items-center gap-2"
@@ -40,7 +42,9 @@ export function ReviewTabs({ activeTab, counts, tReviews, onTabChange }: ReviewT
             <span
               className="text-[11px] px-2 py-0.5 rounded-full"
               style={{
-                backgroundColor: isActive ? `color-mix(in srgb, ${panelTheme.onActionColor} 10.2%, transparent)` : panelTheme.hoverBg,
+                backgroundColor: isActive
+                  ? `color-mix(in srgb, ${panelTheme.onActionColor} 10.2%, transparent)`
+                  : panelTheme.hoverBg,
                 color: isActive ? panelTheme.onActionColor : panelTheme.mutedTextColor,
               }}
             >

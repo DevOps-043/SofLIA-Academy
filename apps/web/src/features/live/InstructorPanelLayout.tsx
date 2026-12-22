@@ -1,5 +1,7 @@
 "use client";
 
+import glass from "@/core/components/panel/AcademyGlass.module.css";
+import { trackGlass } from "@/core/components/panel/AcademyWave";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -145,7 +147,7 @@ export function InstructorPanelLayout({
       </Dialog.Root>
 
       <div className={`${styles.layout} ${collapsed ? styles.collapsed : ""}`}>
-        <aside className={`${styles.sidebar} ${styles.desktopSidebar}`}>
+        <aside onPointerMove={trackGlass} className={`${glass.glint} ${styles.sidebar} ${styles.desktopSidebar}`}>
           <div className={styles.brand}>
             <span className={styles.brandIcon} aria-hidden="true"><GraduationCap /></span>
             <span className={styles.brandCopy}>

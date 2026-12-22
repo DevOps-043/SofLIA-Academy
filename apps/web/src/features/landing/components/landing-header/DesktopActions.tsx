@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { LANDING_LANGUAGE_OPTIONS } from './constants';
 import { LanguageSelector } from './LanguageSelector';
 import { ThemeSelector } from './ThemeSelector';
 import { warmClientAccess } from './prefetch-auth';
@@ -16,7 +15,6 @@ export function DesktopActions({ state, t }: DesktopActionsProps) {
       <LanguageSelector
         isOpen={state.isLanguageDropdownOpen}
         language={state.language}
-        options={LANDING_LANGUAGE_OPTIONS}
         onOpenChange={state.setIsLanguageDropdownOpen}
         onOtherDropdownClose={() => state.setIsThemeDropdownOpen(false)}
         onLanguageChange={state.setLanguage}
@@ -44,7 +42,7 @@ export function DesktopActions({ state, t }: DesktopActionsProps) {
         onClick={(e) => {
           // Mark the link immediately (runs before React re-renders and before
           // the browser navigates), giving instant visual feedback on cold start.
-          ;(e.currentTarget as HTMLElement).dataset.navigating = 'true'
+          e.currentTarget.dataset.navigating = 'true';
         }}
       >
         {t('landing.nav.clientAccess', 'Acceso clientes')}

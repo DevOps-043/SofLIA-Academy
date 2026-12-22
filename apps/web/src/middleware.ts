@@ -444,6 +444,6 @@ export const config = {
   runtime: 'nodejs', // Usar Node.js runtime para soportar crypto y bcrypt
   matcher: [
     // Excluir: archivos estáticos, imágenes, y callbacks de OAuth para evitar loops de redirección
-    '/((?!_next/static|_next/image|favicon.ico|api/auth/callback|openai-business-profile-13a3ae9b56f503bf7f48b228daef7d5f86b995e279c78831b5d927cce2b47789\\.html$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|soflia3d\\.web\\.glb$|api/auth/callback|openai-business-profile-13a3ae9b56f503bf7f48b228daef7d5f86b995e279c78831b5d927cce2b47789\\.html$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }

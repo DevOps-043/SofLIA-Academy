@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { useThemeStore, Theme } from '@/core/stores/themeStore'
 import { useOrganization } from '@/core/hooks/useOrganization'
+import { LanguagePanel } from '@/core/components/LanguageSelector/LanguagePanel'
 import { useLanguage } from '@/core/providers/I18nProvider'
 import { getOrganizationUserDashboardPath } from '@/core/utils/organizationNavigation'
 
@@ -29,12 +30,6 @@ interface AdminUserDropdownProps {
     }
   }
 }
-
-const LANGUAGE_OPTIONS = [
-  { value: 'es' as const, label: 'Español', flag: '🇲🇽' },
-  { value: 'en' as const, label: 'English', flag: '🇺🇸' },
-  { value: 'pt' as const, label: 'Português', flag: '🇧🇷' },
-]
 
 const THEME_OPTIONS: Array<{ value: Theme; label: string; icon: typeof Sun }> = [
   { value: 'light', label: 'Claro', icon: Sun },
@@ -269,6 +264,7 @@ export function AdminUserDropdown({ user }: AdminUserDropdownProps) {
                 <div className="relative">
                   <DropdownMenuItem
                     icon={Globe}
+                    expanded={activeSubmenu === 'language'}
                     label={t('common:language')}
                     rightElement={
                       <div className="flex items-center gap-1">
@@ -285,26 +281,9 @@ export function AdminUserDropdown({ user }: AdminUserDropdownProps) {
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
-                        className="overflow-hidden"
-                        style={{ backgroundColor: resolvedTheme === 'light' ? 'rgba(0,0,0,0.05)' : 'rgba(0,0,0,0.2)' }}
+                        className="overflow-hidden px-2 pb-2 pt-1"
                       >
-                        {LANGUAGE_OPTIONS.map((opt) => {
-                          const isActive = language === opt.value
-                          return (
-                            <button
-                              key={opt.value}
-                              onClick={() => { setLanguage(opt.value) }}
-                              className="w-full flex items-center gap-3 px-10 py-2 text-xs transition-colors"
-                              style={{ color: isActive ? 'var(--color-accent)' : (resolvedTheme === 'light' ? 'var(--color-legacy-334155)' : 'rgba(255,255,255,0.8)') }}
-                              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = hoverBackground }}
-                              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
-                            >
-                              <span>{opt.flag}</span>
-                              <span>{opt.label}</span>
-                              {isActive && <Check className="h-3 w-3 ml-auto" />}
-                            </button>
-                          )
-                        })}
+                        <LanguagePanel language={language} onLanguageChange={setLanguage} />
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -337,11 +316,13 @@ interface DropdownMenuItemProps {
   onClick: () => void
   rightElement?: React.ReactNode
   hoverBackground: string
+  expanded?: boolean
 }
 
-function DropdownMenuItem({ icon: Icon, label, onClick, rightElement, hoverBackground }: DropdownMenuItemProps) {
+function DropdownMenuItem({ icon: Icon, label, onClick, rightElement, hoverBackground, expanded }: DropdownMenuItemProps) {
   return (
     <motion.button
+      aria-expanded={expanded}
       onClick={onClick}
       className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors text-gray-900 dark:text-white"
       whileHover={{ x: 2, backgroundColor: hoverBackground }}

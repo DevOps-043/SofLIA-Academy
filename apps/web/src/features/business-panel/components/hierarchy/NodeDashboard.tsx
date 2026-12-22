@@ -1,5 +1,8 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { AcademyWave, trackGlass } from '@/core/components/panel/AcademyWave'
+import { useMotionSafe } from '@/lib/utils/motion'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Edit2, Layers3, Network, Users } from 'lucide-react'
@@ -22,6 +25,7 @@ interface NodeDashboardProps {
 export function NodeDashboard({ nodeId }: NodeDashboardProps) {
   const { t } = useTranslation('business')
   const { t: tc } = useTranslation('common')
+  const { disableHeavy } = useMotionSafe()
   const theme = useBusinessPanelTheme()
   const state = useNodeDashboardState(nodeId)
   const commonProps = { nodeId, state, t, tc }
@@ -51,14 +55,11 @@ export function NodeDashboard({ nodeId }: NodeDashboardProps) {
     <main className={styles.page} style={hierarchyVariables}>
       <div className={styles.dashboard}>
         <section
-          className={`${styles.hero} ${styles.nodeHero}`}
-          style={{ background: theme.heroBackground, borderColor: theme.heroBorderColor }}
+          className={`${styles.hero} ${glass.hero} ${glass.glint} ${styles.nodeHero}`}
+          onPointerMove={trackGlass}
           aria-labelledby="node-dashboard-title"
         >
-          <div className={styles.heroAtmosphere} aria-hidden="true" />
-          <div className={styles.heroRingLarge} aria-hidden="true" />
-          <div className={styles.heroRingSmall} aria-hidden="true" />
-          <div className={styles.heroDot} aria-hidden="true" />
+          <AcademyWave still={disableHeavy} />
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>{getHierarchyTypeLabel(node.type, t)}</p>
             <h1 id="node-dashboard-title" className={styles.heroTitle}>{node.name}</h1>

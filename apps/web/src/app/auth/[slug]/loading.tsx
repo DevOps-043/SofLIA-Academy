@@ -1,22 +1,18 @@
-import { Loader2 } from 'lucide-react';
-import {
-  AuthExperience,
-  authExperienceStyles,
-} from '@/features/auth/components/AuthExperience';
+import { AuthShell } from '../AuthShell'
+import { Loader2 } from 'lucide-react'
 
 export default function Loading() {
   return (
-    <AuthExperience>
-      <div className={authExperienceStyles.content}>
-        <div className={authExperienceStyles.header}>
-          <span className={authExperienceStyles.iconBadge}>
-            <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
-          </span>
-          <p className={authExperienceStyles.subtitle}>
-            Preparando el acceso de tu organización…
-          </p>
-        </div>
+    <AuthShell
+      organization={{ identity: null, style: {}, registration: false }}
+    >
+      <div
+        role="status"
+        className="flex min-h-64 flex-col items-center justify-center gap-4"
+      >
+        <Loader2 className="h-7 w-7 animate-spin" aria-hidden />
+        <p>Preparando el acceso de tu organización…</p>
       </div>
-    </AuthExperience>
-  );
+    </AuthShell>
+  )
 }

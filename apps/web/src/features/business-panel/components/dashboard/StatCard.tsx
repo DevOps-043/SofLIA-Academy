@@ -1,4 +1,7 @@
 'use client'
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
+
 
 import type { ComponentType, CSSProperties } from 'react'
 import { ArrowUpRight, ChartNoAxesCombined } from 'lucide-react'
@@ -43,7 +46,8 @@ export function StatCard({
   const content = (
     <article
       id={id}
-      className={`${styles.statCard} ${href ? styles.statCardInteractive : ''}`}
+      onPointerMove={disableHeavy?undefined:trackGlass}
+      className={`${glass.glint} ${styles.statCard} ${href ? styles.statCardInteractive : ''}`}
       style={{
         '--stat-accent': theme?.actionColor || 'var(--dashboard-action)',
         animationDelay: entranceDelayMs > 0 ? `${entranceDelayMs}ms` : undefined,

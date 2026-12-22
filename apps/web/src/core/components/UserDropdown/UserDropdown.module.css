@@ -522,47 +522,14 @@
   transform: rotate(90deg);
 }
 
-.submenu {
-  display: grid;
-  gap: 0.18rem;
-  padding: 0.15rem 0.55rem 0.35rem 2rem;
-}
-
-.submenuOption {
-  display: flex;
-  min-height: 1.95rem;
-  align-items: center;
-  gap: 0.45rem;
-  border: 1px solid transparent;
-  border-radius: 0.6rem;
-  padding: 0.35rem 0.5rem;
-  color: var(--user-muted);
-  background: transparent;
-  cursor: pointer;
-  font-size: 0.62rem;
-}
-
-.submenuOption:hover,
-.submenuOption:focus-visible,
-.submenuActive {
-  border-color: color-mix(in srgb, var(--user-accent) 15%, transparent);
-  outline: none;
-  color: var(--user-text);
-  background: color-mix(in srgb, var(--user-accent) 6%, transparent);
-}
-
-.submenuActive {
-  color: var(--user-accent);
-}
-
-.submenuCheck {
-  margin-left: auto;
+.languagePanel {
+  padding: 0.3rem 0.45rem 0.55rem;
 }
 
 .preferences {
   display: grid;
   flex: 1;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(5.5rem, 1fr) auto;
   gap: 0.5rem;
   padding-top: 0.25rem;
 }

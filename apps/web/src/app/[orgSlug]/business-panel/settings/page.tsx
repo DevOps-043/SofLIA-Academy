@@ -2,19 +2,17 @@
 
 import { motion } from 'framer-motion'
 import { BusinessSettings } from '@/features/business-panel/components/BusinessSettings'
-import { useTranslation } from 'react-i18next'
+import { useMotionSafe } from '@/lib/utils/motion'
 
 export default function BusinessPanelSettingsPage() {
-  const { t } = useTranslation('business')
+  const { disableHeavy } = useMotionSafe()
   
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={disableHeavy ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       className="w-full"
     >
-
-      
       <BusinessSettings />
     </motion.div>
   )

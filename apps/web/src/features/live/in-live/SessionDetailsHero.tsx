@@ -1,5 +1,8 @@
 "use client";
 
+import glass from "@/core/components/panel/AcademyGlass.module.css";
+import { AcademyWave, trackGlass } from "@/core/components/panel/AcademyWave";
+import { useMotionSafe } from "@/lib/utils/motion";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,13 +22,14 @@ interface SessionDetailsHeroProps {
 
 export function SessionDetailsHero({ session, now, children }: SessionDetailsHeroProps) {
   const { t, i18n } = useTranslation("instructor");
+  const { disableHeavy } = useMotionSafe();
   const live = session.status === "live";
   const webinar = session.session_type === "webinar";
   const date = sessionDateParts(session.starts_at, i18n.language);
   const typeLabel = webinar ? t("inLive.card.webinar", "Webinar") : t("inLive.card.meeting", "Reunión");
 
   return (
-    <header className={cn(styles.hero, live && styles.isLive)}>
+    <header onPointerMove={trackGlass} className={cn(glass.hero, glass.glint, styles.hero, live && styles.isLive)}>
       {session.course_thumbnail_url && (
         <div className={styles.heroImage} aria-hidden="true">
           <Image src={session.course_thumbnail_url} alt="" fill priority sizes="(max-width: 1024px) 100vw, 75vw" />
@@ -33,6 +37,7 @@ export function SessionDetailsHero({ session, now, children }: SessionDetailsHer
       )}
       <span className={styles.heroShade} aria-hidden="true" />
 
+      {!session.course_thumbnail_url && <AcademyWave still={disableHeavy} />}
       <div className={styles.badges}>
         <span className={cn(styles.badge, live && styles.badgeLive)}>
           {live ? <span className={styles.liveDot} aria-hidden="true" /> : <Radio size={12} aria-hidden="true" />}

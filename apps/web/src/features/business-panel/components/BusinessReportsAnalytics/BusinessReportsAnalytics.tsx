@@ -56,6 +56,7 @@ export function BusinessReportsAnalytics({ orgSlug }: BusinessReportsAnalyticsPr
 
   const t: ReportsAnalyticsT = (key) => tRaw(key)
   const reportsVariables: ReportsAnalyticsVariables = {
+    '--reports-primary': theme.primaryColor,
     '--reports-accent': theme.accentColor,
     '--reports-action': theme.actionColor,
     '--reports-border': theme.borderColor,
@@ -80,7 +81,6 @@ export function BusinessReportsAnalytics({ orgSlug }: BusinessReportsAnalyticsPr
           canGenerateInsights={canGenerateInsights}
           hasInsights={Boolean(insights)}
           locale={locale}
-          theme={theme}
           t={t}
           onExport={exportAnalytics}
           onGenerateInsights={generateInsights}

@@ -8,7 +8,6 @@ import {
   Filter,
   GraduationCap,
   LayoutGrid,
-  LibraryBig,
   List,
   Search,
 } from 'lucide-react'
@@ -46,8 +45,6 @@ export function CoursesPageContent() {
     viewMode,
     setViewMode,
     orgSlug,
-    heroBackground,
-    heroBorderColor,
     actionColor,
     onActionColor,
     accentColor,
@@ -65,7 +62,6 @@ export function CoursesPageContent() {
   if (isLoading) {
     return (
       <div className={styles.loadingPage} aria-label="Cargando catálogo de cursos">
-        <div className={`${styles.skeleton} ${styles.skeletonHero}`} />
         <div className={`${styles.skeleton} ${styles.skeletonStats}`} />
         <div className={`${styles.skeleton} ${styles.skeletonToolbar}`} />
         <div className={styles.skeletonGrid}>
@@ -101,33 +97,6 @@ export function CoursesPageContent() {
       transition={interfaceTransition}
       className={styles.contentStack}
     >
-      <motion.section
-        data-tour-id="business-panel-courses--hero"
-        initial={{ opacity: 0, y: disableHeavy ? 0 : 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={interfaceTransition}
-        className={styles.hero}
-        style={{ background: heroBackground, borderColor: heroBorderColor }}
-        aria-labelledby="courses-page-title"
-      >
-        <div className={styles.heroAtmosphere} aria-hidden="true" />
-        <div className={styles.heroRingLarge} aria-hidden="true" />
-        <div className={styles.heroRingSmall} aria-hidden="true" />
-        <div className={styles.heroDot} aria-hidden="true" />
-
-        <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}>{t('courses.badge')}</p>
-          <h1 id="courses-page-title" className={styles.heroTitle}>
-            {t('courses.title')}
-          </h1>
-          <p className={styles.heroDescription}>{t('courses.subtitle')}</p>
-        </div>
-
-        <div className={styles.heroIcon} aria-hidden="true">
-          <BookOpen />
-        </div>
-      </motion.section>
-
       <div data-tour-id="business-panel-courses--stats" className={styles.statsSurface}>
         {courseStats.map((stat, index) => (
           <CourseStatCard key={stat.title} {...stat} delay={index} />

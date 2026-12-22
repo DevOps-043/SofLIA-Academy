@@ -1,3 +1,4 @@
+import { useMotionSafe } from '@/lib/utils/motion'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { ReportsAnalyticsResponse } from '../../types/reports-analytics.types'
 import { ChartShell } from './ChartShell'
@@ -11,6 +12,7 @@ interface LearningTrendChartProps {
 }
 
 export function LearningTrendChart({ data, theme, t }: LearningTrendChartProps) {
+  const { disableHeavy } = useMotionSafe()
   const trendData = data.learning.completionsTrend
 
   return (
@@ -35,7 +37,7 @@ export function LearningTrendChart({ data, theme, t }: LearningTrendChartProps) 
               contentStyle={{ backgroundColor: theme.cardBg, borderColor: theme.borderColor, color: theme.textColor, fontSize: 12 }}
               formatter={(value) => [value, t('reportsAnalytics.funnel.completed')]}
             />
-            <Area
+            <Area isAnimationActive={!disableHeavy} animationDuration={620} animationBegin={0}
               type="monotone"
               dataKey="value"
               stroke={theme.successColor}
