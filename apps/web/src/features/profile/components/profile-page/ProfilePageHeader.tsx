@@ -1,5 +1,7 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import { motion } from 'framer-motion'
 import Image from 'next/image'
 import { ArrowLeft, Save } from 'lucide-react'
@@ -15,7 +17,7 @@ interface ProfilePageHeaderProps {
 export function ProfilePageHeader({ saving, goBack, handleSave }: ProfilePageHeaderProps) {
   const { t } = useTranslation('common')
   return (
-    <header className={styles.nav}>
+    <header className={`${styles.nav} ${glass.glint}`} onPointerMove={trackGlass}>
       <div className={styles.navGroup}>
         <motion.button
           aria-label={t('profile.header.back')}

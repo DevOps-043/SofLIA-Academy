@@ -1,5 +1,7 @@
 "use client";
 
+import glass from "@/core/components/panel/AcademyGlass.module.css";
+import { trackGlass } from "@/core/components/panel/AcademyWave";
 import { motion } from "framer-motion";
 import { ArrowLeft, Building2, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
@@ -45,7 +47,8 @@ export function LearnPageHeader({
       className={styles.shell}
     >
       <div
-        className={styles.navbar}
+        className={`${styles.navbar} ${disableHeavyEffects ? "" : glass.glint}`}
+        onPointerMove={disableHeavyEffects ? undefined : trackGlass}
         style={
           headerBg
             ? ({ "--learn-card-bg": headerBg } as React.CSSProperties)

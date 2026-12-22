@@ -1173,3 +1173,16 @@
     transition-duration: 1ms;
   }
 }
+
+.sidebarWindow, .collapsedRail {
+  --glass-accent: var(--learn-accent);
+  font-family: var(--font-inter-tight), sans-serif;
+  border-radius: 1.6rem;
+}
+.sidebarMobile { border-radius: 0 1.6rem 1.6rem 0; }
+.sectionTabs, .sectionTab, .panelClose, .headerAction { border-radius: 2rem; }
+.treeTitle, .notesTitle { letter-spacing: -.02em; }
+@media (prefers-reduced-motion: no-preference) {
+  .sectionTab svg, .treeAction svg, .notesAction svg { transition: transform .3s ease; }
+  .sectionTab:hover svg, .treeAction:hover svg, .notesAction:hover svg { transform: scale(1.08); }
+}

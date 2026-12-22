@@ -307,3 +307,30 @@
     transition: none;
   }
 }
+
+.navbar {
+  --glass-accent: var(--learn-accent);
+  border-radius: 2rem;
+  font-family: var(--font-inter-tight), sans-serif;
+}
+.backButton, .utilityAction, .progressCard { border-radius: 2rem; }
+.title { letter-spacing: -.025em; }
+.mobileNav {
+  left: .5rem;
+  right: .5rem;
+  bottom: .35rem;
+  border-radius: 1.65rem;
+  border: 1px solid var(--learn-card-border);
+  background:
+    linear-gradient(115deg, color-mix(in srgb, var(--learn-accent) 7%, transparent), transparent 60%),
+    color-mix(in srgb, var(--learn-card-bg) 94%, transparent);
+  color: var(--learn-text);
+  box-shadow: inset 0 1px 1px #ffffff24, 0 8px 28px #061b3126;
+}
+.mobileNav > div { padding: .45rem .3rem; gap: .1rem; }
+.mobileNav > div > button { padding-inline: .12rem; border-radius: 1.15rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .backButton svg, .mobileNav button svg { transition: transform .3s ease; }
+  .backButton:hover svg { transform: translateX(-2px); }
+  .mobileNav button:active svg { transform: scale(.92); }
+}

@@ -1,5 +1,8 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
+import statusStyles from '@/core/components/panel/AcademyStatus.module.css'
 import { useRouter } from 'next/navigation'
 import { AlertCircle, Lock } from 'lucide-react'
 import type { LearnPageLogicResult } from '@/features/courses/hooks/useLearnPageLogic'
@@ -67,8 +70,8 @@ export function CourseLearnPageShell({ logic }: CourseLearnPageShellProps) {
 
   if (hasAccess === false) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-carbon-900 p-4">
-        <div className="max-w-md w-full bg-carbon-800 rounded-2xl border border-gray-500/30 p-8 text-center">
+      <div className={statusStyles.page}>
+        <div className={`${statusStyles.card} ${glass.glint}`} onPointerMove={trackGlass}>
           <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
             <Lock className="w-8 h-8 text-red-500" />
           </div>
@@ -82,10 +85,9 @@ export function CourseLearnPageShell({ logic }: CourseLearnPageShellProps) {
           <p className="text-white/60 mb-6">
             Para acceder al contenido de este curso, primero debes adquirirlo o inscribirte en él.
           </p>
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className={statusStyles.actions}>
             <button
               onClick={() => router.push(courseDetailPath)}
-              className="flex-1 bg-accent hover:bg-accent/90 text-white font-medium py-3 px-6 rounded-lg transition-colors"
             >
               Ver Curso
             </button>
@@ -99,7 +101,6 @@ export function CourseLearnPageShell({ logic }: CourseLearnPageShellProps) {
                   router.push(dashboardPath)
                 }
               }}
-              className="flex-1 bg-primary hover:bg-primary/90 text-white font-medium py-3 px-6 rounded-lg transition-colors"
             >
               Ir al Dashboard
             </button>

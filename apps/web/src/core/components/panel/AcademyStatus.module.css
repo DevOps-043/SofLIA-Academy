@@ -1,0 +1,107 @@
+.page {
+  --glass-accent: var(--org-accent-color, var(--color-accent));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-height: 100dvh;
+  padding: clamp(1rem, 4vw, 3rem);
+  font-family: var(--font-inter-tight), sans-serif;
+  background:
+    radial-gradient(
+      ellipse at 85% 15%,
+      color-mix(in srgb, var(--glass-accent) 15%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(140deg, #06111e, #0b2436);
+}
+.card {
+  position: relative;
+  width: min(100%, 36rem);
+  min-width: 0;
+  padding: clamp(1.45rem, 4vw, 2.65rem);
+  background: linear-gradient(135deg, #ffffff0f, transparent), #071726aa;
+  border: 1px solid #ffffff2b;
+  box-shadow:
+    0 2rem 5rem #03122050,
+    inset 0 1px 0 #ffffff1f;
+  border-radius: 2rem;
+  color: white;
+  text-align: center;
+  overflow-wrap: anywhere;
+  backdrop-filter: blur(24px) saturate(135%);
+}
+.card > h1,
+.card > h2 {
+  font:
+    350 clamp(2rem, 4vw, 3.3rem)/1.05 var(--font-newsreader),
+    serif;
+  letter-spacing: -0.04em;
+  margin-bottom: 1rem;
+  color: #f9fcff;
+}
+.card > p {
+  color: #c6d7e4;
+  line-height: 1.55;
+}
+.actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+.actions > *,
+.card > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 3rem;
+  padding: 0.75rem 1.4rem;
+  border-radius: 2rem;
+  font-size: 0.9rem;
+  font-weight: 550;
+  color: #06192a;
+  background: #f5fafc;
+}
+.actions > :nth-child(2) {
+  background: #ffffff0d;
+  color: #f5fafc;
+  border: 1px solid #ffffff30;
+}
+.other {
+  text-align: left;
+  padding: clamp(0.85rem, 4vw, 1.45rem);
+}
+.other > div {
+  min-width: 0;
+}
+.path {
+  width: min(100%, 42rem);
+  text-align: left;
+  background: #ffffffea;
+  color: #0b2436;
+}
+.path > h1,
+.path > p {
+  color: inherit;
+}
+:global(.dark) .path {
+  background: #0b2035ee;
+  color: #f4f9ff;
+}
+.path button {
+  border-radius: 1.8rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .actions > *,
+  .card > button {
+    transition:
+      translate 0.25s ease,
+      box-shadow 0.25s ease;
+  }
+  .actions > *:hover,
+  .card > button:hover {
+    translate: 0 -2px;
+    box-shadow: 0 6px 24px #06152455;
+  }
+}

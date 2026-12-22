@@ -1,13 +1,17 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
+import statusStyles from '@/core/components/panel/AcademyStatus.module.css'
 import { useParams, useRouter } from 'next/navigation'
 import { ShieldX, LogOut, Mail, Building2, ChevronRight, Shield, Users } from 'lucide-react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { useOrganization } from '@/core/hooks/useOrganization'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import type { Organization } from '@/core/stores/organizationStore'
 
 export default function SuspendedPage() {
+  const reduceMotion = useReducedMotion()
   const params = useParams()
   const router = useRouter()
   const orgSlug = params?.orgSlug as string
@@ -40,18 +44,18 @@ export default function SuspendedPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-900 to-gray-800 p-4">
+    <div className={statusStyles.page}>
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        initial={reduceMotion ? false : { opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="max-w-lg w-full space-y-4"
+        className="max-w-lg min-w-0 w-full space-y-4"
       >
         {/* Main Card */}
-        <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 text-center shadow-2xl">
+        <div className={`${statusStyles.card} ${glass.glint}`} onPointerMove={trackGlass}>
           {/* Icon */}
           <motion.div
-            initial={{ scale: 0 }}
+            initial={reduceMotion ? false : { scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ type: 'spring', stiffness: 200, delay: 0.2 }}
             className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center"
@@ -60,7 +64,7 @@ export default function SuspendedPage() {
           </motion.div>
 
           <h1 className="text-2xl font-bold text-white mb-3">
-            Acceso Suspendido
+            Acceso suspendido
           </h1>
           <p className="text-gray-300 mb-2 leading-relaxed">
             Tu acceso a la organización{' '}
@@ -71,21 +75,19 @@ export default function SuspendedPage() {
             Si crees que esto es un error, contacta al administrador de tu organización.
           </p>
 
-          <div className="flex flex-col gap-3">
+          <div className={statusStyles.actions}>
             <a
               href={`mailto:soporte@soflia.com?subject=Cuenta%20suspendida%20en%20${orgSlug}&body=Mi%20cuenta%20ha%20sido%20suspendida%20en%20la%20organizaci%C3%B3n%20${orgSlug}.%20Solicito%20revisi%C3%B3n.`}
-              className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-white font-medium transition-all"
             >
               <Mail className="w-4 h-4" />
-              Contactar Soporte
+              Contactar soporte
             </a>
 
             <button
               onClick={handleLogout}
-              className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 font-medium transition-all"
             >
               <LogOut className="w-4 h-4" />
-              Cerrar Sesión
+              Cerrar sesión
             </button>
           </div>
         </div>
@@ -93,10 +95,10 @@ export default function SuspendedPage() {
         {/* Other Organizations */}
         {otherOrgs.length > 0 && (
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-5 shadow-xl"
+            className={`${statusStyles.card} ${statusStyles.other} ${glass.glint}`} onPointerMove={trackGlass}
           >
             <div className="flex items-center gap-2 mb-4">
               <Building2 className="w-4 h-4 text-accent" />

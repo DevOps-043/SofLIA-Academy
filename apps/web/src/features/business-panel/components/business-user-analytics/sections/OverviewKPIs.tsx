@@ -1,5 +1,7 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import type { ComponentType } from 'react'
 import { BadgeCheck, BookOpenCheck, Clock3, LibraryBig } from 'lucide-react'
 import type { BusinessUserAnalyticsResponse } from '@/features/business-panel/types/business-user-analytics.types'
@@ -76,7 +78,7 @@ function ProgressCard({
 
   return (
     <article
-      className={styles.kpiCard}
+      className={`${styles.kpiCard} ${glass.sheet} ${glass.glint}`} onPointerMove={trackGlass}
     >
       <div className={styles.progressOverview}>
         <div className={styles.progressRing}>
@@ -158,7 +160,7 @@ function KPICard({
 }) {
   return (
     <article
-      className={styles.kpiCard}
+      className={`${styles.kpiCard} ${glass.sheet} ${glass.glint}`} onPointerMove={trackGlass}
     >
       <div className={styles.kpiIcon}>
         <Icon className="h-4 w-4" />

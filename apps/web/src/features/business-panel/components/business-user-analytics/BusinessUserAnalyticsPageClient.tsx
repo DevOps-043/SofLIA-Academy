@@ -1,5 +1,6 @@
 'use client'
 
+import { AcademyPageHero } from '@/core/components/panel/AcademyPageHero'
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { ArrowLeft, ChartNoAxesCombined, Download, Loader2, RefreshCw } from 'lucide-react'
@@ -288,7 +289,7 @@ export function BusinessUserAnalyticsPageClient({
     <div className={styles.content}>
       {/* ── Header — hidden when embedded (the modal provides its own header) ── */}
       {!embedded && (
-        <header className={styles.hero}>
+        <AcademyPageHero as="header" className={styles.hero}>
           <div className={styles.heroIdentity}>
             {showBackButton && (
               <button
@@ -340,7 +341,7 @@ export function BusinessUserAnalyticsPageClient({
               </button>
             </div>
           )}
-        </header>
+        </AcademyPageHero>
       )}
 
       {/* Toolbar compacta de exportación en modo embedded (opt-in): el header

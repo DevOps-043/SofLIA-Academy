@@ -1,5 +1,6 @@
 "use client";
 
+import styles from "./LearnPageHeader.module.css";
 import { motion } from "framer-motion";
 import { BookOpen, ChevronLeft, ChevronRight, StickyNote } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -36,7 +37,7 @@ export function LearnPageMobileNav({
     <motion.div
       initial={disableHeavyEffects ? false : { y: 100, opacity: 0 }}
       animate={disableHeavyEffects ? undefined : { y: 0, opacity: 1 }}
-      className={`fixed bottom-0 left-0 right-0 z-50 md:hidden bg-white/95 dark:bg-carbon-800/95 border-t border-gray-200 dark:border-gray-500/30 ${disableHeavyEffects ? '' : 'backdrop-blur-lg shadow-2xl'}`}
+      className={`${styles.mobileNav} fixed z-50 md:hidden ${disableHeavyEffects ? '' : 'backdrop-blur-lg shadow-2xl'}`}
       style={{
         paddingBottom: "max(env(safe-area-inset-bottom), 8px)",
         height: "calc(70px + max(env(safe-area-inset-bottom), 8px))",
@@ -56,7 +57,7 @@ export function LearnPageMobileNav({
           } : undefined}
         >
           <BookOpen className="w-5 h-5" />
-          <span className="text-xs font-medium">{t("mobileNav.material")}</span>
+          <span className="max-w-full truncate text-xs font-medium">{t("mobileNav.material")}</span>
         </button>
 
         <button

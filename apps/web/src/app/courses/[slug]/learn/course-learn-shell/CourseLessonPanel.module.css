@@ -212,3 +212,16 @@
     transition-duration: 1ms;
   }
 }
+
+.lessonPanel { --glass-accent: var(--learn-accent); }
+.tabsTrack, .tab, .tabIcon { border-radius: 2rem; }
+.tabLabel { font-family: var(--font-inter-tight), sans-serif; }
+@media (prefers-reduced-motion: no-preference) {
+  .lessonPanel:not(.lessonPanelLite) .tabIcon svg { transition: transform .35s cubic-bezier(.2,.74,.2,1); }
+  .lessonPanel:not(.lessonPanelLite) .tab:hover svg { transform: scale(1.1); }
+  .lessonPanel:not(.lessonPanelLite) .tabActive .tabLabel { animation: tabSettle .32s ease-out; }
+}
+@keyframes tabSettle {
+  from { opacity: .6; translate: 0 2px; }
+  to { opacity: 1; translate: 0 0; }
+}

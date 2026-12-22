@@ -90,10 +90,9 @@ describe('DialogueComposer', () => {
     )
 
     const textarea = screen.getByPlaceholderText('activities.dialogue.placeholder')
-    expect(textarea.parentElement).toHaveStyle({
-      backgroundColor: 'rgba(255,255,255,0.06)',
-      border: '1px solid rgba(255,255,255,0.14)',
-    })
+    const surface = textarea.parentElement!.style
+    expect(surface.getPropertyValue('--course-lia-input')).toBe('rgba(255,255,255,0.06)')
+    expect(surface.getPropertyValue('--course-lia-input-border')).toBe('rgba(255,255,255,0.14)')
     // En modo oscuro el texto usa `--color-bg-light` (blanco en ambos modos),
     // garantizando contraste sobre la superficie oscura del input.
     expect(textarea).toHaveStyle({

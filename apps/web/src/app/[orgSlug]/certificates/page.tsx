@@ -1,5 +1,8 @@
 'use client'
 
+import { AcademyPageHero } from '@/core/components/panel/AcademyPageHero'
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import type { CSSProperties } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
@@ -187,7 +190,7 @@ export default function OrgCertificatesPage() {
           {t('certificates.backToPanel')}
         </button>
 
-        <section className={styles.hero}>
+        <AcademyPageHero className={styles.hero}>
           <div className={styles.heroContent}>
             <p className={styles.heroEyebrow}>
               <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -195,7 +198,7 @@ export default function OrgCertificatesPage() {
             </p>
             <h1 className={styles.heroTitle}>{t('certificates.pageTitle')}</h1>
           </div>
-        </section>
+        </AcademyPageHero>
 
         <header className={styles.sectionHeader}>
           <h2 className={styles.sectionTitle}>{t('certificates.sectionTitle')}</h2>
@@ -216,7 +219,7 @@ export default function OrgCertificatesPage() {
         )}
 
         {certificates.length === 0 ? (
-          <div className={styles.emptyState}>
+          <div className={`${styles.emptyState} ${glass.sheet} ${glass.glint}`} onPointerMove={trackGlass}>
             <span className={styles.stateIcon}>
               <BadgeCheck className="h-5 w-5" aria-hidden="true" />
             </span>
@@ -287,7 +290,7 @@ function CertificateCard({
   const isAnyDownloading = downloadingId !== null
 
   return (
-    <article className={styles.certificateCard}>
+    <article className={`${styles.certificateCard} ${glass.sheet} ${glass.glint}`} onPointerMove={trackGlass}>
       <div className={styles.cardAccent} aria-hidden="true" />
 
       <div className={styles.previewStage}>

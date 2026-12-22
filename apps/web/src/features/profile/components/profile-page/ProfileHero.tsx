@@ -1,5 +1,8 @@
 'use client'
 
+import { AcademyPageHero } from '@/core/components/panel/AcademyPageHero'
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import { motion } from 'framer-motion'
 import Image from 'next/image'
 import { AlertCircle, BookOpen, Briefcase, Calendar, Camera, Check, GraduationCap, Mail, Trash2, User } from 'lucide-react'
@@ -36,7 +39,7 @@ export function ProfileHero({
   const emailStatusColor = profile.email_verified ? colors.success : colors.warning
 
   return (
-    <section className={styles.hero}>
+    <AcademyPageHero className={styles.hero}>
       <div className={styles.heroGrid}>
         <motion.div
           animate={{ opacity: 1, scale: 1 }}
@@ -153,7 +156,7 @@ export function ProfileHero({
           ].map(stat => {
             const StatIcon = stat.icon
             return (
-              <div key={stat.label} className={styles.statCard}>
+              <div key={stat.label} className={`${styles.statCard} ${glass.glint}`} onPointerMove={trackGlass}>
                 <span className={styles.statIcon}>
                   <StatIcon className="h-4 w-4" aria-hidden="true" />
                 </span>
@@ -164,6 +167,6 @@ export function ProfileHero({
           })}
         </motion.div>
       </div>
-    </section>
+    </AcademyPageHero>
   )
 }

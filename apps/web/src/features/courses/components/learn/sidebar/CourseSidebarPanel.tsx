@@ -1,5 +1,7 @@
 "use client";
 
+import glass from "@/core/components/panel/AcademyGlass.module.css";
+import { trackGlass } from "@/core/components/panel/AcademyWave";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -170,7 +172,8 @@ export function CourseSidebarPanel({
               animate={isMobile ? { x: 0 } : { width: 368, opacity: 1 }}
               exit={isMobile ? { x: "-100%" } : { width: 0, opacity: 0 }}
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className={`${styles.sidebarWindow} ${
+              onPointerMove={trackGlass}
+              className={`${glass.glint} ${styles.sidebarWindow} ${
                 isMobile ? styles.sidebarMobile : ""
               }`}
               style={{

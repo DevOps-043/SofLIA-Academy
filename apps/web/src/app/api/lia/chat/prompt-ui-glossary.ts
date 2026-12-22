@@ -113,11 +113,6 @@ Ruta base: /business-panel
     - Subir logo de la empresa
     - Agregar firma digital
     - Cambiar colores del certificado
-  - **Suscripción (BusinessSubscriptionPlans)**:
-    - Ver plan actual
-    - Comparar planes disponibles
-    - Gestión de métodos de pago
-    - Historial de facturas
 
 **7. PROGRESO (/business-panel/progress)**
 - **BusinessTeamProgress**: Vista de progreso por equipos de la jerarquía

@@ -1,5 +1,7 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import type { CSSProperties } from 'react'
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
@@ -136,7 +138,7 @@ export default function CertificateVerifyPage() {
           </div>
         ) : validation ? (
           <div className={styles.verifyGrid}>
-            <aside className={styles.detailsCard}>
+            <aside className={`${styles.detailsCard} ${glass.glint}`} onPointerMove={trackGlass}>
               <header className={styles.detailsHeader}>
                 <span
                   className={`${styles.statusBadge} ${
@@ -235,7 +237,7 @@ export default function CertificateVerifyPage() {
               </div>
             </aside>
 
-            <section className={styles.documentPanel} aria-label="Certificado verificado">
+            <section className={`${styles.documentPanel} ${glass.glint}`} onPointerMove={trackGlass} aria-label="Certificado verificado">
               <header className={styles.documentPanelHeader}>
                 <span className={styles.documentLabel}>
                   <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />

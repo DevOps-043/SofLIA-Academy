@@ -1,5 +1,7 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useCallback, useState, type CSSProperties } from 'react'
@@ -141,7 +143,7 @@ export function NoteEditorPageClient({
   return (
     <div className={styles.page} style={editorVars}>
       <header className={styles.navShell}>
-        <div className={styles.navbar}>
+        <div className={`${styles.navbar} ${glass.glint}`} onPointerMove={trackGlass}>
           <button
             type="button"
             onClick={goBack}
@@ -274,7 +276,7 @@ function SidePanelCard({
   children: React.ReactNode
 }) {
   return (
-    <section className={styles.sideCard}>
+    <section className={`${styles.sideCard} ${glass.glint}`} onPointerMove={trackGlass}>
       <div className={styles.sideCardHeader}>
         <p>{label}</p>
         {action}

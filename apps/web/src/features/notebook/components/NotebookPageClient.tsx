@@ -1,5 +1,8 @@
 'use client'
 
+import { AcademyPageHero } from '@/core/components/panel/AcademyPageHero'
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import { useCallback, useState, type CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
@@ -130,7 +133,7 @@ export function NotebookPageClient({ orgSlug }: NotebookPageClientProps) {
       <OrgNavbar />
 
       <div className={styles.main}>
-        <section className={styles.hero}>
+        <AcademyPageHero className={styles.hero}>
           <div className={styles.heroIdentity}>
             <button
               type="button"
@@ -155,9 +158,9 @@ export function NotebookPageClient({ orgSlug }: NotebookPageClientProps) {
             <Plus className="h-4 w-4" />
             {t('newNote.button')}
           </button>
-        </section>
+        </AcademyPageHero>
 
-        <section className={styles.controlDeck} aria-label={t('pageTitle')}>
+        <section className={`${styles.controlDeck} ${glass.sheet} ${glass.glint}`} onPointerMove={trackGlass} aria-label={t('pageTitle')}>
           {mainView === 'timeline' && (
             <div className={styles.search}>
               <Search className={styles.searchIcon} aria-hidden="true" />

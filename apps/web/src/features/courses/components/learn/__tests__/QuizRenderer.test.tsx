@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { QuizRenderer } from '../QuizRenderer'
@@ -48,8 +48,26 @@ vi.mock('react-i18next', () => ({
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
+
+const context = { lessonId: 'lesson-1', activityId: 'activity-1', slug: 'course-slug' }
+
+// El servidor califica. El navegador solo envía las selecciones y los identificadores.
+function mockSubmission(score: number, count: number) {
+  const submit = vi.fn<typeof fetch>(async () => Response.json({
+    result: {
+      score, pointsEarned: score, attemptsRemaining: 2, maxAttempts: 3,
+      perQuestion: Array.from({ length: count }, (_, index) => ({
+        questionId: 'question-' + (index + 1), correctAnswer: 0, explanation: null,
+      })),
+    },
+  }))
+  vi.stubGlobal('fetch', submit)
+  return submit
+}
 
 describe('QuizRenderer', () => {
   const quizData = [
@@ -106,15 +124,23 @@ describe('QuizRenderer', () => {
     ).not.toBeDisabled()
   })
 
-  it('submits once every question is answered and shows a passed summary', () => {
-    render(<QuizRenderer quizData={quizData} totalPoints={2} />)
+  it('submits once every question is answered and shows a passed summary', async () => {
+    const submit = mockSubmission(2, 2)
+    render(<QuizRenderer {...context} quizData={quizData} totalPoints={2} />)
 
     fireEvent.click(screen.getByRole('radio', { name: /RMF/i }))
     fireEvent.click(screen.getByRole('button', { name: /siguiente/i }))
     fireEvent.click(screen.getByRole('radio', { name: /Documentar controles/i }))
     fireEvent.click(screen.getByRole('button', { name: /enviar respuestas/i }))
 
-    expect(screen.getByText(/aprobado/i)).toBeInTheDocument()
+    expect(await screen.findByText(/^aprobado$/i)).toBeInTheDocument()
+    expect(submit).toHaveBeenCalledTimes(1)
+    const [endpoint, request] = submit.mock.calls[0]
+    expect(endpoint).toBe('/api/courses/course-slug/lessons/lesson-1/quiz/submit')
+    expect(request?.method).toBe('POST')
+    const payload = JSON.parse(String(request?.body))
+    expect(payload.answers).toEqual({ 'question-1': 0, 'question-2': 0 })
+    expect(payload).not.toHaveProperty('quizData')
     expect(screen.getByText(/2 de 2 correctas/i)).toBeInTheDocument()
   })
 
@@ -213,11 +239,12 @@ describe('QuizRenderer', () => {
     expect(onRequestQuizFeedback).toHaveBeenCalledTimes(1)
   })
 
-  it('requests read-only SofLIA feedback when the submitted quiz has errors', () => {
+  it('requests read-only SofLIA feedback when the submitted quiz has errors', async () => {
+    mockSubmission(0, 1)
     const onRequestQuizFeedback = vi.fn()
 
     render(
-      <QuizRenderer
+      <QuizRenderer {...context}
         quizData={[quizData[0]]}
         onRequestQuizFeedback={onRequestQuizFeedback}
         totalPoints={1}
@@ -227,30 +254,30 @@ describe('QuizRenderer', () => {
     fireEvent.click(screen.getByRole('radio', { name: /RMA/i }))
     fireEvent.click(screen.getByRole('button', { name: /enviar respuestas/i }))
 
-    expect(onRequestQuizFeedback).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(onRequestQuizFeedback).toHaveBeenCalledTimes(1))
     expect(onRequestQuizFeedback.mock.calls[0]?.[0]).toContain(
       'Risk Management Framework',
     )
   })
 
-  it('does not mark the correct option when a user submits a wrong answer', () => {
-    render(<QuizRenderer quizData={[quizData[0]]} totalPoints={1} />)
+  it('does not mark the correct option when a user submits a wrong answer', async () => {
+    mockSubmission(0, 1)
+    render(<QuizRenderer {...context} quizData={[quizData[0]]} totalPoints={1} />)
 
     fireEvent.click(screen.getByRole('radio', { name: /RMA/i }))
     fireEvent.click(screen.getByRole('button', { name: /enviar respuestas/i }))
 
-    expect(screen.getByLabelText(/incorrecto/i)).toBeInTheDocument()
+    expect(await screen.findByLabelText(/incorrecto/i)).toBeInTheDocument()
     expect(screen.queryByLabelText(/^correcto$/i)).not.toBeInTheDocument()
   })
 
   it('runs the mobile Kahoot mode workflow and counts timer correctly', async () => {
-    const originalWidth = window.innerWidth
-    Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 375 })
+    vi.stubGlobal('innerWidth', 375)
     window.dispatchEvent(new Event('resize'))
 
     vi.useFakeTimers()
-
-    render(<QuizRenderer quizData={quizData} totalPoints={2} />)
+    mockSubmission(2, 2)
+    render(<QuizRenderer {...context} quizData={quizData} totalPoints={2} />)
 
     expect(screen.getByText(/Cuestionario Listo/i)).toBeInTheDocument()
     const startButton = screen.getByRole('button', { name: /Comenzar Cuestionario/i })
@@ -278,11 +305,11 @@ describe('QuizRenderer', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: /Documentar controles/i }))
 
-    fireEvent.click(screen.getByRole('button', { name: /Enviar respuestas/i }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Enviar respuestas/i }))
+    })
 
     expect(screen.getByText(/Aprobado/i)).toBeInTheDocument()
 
-    vi.useRealTimers()
-    Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: originalWidth })
   })
 })

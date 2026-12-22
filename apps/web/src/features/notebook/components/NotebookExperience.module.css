@@ -1,4 +1,7 @@
 .page {
+  --glass-accent: var(--notebook-accent);
+  --glass-card: var(--notebook-card);
+  font-family: var(--font-inter-tight), sans-serif;
   --org-nav-max-width: 92rem;
   min-height: 100vh;
   overflow-x: clip;
@@ -15,7 +18,6 @@
       transparent 28rem
     ),
     var(--notebook-surface);
-  font-family: var(--font-system-ui);
 }
 
 .main {
@@ -25,52 +27,15 @@
 }
 
 .hero {
-  position: relative;
+  --dashboard-accent: var(--notebook-accent);
+  --dashboard-primary: var(--notebook-action);
   display: flex;
   min-height: 10.5rem;
   align-items: center;
   justify-content: space-between;
   gap: 2rem;
-  overflow: hidden;
-  border: 1px solid var(--notebook-hero-border);
-  border-radius: clamp(1.5rem, 3vw, 2.25rem);
   padding: clamp(1.1rem, 2.2vw, 1.65rem) clamp(1.25rem, 3vw, 3rem);
-  color: var(--notebook-inverse-text);
-  background: var(--notebook-hero);
-  box-shadow:
-    0 2rem 5rem color-mix(in srgb, var(--notebook-action) 16%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 0.12);
-  isolation: isolate;
-}
-
-.hero::before {
-  position: absolute;
-  z-index: -1;
-  width: 22rem;
-  height: 22rem;
-  top: -13rem;
-  right: -3rem;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 4.5rem rgb(255 255 255 / 0.024),
-    0 0 0 9rem rgb(255 255 255 / 0.015);
-  content: "";
-  pointer-events: none;
-}
-
-.hero::after {
-  position: absolute;
-  z-index: -1;
-  right: 2.65rem;
-  bottom: 1.8rem;
-  width: 0.36rem;
-  height: 0.36rem;
-  border-radius: 50%;
-  background: var(--notebook-accent);
-  box-shadow: 0 0 1.1rem var(--notebook-accent);
-  content: "";
-  pointer-events: none;
+  color: #fff;
 }
 
 .heroIdentity {
@@ -1913,5 +1878,27 @@
   .filterMenu,
   .modalSelectMenu {
     animation-duration: 1ms;
+  }
+}
+
+.hero .heroSubtitle { color: #dae9f3; font-size: .94rem; }
+.hero .heroAction { background: #f7fafc; color: #0b2436; border-radius: 2rem; }
+.hero .heroAction:is(:hover,:focus-visible) { background: #dcefed; color: #071928; }
+.treePanel, .noteCard, .taskCard, .modalPanel {
+  border-radius: 1.45rem;
+  background-color: color-mix(in srgb, var(--notebook-card) 86%, transparent);
+  box-shadow: inset 0 1px 1px #ffffff28, 0 10px 32px #0016310c;
+}
+.noteTitle { letter-spacing: -.025em; }
+.cardTop { min-height: 2.6rem; }
+.taskTitle, .emptyTitle, .modalTitle {
+  font: 400 1.8rem/1.15 var(--font-newsreader), serif;
+  letter-spacing: -.04em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .noteCard, .taskCard { transition: translate .32s ease, border-color .25s ease, box-shadow .35s ease; }
+  .noteCard:is(:hover,:focus-visible), .taskCard:focus-within {
+    translate: 0 -2px;
+    border-color: color-mix(in srgb,var(--notebook-accent) 48%,var(--notebook-border));
   }
 }

@@ -70,3 +70,31 @@ El panel de organización y el espacio de instructores comparten [AcademyGlass](
 ## Entrega del logo de Hub
 
 La fuente de escritorio es [el render transparente de 1100 px](../apps/web/public/evolution-glass.webp). El script [render-products](../apps/web/scripts/render-products.mjs) genera la [miniatura del ecosistema](../apps/web/public/products/hub.png). En SofLIA-HUB se usa el mismo recorte a 1024 px en public/assets/Icono.png. Seguir docs/operations/identidad-hub.md en ese proyecto al renovar los recursos de instalación. Academy conserva su símbolo institucional y las organizaciones conservan sus propias marcas.
+
+## Academy · segunda etapa de interfaces
+
+El componente [AcademyPageHero](../apps/web/src/core/components/panel/AcademyPageHero.tsx) reúne los encabezados de perfil, certificados, analítica personal y apuntes. Conserva la paleta de organización, la onda decorativa y el brillo que sigue al puntero. El movimiento se reduce según la preferencia del dispositivo. [AcademyStatus](../apps/web/src/core/components/panel/AcademyStatus.module.css) define la presentación de los estados de acceso y cursos no disponibles.
+
+| Área | Cambio visible | Comprobación funcional |
+| --- | --- | --- |
+| Perfil | Barra flotante, foto, indicadores, pestañas y panel de datos personales y seguridad | Revisar cambios de contraseña y restricciones de cuentas externas |
+| Certificados | Galería, estado vacío, detalle y verificación | Conservar el documento, la impresión y la descarga de PDF |
+| Analítica personal | Encabezado, indicadores, selector de periodo y secciones de gráficas | Comprobar la vista independiente y la vista incrustada |
+| Cuaderno | Búsqueda, filtros, árbol y tarjetas de notas | Abrir una nota, filtrar por curso y volver al listado |
+| Editor | Barra de navegación, hoja de lectura y paneles auxiliares | Mantener el área de escritura y el guardado sin animación |
+| Aula | Cabecera, progreso, pestañas de lección, menú lateral y controles móviles | Verificar lecciones anterior y siguiente, apuntes, material y modo de efectos reducidos |
+| Acceso | Suspensión, curso no disponible, acceso restringido y prerrequisitos de ruta | Respetar el rol y la identidad de cada organización al cambiar de espacio |
+
+### Retirada del panel de suscripciones
+
+Se retiraron el resumen de plan, el selector mensual y anual, las tarjetas, la comparación, los diálogos comerciales y la lógica exclusiva del panel. La [ruta antigua](../apps/web/src/app/%5BorgSlug%5D/business-panel/subscription/plans/page.tsx) redirige a la configuración de la misma organización. El glosario y los metadatos de SofLIA dejan de ofrecer esas acciones. Se conservan la página comercial pública, los registros de suscripción, las API y los controles de acceso por plan. No se requiere migración de datos.
+
+### Correcciones de pruebas y validación
+
+- Las cuatro pruebas de cuestionarios usan el contexto de curso y lección y esperan la calificación del servidor simulado. Cubren aprobación, retroalimentación, respuesta incorrecta y temporizador móvil. El envío se comprueba sin incluir la clave de respuestas.
+- La actividad interactiva comprueba el mensaje y contexto enviados al chat. Una prueba separada valida la persistencia mediante el servicio de evaluación simulado.
+- La prueba de diálogo oscuro comprueba las variables CSS del campo compartido, además del color de texto y del cursor.
+- Vitest resuelve los alias específicos antes del alias general. Se retiró un archivo vacío de navegación. La cobertura se mantiene en los tres archivos de avance, bloqueo de video y atajos.
+- Dos casos comprueban la redirección del panel retirado con organizaciones distintas.
+
+Desde apps/web, ejecutar Vitest con los filtros src/features/notebook, src/features/profile, src/features/certificates, src/features/business-panel, src/features/courses, src/app/courses y legacy-page.test.ts. En Node 26 se utilizó NODE_OPTIONS=--no-experimental-webstorage para que jsdom gestione el almacenamiento local. En la rama de publicación pasaron las 684 pruebas de las seis áreas y las dos pruebas adicionales de redirección. Las comprobaciones de interfaz utilizaron datos simulados y anchuras de 320, 390, 1024 y 1360 px. La comprobación global de TypeScript conserva errores fuera de los archivos modificados.

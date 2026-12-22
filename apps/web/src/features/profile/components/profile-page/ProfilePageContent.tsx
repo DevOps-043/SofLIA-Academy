@@ -1,5 +1,7 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import { useEffect, type CSSProperties } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { ToastNotification } from '@/core/components/ToastNotification/ToastNotification'
@@ -100,7 +102,7 @@ export function ProfilePageContent(logic: ProfilePageLogic) {
 
           <ProfileTabs activeTab={activeTab} canEditCredentials={canEditCredentials} setActiveTab={setActiveTab} />
 
-          <div className={styles.contentCard}>
+          <div className={`${styles.contentCard} ${glass.sheet} ${glass.glint}`} onPointerMove={trackGlass}>
             <AnimatePresence initial={false}>
               {activeTab === 'personal' || !canEditCredentials ? (
                 <ProfilePersonalTab formData={formData} handleInputChange={handleInputChange} colors={colors} />

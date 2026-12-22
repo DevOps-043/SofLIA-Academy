@@ -1,5 +1,7 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import type { CSSProperties } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -251,7 +253,7 @@ export default function CertificateDetailPage() {
         </div>
 
         <div className={styles.detailGrid}>
-          <section className={styles.documentPanel} aria-label="Documento del certificado">
+          <section className={`${styles.documentPanel} ${glass.glint}`} onPointerMove={trackGlass} aria-label="Documento del certificado">
             <header className={styles.documentPanelHeader}>
               <span className={styles.documentLabel}>
                 <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -267,7 +269,7 @@ export default function CertificateDetailPage() {
             </div>
           </section>
 
-          <aside className={styles.detailsCard}>
+          <aside className={`${styles.detailsCard} ${glass.glint}`} onPointerMove={trackGlass}>
             <header className={styles.detailsHeader}>
               <span className={`${styles.statusBadge} ${styles.statusValid}`}>
                 <ShieldCheck className="h-3 w-3" aria-hidden="true" />

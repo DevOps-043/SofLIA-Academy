@@ -1,5 +1,7 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { BookOpen, FileText, Sparkles } from 'lucide-react'
@@ -76,7 +78,7 @@ export function NotebookNoteCard({
       <button
         type="button"
         onClick={() => onOpen(item.note.noteId)}
-        className={styles.noteCard}
+        className={`${styles.noteCard} ${glass.glint}`} onPointerMove={trackGlass}
       >
         <div className={styles.cardTop}>
           <h3 className={styles.noteTitle}>

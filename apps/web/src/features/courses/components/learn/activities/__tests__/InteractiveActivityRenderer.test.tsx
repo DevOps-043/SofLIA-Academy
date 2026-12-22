@@ -1,10 +1,17 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { InteractiveActivityRenderer } from '../InteractiveActivityRenderer'
+import { useActivitySubmission } from '../useActivitySubmission'
 import type { LearnActivity } from '../../types'
+
+const openLia = vi.fn()
+const sendMessage = vi.fn()
+vi.mock('@/features/courses/context/LiaCourseContext', () => ({
+  useLiaCourse: () => ({ openLia, liaChat: { sendMessage }, isLiaChatLoading: false, courseContext: null }),
+}))
 
 function createJsonResponse(payload: unknown) {
   return new Response(JSON.stringify(payload), {
@@ -37,7 +44,7 @@ describe('InteractiveActivityRenderer', () => {
   }
 
   beforeEach(() => {
-    global.fetch = vi.fn((input: RequestInfo | URL) => {
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
       const requestUrl =
         typeof input === 'string'
           ? input
@@ -89,14 +96,15 @@ describe('InteractiveActivityRenderer', () => {
           submission: null,
         }),
       )
-    }) as typeof fetch
+    }))
   })
 
   afterEach(() => {
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
-  it('persists SofLIA evaluation through the activity validation endpoint', async () => {
+  it('opens SofLIA and sends the learner response with the activity context', async () => {
     const onSubmissionSaved = vi.fn()
 
     render(
@@ -120,9 +128,21 @@ describe('InteractiveActivityRenderer', () => {
     })
     fireEvent.click(evaluateButton)
 
-    await waitFor(() => {
-      expect(onSubmissionSaved).toHaveBeenCalledTimes(1)
-    })
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1))
+    expect(openLia).toHaveBeenCalledWith(true)
+    expect(sendMessage.mock.calls[0][0]).toContain('Mi respuesta validable')
+    expect(sendMessage.mock.calls[0][1]).toMatchObject({ lessonId: 'lesson-1' })
+  })
+
+  it('persists SofLIA evaluation through the activity validation endpoint', async () => {
+    const onSubmissionSaved = vi.fn()
+    const { result } = renderHook(() => useActivitySubmission({
+      activity, lessonId: 'lesson-1', onSubmissionSaved, slug: 'course-slug',
+    }))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    act(() => result.current.updateResponseText('Mi respuesta validable'))
+    await act(async () => result.current.validateWithSoflia())
+    expect(onSubmissionSaved).toHaveBeenCalledTimes(1)
 
     const validateCall = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
       ([input]) => String(input).includes('/validate'),

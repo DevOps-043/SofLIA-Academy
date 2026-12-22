@@ -1,4 +1,7 @@
 .page {
+  --glass-accent: var(--profile-accent);
+  --glass-card: var(--profile-surface);
+  font-family: var(--font-inter-tight), sans-serif;
   --profile-primary: var(--color-primary);
   --profile-accent: var(--color-accent);
   --profile-on-primary: var(--color-bg-light);
@@ -211,51 +214,10 @@
 }
 
 .hero {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--profile-accent) 28%, var(--profile-border));
-  border-radius: 1.85rem;
+  --dashboard-accent: var(--profile-accent);
+  --dashboard-primary: var(--profile-primary);
   padding: clamp(1.35rem, 3vw, 2.35rem);
-  background:
-    linear-gradient(
-      112deg,
-      color-mix(in srgb, var(--profile-primary) 82%, rgb(3 18 31)),
-      color-mix(in srgb, var(--profile-accent) 58%, var(--profile-primary))
-    );
-  box-shadow:
-    0 2rem 5rem color-mix(in srgb, var(--profile-canvas) 32%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 0.1);
-  isolation: isolate;
-}
-
-.hero::before,
-.hero::after {
-  position: absolute;
-  z-index: -1;
-  border: 1px solid rgb(255 255 255 / 0.13);
-  border-radius: 50%;
-  content: "";
-  pointer-events: none;
-}
-
-.hero::before {
-  width: 25rem;
-  height: 25rem;
-  top: -18rem;
-  right: -3rem;
-  box-shadow:
-    0 0 0 4rem rgb(255 255 255 / 0.025),
-    0 0 0 8rem rgb(255 255 255 / 0.018);
-}
-
-.hero::after {
-  width: 0.42rem;
-  height: 0.42rem;
-  right: 2.25rem;
-  bottom: 1.5rem;
-  border: 0;
-  background: var(--profile-accent);
-  box-shadow: 0 0 1.2rem var(--profile-accent);
+  color: #fff;
 }
 
 .heroGrid {
@@ -1077,4 +1039,18 @@
   .spinner {
     animation-duration: 1.5s;
   }
+}
+
+.nav { border-radius: 2rem; backdrop-filter: blur(24px) saturate(150%); }
+.heroGrid { min-width: 0; }
+.statCard { position: relative; background: #04152282; border-radius: 1.3rem; }
+.tabsBar { border-radius: 2rem; }
+.tab { border-radius: 2rem; }
+.sectionHeading, .securityTitle {
+  font-family: var(--font-newsreader), serif;
+  letter-spacing: -.025em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .statIcon, .tabIcon { transition: transform .32s ease; }
+  .statCard:hover .statIcon, .tab:hover .tabIcon { transform: translateY(-2px) scale(1.06); }
 }
