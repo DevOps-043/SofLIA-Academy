@@ -1,16 +1,11 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { AcademyWave, trackGlass } from '@/core/components/panel/AcademyWave'
+import { useMotionSafe } from '@/lib/utils/motion'
 import type { CSSProperties } from 'react'
 import { useEffect } from 'react'
-import {
-  AlertCircle,
-  ArrowRight,
-  Building2,
-  Palette,
-  RefreshCw,
-  Settings2,
-  ShieldCheck,
-} from 'lucide-react'
+import { AlertCircle, ArrowRight, Building2, Palette, RefreshCw, Settings2, ShieldCheck } from 'lucide-react'
 import { ToastNotification } from '@/core/components/ToastNotification/ToastNotification'
 import { useTour } from '@/features/tours'
 import { businessPanelSettingsTour } from '@/features/tours/config/business-panel-settings.tour'
@@ -22,6 +17,7 @@ import { useBusinessSettingsLogic } from './hooks/useBusinessSettingsLogic'
 import styles from './BusinessSettings.module.css'
 
 export function BusinessSettings() {
+  const { disableHeavy } = useMotionSafe()
   const theme = useBusinessPanelTheme()
   const { autoStartIfNeeded } = useTour(businessPanelSettingsTour)
   const {
@@ -46,7 +42,9 @@ export function BusinessSettings() {
   }, [autoStartIfNeeded, isLoading])
 
   const cssVariables = {
-    '--settings-page': theme.panelBg,
+    '--dashboard-primary': theme.primaryColor,
+    '--dashboard-accent': theme.accentColor,
+    '--glass-accent': theme.accentColor,
     '--settings-card': theme.cardBg,
     '--settings-input': theme.inputBg,
     '--settings-hover': theme.hoverBg,
@@ -58,7 +56,6 @@ export function BusinessSettings() {
     '--settings-accent': theme.actionColor,
     '--settings-on-accent': theme.onActionColor,
     '--settings-accent-soft': theme.actionSurface,
-    '--settings-hero': theme.heroBackground,
     '--settings-hero-text': theme.inverseTextColor,
     '--settings-hero-muted': theme.inverseSubtextColor,
     '--settings-danger': theme.dangerColor,
@@ -99,15 +96,17 @@ export function BusinessSettings() {
   return (
     <>
       <main className={styles.page} style={cssVariables}>
-        <header id="tour-settings-hero" className={styles.hero}>
+        <header
+          id="tour-settings-hero"
+          className={`${styles.hero} ${glass.hero} ${glass.glint}`}
+          onPointerMove={trackGlass}
+        >
+          <AcademyWave still={disableHeavy} />
           <div className={styles.heroCopy}>
-            <span className={styles.eyebrow}>
-              <Settings2 aria-hidden="true" />
-              Configuración de la organización
-            </span>
-            <h1 className={styles.heroTitle}>Un espacio claro para administrar tu operación.</h1>
+            <span className={styles.eyebrow}>Panel empresarial</span>
+            <h1 className={styles.heroTitle}>Configuración</h1>
             <p className={styles.heroSubtitle}>
-              Identidad, acceso y marca organizados por intención, sin ruido visual.
+              Administra los datos de tu organización y cómo accede tu equipo a Academy.
             </p>
           </div>
           <div className={styles.heroStatus}>
@@ -120,13 +119,17 @@ export function BusinessSettings() {
         </header>
 
         <div id="tour-settings-tabs" className={styles.workspace}>
-          <nav className={styles.rail} aria-label="Secciones de configuración">
+          <nav
+            className={`${styles.rail} ${glass.glint}`}
+            onPointerMove={trackGlass}
+            aria-label="Secciones de configuración"
+          >
             <div className={styles.railHeading}>
               <span>Áreas</span>
               <small>{tabs.length.toString().padStart(2, '0')}</small>
             </div>
             <div className={styles.railItems}>
-              {tabs.map((tab, index) => {
+              {tabs.map((tab) => {
                 const Icon = tab.icon
                 const isActive = tab.id === activeTab
                 return (
@@ -138,9 +141,6 @@ export function BusinessSettings() {
                     data-active={isActive}
                     onClick={() => setActiveTab(tab.id)}
                   >
-                    <span className={styles.railIndex}>
-                      {(index + 1).toString().padStart(2, '0')}
-                    </span>
                     <span className={styles.railIcon}>
                       <Icon aria-hidden="true" />
                     </span>
@@ -164,8 +164,12 @@ export function BusinessSettings() {
             )}
           </nav>
 
-          <section className={styles.canvas} aria-labelledby="settings-section-title">
-            <div className={styles.canvasHeader}>
+          <section
+            className={`${styles.canvas} ${glass.glint}`}
+            onPointerMove={trackGlass}
+            aria-labelledby="settings-section-title"
+          >
+            <div key={activeTab} className={styles.canvasHeader}>
               <span className={styles.canvasIcon}>
                 <ActiveIcon aria-hidden="true" />
               </span>

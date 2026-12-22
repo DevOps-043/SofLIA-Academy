@@ -444,6 +444,6 @@ export const config = {
   runtime: 'nodejs', // Usar Node.js runtime para soportar crypto y bcrypt
   matcher: [
     // Excluir: archivos estáticos, imágenes, y callbacks de OAuth para evitar loops de redirección
-    '/((?!_next/static|_next/image|favicon.ico|api/auth/callback|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|soflia3d\\.web\\.glb$|api/auth/callback|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }

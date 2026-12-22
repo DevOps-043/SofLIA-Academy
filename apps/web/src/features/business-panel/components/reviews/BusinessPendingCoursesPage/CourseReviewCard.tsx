@@ -1,5 +1,9 @@
 import { motion } from 'framer-motion'
-import { useBusinessPanelTheme } from '../../../hooks/useBusinessPanelTheme'
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
+import { useMotionSafe } from '@/lib/utils/motion'
+import styles from './Reviews.module.css'
+
 import { CourseReviewDetails } from './CourseReviewDetails'
 import { CourseReviewImage } from './CourseReviewImage'
 import type { ReviewCourseCardProps } from './types'
@@ -15,21 +19,18 @@ export function CourseReviewCard({
   onDelete,
   onReject,
 }: ReviewCourseCardProps) {
-  const panelTheme = useBusinessPanelTheme()
+  const { disableHeavy, interfaceTransition, interfaceStaggerSeconds } = useMotionSafe()
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 16 }}
+      initial={disableHeavy ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.04 }}
-      className="rounded-[28px] overflow-hidden border"
-      style={{
-        backgroundColor: panelTheme.cardBg,
-        borderColor: panelTheme.borderColor,
-        boxShadow: panelTheme.isDark
-          ? '0 18px 44px -26px rgba(0,0,0,0.55)'
-          : '0 18px 34px -28px rgba(15,23,42,0.18)',
+      transition={{
+        ...interfaceTransition,
+        delay: disableHeavy ? 0 : Math.min(index * interfaceStaggerSeconds, 0.12),
       }}
+      className={`${styles.card} ${glass.glint}`}
+      onPointerMove={trackGlass}
     >
       <CourseReviewImage course={course} labels={labels} />
       <CourseReviewDetails

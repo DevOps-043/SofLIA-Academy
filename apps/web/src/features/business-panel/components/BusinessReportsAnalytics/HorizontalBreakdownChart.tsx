@@ -1,3 +1,4 @@
+import { useMotionSafe } from '@/lib/utils/motion'
 import { memo, useMemo } from 'react'
 import { Bar, BarChart as RechartsBarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { ReportsAnalyticsBreakdownItem } from '../../types/reports-analytics.types'
@@ -11,6 +12,7 @@ export const HorizontalBreakdownChart = memo(function HorizontalBreakdownChart({
   data: Array<ReportsAnalyticsBreakdownItem & { fill: string }>
   theme: ThemeTokens
 }) {
+  const { disableHeavy } = useMotionSafe()
   const visibleData = useMemo(() => data.slice(0, 8), [data])
 
   return (
@@ -27,7 +29,7 @@ export const HorizontalBreakdownChart = memo(function HorizontalBreakdownChart({
           interval={0}
         />
         <Tooltip contentStyle={{ backgroundColor: theme.cardBg, borderColor: theme.borderColor, color: theme.textColor }} />
-        <Bar dataKey="value" radius={[0, 6, 6, 0]} fill={theme.actionColor}>
+        <Bar isAnimationActive={!disableHeavy} animationDuration={620} animationBegin={0} dataKey="value" radius={[0, 6, 6, 0]} fill={theme.actionColor}>
           {visibleData.map((entry) => <Cell key={entry.key} fill={entry.fill} />)}
         </Bar>
       </RechartsBarChart>

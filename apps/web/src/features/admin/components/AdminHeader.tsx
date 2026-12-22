@@ -1,4 +1,7 @@
 'use client'
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
+
 
 import { useMemo } from 'react'
 import Image from 'next/image'
@@ -69,13 +72,14 @@ export function AdminHeader({ onMenuClick, title }: AdminHeaderProps) {
       initial={{ y: -20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.3 }}
-      className="sticky top-0 z-[999] w-full border-b backdrop-blur-xl"
+      onPointerMove={trackGlass}
+      className={`${glass.top} ${glass.glint} ${glass.adminTop} top-0 z-[999]`}
       style={{
-        backgroundColor: navbarStyle.backgroundColor,
+        backgroundColor: `color-mix(in srgb, ${navbarStyle.backgroundColor} 82%, transparent)`,
         borderColor: navbarStyle.borderColor,
       }}
     >
-      <div className="mx-auto w-full max-w-[1920px] px-4 sm:px-6 lg:px-12">
+      <div className="mx-auto w-full max-w-[1920px] px-4 sm:px-6 lg:px-5">
         <div className="flex h-16 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <button

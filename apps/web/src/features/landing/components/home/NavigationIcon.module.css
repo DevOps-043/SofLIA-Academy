@@ -1,0 +1,87 @@
+.icon {
+  display: block;
+  flex: none;
+  pointer-events: none;
+}
+.icon g,
+.icon path,
+.longitude {
+  transform-origin: center;
+  transition: transform 0.52s cubic-bezier(0.2, 0.8, 0.25, 1.2);
+}
+.globe {
+  transform: rotate(-19deg);
+}
+.star {
+  transform-box: fill-box;
+}
+button[aria-expanded='true'] .upper {
+  transform: translateY(3.5px) rotate(45deg);
+  transform-origin: 12px 8.5px;
+}
+button[aria-expanded='true'] .lower {
+  transform: translateY(-3.5px) rotate(-45deg);
+  transform-origin: 12px 15.5px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .day,
+  .night {
+    animation: changeLight 0.5s cubic-bezier(0.16, 0.75, 0.25, 1.12);
+  }
+  @keyframes changeLight {
+    from {
+      opacity: 0.2;
+      transform: scale(0.6) rotate(-55deg);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  button:is(:hover, :focus-visible, [aria-expanded='true']) .globe {
+    transform: rotate(0deg);
+  }
+  button:is(:hover, :focus-visible) .longitude {
+    animation: spin 0.7s ease-in-out;
+  }
+  @keyframes spin {
+    50% {
+      transform: scaleX(0.1);
+    }
+  }
+  button:is(:hover, :focus-visible) .rays {
+    transform: rotate(45deg) scale(1.09);
+  }
+  button:is(:hover, :focus-visible) .star {
+    transform: scale(1.24) rotate(90deg);
+  }
+  a:is(:hover, :focus-visible) .arrow {
+    animation: drop 0.65s cubic-bezier(0.32, 0, 0.28, 1);
+  }
+  a:is(:hover, :focus-visible) .tray {
+    transform: translateY(1px);
+  }
+  @keyframes drop {
+    30% {
+      transform: translateY(-1px);
+    }
+    55% {
+      transform: translateY(3px);
+    }
+    80% {
+      transform: translateY(-0.5px);
+    }
+  }
+  a:is(:hover, :focus-visible) .door {
+    transform: translateX(1px);
+  }
+  a:is(:hover, :focus-visible) .enter {
+    transform: translateX(2.5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon * {
+    transition: none;
+  }
+}

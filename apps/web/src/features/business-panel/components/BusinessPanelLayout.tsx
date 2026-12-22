@@ -1,4 +1,6 @@
 'use client'
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+
 
 import type { CSSProperties } from 'react'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
@@ -202,7 +204,7 @@ function BusinessPanelLayoutInner({ children }: BusinessPanelLayoutProps) {
     <>
         <div
           key={styles?.selectedTheme || 'default-theme'}
-          className="business-panel-layout fixed inset-0 z-0 flex h-app-dynamic max-w-full flex-col overflow-hidden transition-all duration-300"
+          className={`${glass.frame} business-panel-layout fixed inset-0 z-0 flex h-app-dynamic max-w-full flex-col overflow-hidden transition-all duration-300`}
           style={{
             ...backgroundStyle,
             ...cssVariables,

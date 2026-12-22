@@ -1,4 +1,7 @@
 'use client'
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
+
 
 import { logger as techDebtLogger } from '@/lib/utils/logger'
 import Image from 'next/image'
@@ -146,9 +149,10 @@ export function BusinessPanelHeader({ onMenuClick }: BusinessPanelHeaderProps) {
       className="pointer-events-none absolute inset-x-0 top-0 z-[999] w-full bg-transparent px-3 pt-3 sm:px-4 lg:px-6"
     >
       <div
-        className="pointer-events-auto mx-auto flex h-16 w-full max-w-[1480px] items-center justify-between gap-3 rounded-[1.25rem] border px-3 shadow-[0_18px_48px_-32px_rgba(2,12,23,0.38)] backdrop-blur-2xl sm:px-4 lg:px-5"
+        onPointerMove={trackGlass}
+        className={`${glass.top} ${glass.glint} pointer-events-auto mx-auto flex h-16 w-full max-w-[1480px] items-center justify-between gap-3 rounded-[1.25rem] border px-3 shadow-[0_18px_48px_-32px_rgba(2,12,23,0.38)] backdrop-blur-2xl sm:px-4 lg:px-5`}
         style={{
-          backgroundColor: `color-mix(in srgb, ${navbarStyle.backgroundColor} 58%, transparent)`,
+          backgroundColor: `color-mix(in srgb, ${navbarStyle.backgroundColor} 78%, transparent)`,
           borderColor: navbarStyle.borderColor,
           boxShadow: `0 18px 48px -32px color-mix(in srgb, ${panelTheme.actionColor} 30%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-bg-light) 9%, transparent)`,
         }}
@@ -212,7 +216,7 @@ export function BusinessPanelHeader({ onMenuClick }: BusinessPanelHeaderProps) {
                 <h1
                   className="hidden min-w-0 truncate text-sm font-semibold tracking-[-0.01em] sm:block sm:max-w-[300px] lg:max-w-[360px]"
                   style={{
-                    fontFamily: 'var(--font-system-ui)',
+                    fontFamily: 'var(--font-inter-tight)',
                     color:
                       navbarStyle.color ||
                       (resolvedTheme === 'light'

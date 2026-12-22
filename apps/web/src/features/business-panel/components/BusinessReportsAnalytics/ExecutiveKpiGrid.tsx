@@ -1,9 +1,12 @@
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import {
-  AlertTriangle,
-  BookOpen,
-  CheckCircle,
-  Shield,
-  TrendingUp,
+  ChartNoAxesCombined,
+  CircleGauge,
+  GraduationCap,
+  ShieldCheck,
+  UserRoundCheck,
+  UserRoundMinus,
   Users,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -19,12 +22,12 @@ interface KpiCardProps {
 }
 
 const KPI_ICONS: Record<string, LucideIcon> = {
-  assignedUsers: Users,
-  activeUsers: TrendingUp,
-  averageProgress: BookOpen,
-  completionRate: CheckCircle,
-  atRiskUsers: AlertTriangle,
-  compliance: Shield,
+  assignedUsers: UserRoundCheck,
+  activeUsers: ChartNoAxesCombined,
+  averageProgress: CircleGauge,
+  completionRate: GraduationCap,
+  atRiskUsers: UserRoundMinus,
+  compliance: ShieldCheck,
 }
 
 function KpiCard({ kpi, icon: Icon, label }: KpiCardProps) {
@@ -60,7 +63,7 @@ export function ExecutiveKpiGrid({ data, t }: ExecutiveKpiGridProps) {
   const kpis = deriveExecutiveKpis(data, t)
 
   return (
-    <section className={styles.statsSurface} aria-label={t('reportsAnalytics.sections.executiveKpis')}>
+    <section className={`${styles.statsSurface} ${glass.glint}`} onPointerMove={trackGlass} aria-label={t('reportsAnalytics.sections.executiveKpis')}>
       {kpis.map((kpi) => {
         const Icon = KPI_ICONS[kpi.id] ?? Users
         return (

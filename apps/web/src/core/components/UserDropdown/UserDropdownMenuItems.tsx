@@ -2,18 +2,13 @@ import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { BadgeCheck, Building2, ChartNoAxesCombined, Check, Globe2, LayoutDashboard, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react'
 import { cn } from '@/shared/utils/cn'
+import { LanguagePanel } from '../LanguageSelector/LanguagePanel'
 import { LanguageSubmenu } from './LanguageSubmenu'
 import { MenuItem } from './MenuItem'
 import type { useUserDropdownLogic } from './useUserDropdownLogic'
 import styles from './UserDropdown.module.css'
 
 type UserDropdownLogic = ReturnType<typeof useUserDropdownLogic>
-
-const MOBILE_LANGUAGE_OPTIONS = [
-  { value: 'es' as const, labelKey: 'menu.languages.es', shortLabel: 'ES' },
-  { value: 'en' as const, labelKey: 'menu.languages.en', shortLabel: 'EN' },
-  { value: 'pt' as const, labelKey: 'menu.languages.pt', shortLabel: 'PT' },
-]
 
 const MOBILE_THEME_OPTIONS = [
   { value: 'light' as const, labelKey: 'menu.theme.light', icon: Sun },
@@ -85,7 +80,6 @@ export function UserDropdownMenuItems({ logic }: { logic: UserDropdownLogic }) {
           />
           <LanguageSubmenu
             activeSubmenu={logic.activeSubmenu}
-            accentColor={logic.accentColor}
             isMounted={logic.isMounted}
             language={logic.language}
             setActiveSubmenu={logic.setActiveSubmenu}
@@ -131,31 +125,7 @@ function MobilePreferenceSections({ logic }: { logic: UserDropdownLogic }) {
         </div>
       </PreferenceGroup>
 
-      <PreferenceGroup icon={Globe2} title={logic.t('menu.languages.title')}>
-        <div className={styles.preferenceGrid}>
-          {MOBILE_LANGUAGE_OPTIONS.map((option) => {
-            const isActive = logic.language === option.value
-            return (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => logic.setLanguage(option.value)}
-                aria-pressed={isActive}
-                className={cn(
-                  styles.preferenceButton,
-                  isActive && styles.preferenceButtonActive,
-                )}
-              >
-                <span className="text-sm font-bold">
-                  {option.shortLabel}
-                </span>
-                <span className={styles.preferenceOptionLabel}>{logic.t(option.labelKey)}</span>
-                {isActive && <Check className="h-3 w-3 shrink-0" />}
-              </button>
-            )
-          })}
-        </div>
-      </PreferenceGroup>
+      <LanguagePanel language={logic.language} onLanguageChange={logic.setLanguage} headingIcon={Globe2} />
     </div>
   )
 }

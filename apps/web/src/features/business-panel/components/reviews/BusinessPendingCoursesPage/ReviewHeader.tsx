@@ -1,4 +1,8 @@
-import { useBusinessPanelTheme } from '../../../hooks/useBusinessPanelTheme'
+import styles from './Reviews.module.css'
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { AcademyWave, trackGlass } from '@/core/components/panel/AcademyWave'
+import { useMotionSafe } from '@/lib/utils/motion'
+import { useTranslation } from 'react-i18next'
 
 interface ReviewHeaderProps {
   title: string
@@ -6,16 +10,21 @@ interface ReviewHeaderProps {
 }
 
 export function ReviewHeader({ title, subtitle }: ReviewHeaderProps) {
-  const panelTheme = useBusinessPanelTheme()
+  const { disableHeavy } = useMotionSafe()
+  const { t } = useTranslation('business')
 
   return (
-    <div id="tour-reviews-header" className="space-y-2">
-      <h1 className="text-4xl font-bold tracking-tight" style={{ color: panelTheme.textColor }}>
-        {title}
-      </h1>
-      <p className="text-base" style={{ color: panelTheme.subtextColor }}>
-        {subtitle}
-      </p>
-    </div>
+    <header
+      id="tour-reviews-header"
+      onPointerMove={trackGlass}
+      className={`${styles.hero} ${glass.hero} ${glass.glint}`}
+    >
+      <AcademyWave still={disableHeavy} />
+      <div>
+        <span>{t('dashboard.title')}</span>
+        <h1>{title}</h1>
+        <p>{subtitle}</p>
+      </div>
+    </header>
   )
 }

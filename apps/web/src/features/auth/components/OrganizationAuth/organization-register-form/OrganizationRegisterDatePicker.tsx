@@ -13,7 +13,7 @@ interface OrganizationRegisterDatePickerProps {
   value: string | null | undefined
   onChange: (value: string) => void
   registration: UseFormRegisterReturn
-  palette: OrganizationAuthPalette
+  palette: Pick<OrganizationAuthPalette,'primaryColor'|'focusColor'|'textColor'|'cardBg'|'borderColor'|'inputBgColor'>
   error?: string
   maxDate?: Date
 }
@@ -52,6 +52,7 @@ export function OrganizationRegisterDatePicker({
   const containerRef = useRef<HTMLDivElement>(null)
   const selectedDate = useMemo(() => parseIsoDate(value), [value])
   const initialViewDate = selectedDate || new Date(maxDate.getFullYear() - 25, maxDate.getMonth(), 1)
+  const [openAbove,setOpenAbove]=useState(false)
   const [isOpen, setIsOpen] = useState(false)
   const [pickerView, setPickerView] = useState<PickerView>('calendar')
   const [viewDate, setViewDate] = useState(
@@ -143,7 +144,7 @@ export function OrganizationRegisterDatePicker({
   }
 
   return (
-    <div ref={containerRef} className="space-y-1.5">
+    <div data-auth-field ref={containerRef} className="space-y-1.5">
       <label
         className="mb-1.5 block text-xs font-medium uppercase tracking-wider"
         htmlFor={`${id}-trigger`}
@@ -160,11 +161,14 @@ export function OrganizationRegisterDatePicker({
           type="button"
           aria-expanded={isOpen}
           aria-haspopup="dialog"
-          onClick={() => {
+          onClick={(event) => {
+            const rect=event.currentTarget.getBoundingClientRect()
+            const below=window.innerHeight-rect.bottom
+            setOpenAbove(below<412 && rect.top>below)
             setIsOpen((open) => !open)
             setPickerView('calendar')
           }}
-          className="flex h-[46px] w-full items-center gap-3 rounded-xl border px-4 text-left text-sm transition-all"
+          className="flex h-[52px] w-full items-center gap-3 rounded-xl border px-4 text-left text-sm transition-all"
           style={{
             backgroundColor: palette.inputBgColor,
             borderColor: isOpen ? palette.focusColor : error ? 'var(--color-error)' : palette.borderColor,
@@ -173,46 +177,37 @@ export function OrganizationRegisterDatePicker({
               : 'none',
             color: selectedDate
               ? palette.textColor
-              : `color-mix(in srgb, ${palette.textColor} 45%, transparent)`,
+              : `color-mix(in srgb, ${palette.textColor} 72%, transparent)`,
           }}
           whileTap={{ scale: 0.99 }}
         >
           <CalendarDays
             className="h-4 w-4 shrink-0"
-            style={{ color: isOpen ? palette.focusColor : `color-mix(in srgb, ${palette.textColor} 42%, transparent)` }}
+            style={{ color: isOpen ? palette.focusColor : `color-mix(in srgb, ${palette.textColor} 72%, transparent)` }}
           />
           <span className="min-w-0 flex-1 truncate capitalize">{displayValue}</span>
-          {selectedDate ? (
-            <motion.span
-              aria-label={t('datePicker.clear')}
-              className="rounded-md p-0.5"
-              onClick={(event) => {
-                event.stopPropagation()
-                onChange('')
-              }}
-              role="button"
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-            >
-              <X className="h-3.5 w-3.5" />
-            </motion.span>
-          ) : (
+          {selectedDate ? <span className="w-4"/> :
             <motion.span animate={{ rotate: isOpen ? 180 : 0 }}>
               <ChevronDown className="h-4 w-4" />
-            </motion.span>
-          )}
+            </motion.span>}
         </motion.button>
+        {selectedDate && <button type="button"
+          aria-label={t('datePicker.clear')}
+          className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-xl"
+          onClick={()=>{onChange('');setIsOpen(false)}}
+        ><X size={16}/></button>}
 
         <AnimatePresence>
           {isOpen ? (
             <motion.div
               role="dialog"
+              aria-hidden={!isOpen}
               aria-label={label}
               initial={{ opacity: 0, y: -8, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.96 }}
               transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-              className="absolute left-0 top-full z-[80] mt-2 w-[320px] max-w-[calc(100vw-48px)] overflow-hidden rounded-2xl border p-3 shadow-2xl backdrop-blur-xl"
+              className={`absolute left-0 z-[80] w-[320px] max-w-[78vw] max-h-[min(420px,75svh)] overflow-auto rounded-2xl border p-3 shadow-2xl backdrop-blur-xl ${openAbove?"bottom-full mb-2":"top-full mt-2"}`}
               style={{
                 backgroundColor: palette.cardBg,
                 borderColor: `color-mix(in srgb, ${palette.textColor} 15%, transparent)`,
@@ -277,6 +272,7 @@ export function OrganizationRegisterDatePicker({
                         <motion.button
                           key={date.toISOString()}
                           type="button"
+                          aria-label={new Intl.DateTimeFormat(locale,{dateStyle:'long'}).format(date)}
                           disabled={isDisabled}
                           onClick={() => handleSelectDate(date)}
                           className="relative flex h-9 items-center justify-center rounded-lg text-xs font-medium disabled:cursor-not-allowed disabled:opacity-20"
@@ -286,7 +282,7 @@ export function OrganizationRegisterDatePicker({
                               : isToday
                                 ? `color-mix(in srgb, ${palette.focusColor} 14%, transparent)`
                                 : 'transparent',
-                            color: isSelected ? '#fff' : palette.textColor,
+                            color: isSelected ? 'var(--org-action-text,var(--paper))' : palette.textColor,
                             opacity: isCurrentMonth ? 1 : 0.34,
                           }}
                           whileHover={isDisabled ? undefined : { scale: 1.08 }}

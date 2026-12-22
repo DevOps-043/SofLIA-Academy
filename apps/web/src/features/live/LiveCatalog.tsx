@@ -1,4 +1,7 @@
 "use client";
+import glass from "@/core/components/panel/AcademyGlass.module.css";
+import { AcademyWave, trackGlass } from "@/core/components/panel/AcademyWave";
+import { useMotionSafe } from "@/lib/utils/motion";
 import { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
@@ -83,6 +86,7 @@ export function LiveSessionsWidget({ orgSlug }: { orgSlug: string }) {
 }
 
 export function LiveCatalogPage({ orgSlug }: { orgSlug: string }) {
+  const { disableHeavy } = useMotionSafe();
   const { t } = useTranslation("instructor");
   const now = useSessionClock();
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
@@ -106,10 +110,8 @@ export function LiveCatalogPage({ orgSlug }: { orgSlug: string }) {
           <ArrowLeft size={15} /> {t("inLive.agenda.back", "Mi aprendizaje")}
         </Link>
         <InLiveSurface className={inLive.stack}>
-          <section className={inLive.hero} style={{ marginTop: 22 }} aria-labelledby="live-agenda-title">
-            <div className={inLive.heroAtmosphere} aria-hidden="true" />
-            <div className={inLive.heroRingLarge} aria-hidden="true" />
-            <div className={inLive.heroRingSmall} aria-hidden="true" />
+          <section onPointerMove={trackGlass} className={cn(inLive.hero, glass.hero, glass.glint)} style={{ marginTop: 22 }} aria-labelledby="live-agenda-title">
+            <AcademyWave still={disableHeavy} />
             <div className={inLive.heroCopy}>
               <p className={inLive.eyebrow}>{t("inLive.agenda.eyebrow", "Soflia In Live")}</p>
               <h1 id="live-agenda-title" className={inLive.heroTitle}>{t("inLive.agenda.title", "Tus sesiones síncronas")}</h1>

@@ -3,38 +3,41 @@ import { HomePageClient } from './HomePageClient'
 
 export const revalidate = 3600
 
+const title = 'SofLIA | Workforce Evolution'
+const description =
+  'Ayudamos a las organizaciones a transformar su forma de trabajar y desarrollar capacidades que perduran. Conoce SofLIA Checkup, Architect, Academy y Hub.'
+
 export const metadata: Metadata = {
-  title: 'SofLIA Academy | Evoluciona tu talento al ritmo de la tecnología',
-  description:
-    'Sistema de adopción organizacional de IA para cerrar la brecha de habilidades con upskilling, reskilling, práctica aplicada y medición.',
+  title,
+  description,
+  authors: [{ name: 'SofLIA' }],
   keywords: [
-    'adopción organizacional de IA',
-    'upskilling',
-    'reskilling',
-    'evolución del talento',
-    'brecha de habilidades',
+    'SofLIA',
+    'evolución del trabajo',
+    'Workforce Evolution',
+    'diseño del trabajo',
+    'desarrollo de capacidades',
   ],
   openGraph: {
-    title: 'SofLIA Academy | Evoluciona tu talento',
-    description:
-      'Cierra la brecha de habilidades con un sistema medible de adopción, práctica y evolución continua.',
+    title,
+    description,
+    siteName: 'SofLIA',
     type: 'website',
     locale: 'es_MX',
     images: [
       {
-        url: '/og.png',
+        url: '/products/academy.webp',
         width: 1200,
-        height: 630,
-        alt: 'SofLIA Academy — Evoluciona tu talento al ritmo de la tecnología',
+        height: 1200,
+        alt: 'SofLIA · Move to Evolve',
       },
     ],
   },
   twitter: {
-    card: 'summary_large_image',
-    title: 'SofLIA Academy | Evoluciona tu talento',
-    description:
-      'Sistema de adopción organizacional de IA para cerrar la brecha de habilidades.',
-    images: ['/og.png'],
+    card: 'summary',
+    title,
+    description,
+    images: ['/products/academy.webp'],
   },
 }
 

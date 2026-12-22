@@ -7,7 +7,7 @@
     "method": "Metodología",
     "services": "Capacidades",
     "clientAccess": "Acceso clientes",
-    "downloadHub": "Descargar Pulse Hub",
+    "downloadHub": "Descargar SofLIA Hub",
     "language": "Cambiar idioma",
     "toggleTheme": "Cambiar tema",
     "switchToLight": "Cambiar a modo claro",
@@ -108,7 +108,7 @@
       },
       {
         "id": "agent",
-        "name": "Pulse-Hub",
+        "name": "SofLIA Hub",
         "role": "Acompañamiento continuo",
         "description": "Acompaña a cada persona durante la aplicación, responde en contexto y ayuda a convertir conocimiento en desempeño."
       },

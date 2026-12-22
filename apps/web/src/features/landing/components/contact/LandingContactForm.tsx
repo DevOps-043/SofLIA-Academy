@@ -1,10 +1,11 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { Building2, CheckCircle, Mail, MessageSquare, Phone, Send, User, Users } from 'lucide-react';
+import { Building2, CheckCircle, Mail, Phone, Send, User } from 'lucide-react';
 import { useEffect, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLandingContactForm } from '../../hooks/useLandingContactForm';
+import { ContactSelect } from './ContactSelect';
 import formStyles from './LandingContactForm.module.css';
 
 type ContactFormTone = 'dark' | 'light' | 'home';
@@ -91,7 +92,7 @@ export function LandingContactForm({
           {t('landing.cta.success.title')}
         </h3>
         <p className={isDark ? 'text-white/60' : 'text-gray-600 dark:text-gray-300'}>
-          {t('landing.cta.success.description')}
+          {t(source === 'contact_page' ? 'landing.contactPage.form.success' : 'landing.cta.success.description')}
         </p>
       </motion.div>
     );
@@ -171,39 +172,8 @@ export function LandingContactForm({
 
       {extended && (
         <div className={gridClass}>
-          <label className={fieldClass}>
-            <span className="sr-only">{t('landing.contactPage.form.companySize')}</span>
-            <Users className={`${isHome ? '' : inputIconClass} ${iconClass}`} aria-hidden="true" />
-            <select
-              name="companySize"
-              value={formData.companySize}
-              onChange={(event) => updateField('companySize', event.target.value)}
-              className={`${inputClass} appearance-none`}
-            >
-              <option value="">{t('landing.contactPage.form.companySize')}</option>
-              <option value="1-50">{t('landing.contactPage.form.companySizeOptions.small')}</option>
-              <option value="51-250">{t('landing.contactPage.form.companySizeOptions.medium')}</option>
-              <option value="251-1000">{t('landing.contactPage.form.companySizeOptions.large')}</option>
-              <option value="1000+">{t('landing.contactPage.form.companySizeOptions.enterprise')}</option>
-            </select>
-          </label>
-
-          <label className={fieldClass}>
-            <span className="sr-only">{t('landing.contactPage.form.interest')}</span>
-            <MessageSquare className={`${isHome ? '' : inputIconClass} ${iconClass}`} aria-hidden="true" />
-            <select
-              name="interest"
-              value={formData.interest}
-              onChange={(event) => updateField('interest', event.target.value)}
-              className={`${inputClass} appearance-none`}
-            >
-              <option value="">{t('landing.contactPage.form.interest')}</option>
-              <option value="demo">{t('landing.contactPage.form.interestOptions.demo')}</option>
-              <option value="assessment">{t('landing.contactPage.form.interestOptions.assessment')}</option>
-              <option value="enterprise">{t('landing.contactPage.form.interestOptions.enterprise')}</option>
-              <option value="support">{t('landing.contactPage.form.interestOptions.support')}</option>
-            </select>
-          </label>
+          <ContactSelect name="companySize" value={formData.companySize} onChange={value => updateField('companySize', value)} />
+          <ContactSelect name="interest" value={formData.interest} onChange={value => updateField('interest', value)} />
         </div>
       )}
 
@@ -246,7 +216,7 @@ export function LandingContactForm({
           />
         ) : (
           <>
-            {t('landing.cta.form.submit')}
+            {t(source === 'contact_page' ? 'landing.contactPage.form.submit' : 'landing.cta.form.submit')}
             <Send size={20} />
           </>
         )}

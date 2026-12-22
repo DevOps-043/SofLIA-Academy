@@ -1,3 +1,4 @@
+import { useMotionSafe } from '@/lib/utils/motion'
 import { motion } from 'framer-motion'
 import type { CSSProperties } from 'react'
 import { BookOpen, CheckCircle2, Route, Users } from 'lucide-react'
@@ -8,6 +9,7 @@ import styles from '@/app/[orgSlug]/business-panel/courses/ContentPanel.module.c
 type MetricStyle = CSSProperties & { '--metric-accent': string }
 
 export function BusinessLearningPathStats({ logic }: { logic: BusinessLearningPathsLogic }) {
+  const { disableHeavy, interfaceTransition, interfaceStaggerSeconds } = useMotionSafe()
   const { t } = useTranslation('business')
   const { primaryColor, accentColor, successColor } = logic.theme
   const stats = [
@@ -24,9 +26,9 @@ export function BusinessLearningPathStats({ logic }: { logic: BusinessLearningPa
         return (
           <motion.div
             key={stat.label}
-            initial={{ opacity: 0, y: 8 }}
+            initial={disableHeavy ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.04 }}
+            transition={{ ...interfaceTransition, delay: disableHeavy ? 0 : index * interfaceStaggerSeconds }}
             className={styles.statItem}
             style={{ '--metric-accent': stat.color } as MetricStyle}
           >

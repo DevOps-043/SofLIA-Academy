@@ -1,5 +1,7 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import type { CSSProperties } from 'react'
 import { motion } from 'framer-motion'
 import {
@@ -64,7 +66,7 @@ function UserCard({ user, index, onEdit, onDelete, onStats, onResend, onSuspend,
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index * 0.035, 0.16), duration: 0.28, ease: 'easeOut' }}
-      className={styles.userCard}
+      className={`${styles.userCard} ${glass.glint}`} onPointerMove={trackGlass}
       style={cardStyle}
     >
       <header className={styles.userCardHeader}>

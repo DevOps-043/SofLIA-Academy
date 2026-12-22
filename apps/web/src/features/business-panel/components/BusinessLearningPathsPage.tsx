@@ -11,7 +11,6 @@ import { ToastNotification } from '@/core/components/ToastNotification/ToastNoti
 import { BusinessLearningPathAssignments } from './BusinessLearningPathsPage/Assignments'
 import { BusinessLearningPathCards } from './BusinessLearningPathsPage/Cards'
 import { BusinessLearningPathsFeedback } from './BusinessLearningPathsPage/Feedback'
-import { BusinessLearningPathsHero } from './BusinessLearningPathsPage/Hero'
 import { BusinessLearningPathsLoading } from './BusinessLearningPathsPage/LoadingState'
 import { BusinessLearningPathModals } from './BusinessLearningPathsPage/Modals'
 import { BusinessLearningPathsSearch } from './BusinessLearningPathsPage/Search'
@@ -46,7 +45,6 @@ export function BusinessLearningPathsPage() {
         animate={{ opacity: 1 }}
         className={styles.contentStack}
       >
-        <BusinessLearningPathsHero theme={logic.theme} />
         <BusinessLearningPathStats logic={logic} />
         <BusinessLearningPathsFeedback logic={logic} />
         <BusinessLearningPathsSearch logic={logic} />

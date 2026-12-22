@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createInstance } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
@@ -54,6 +54,19 @@ describe('public registration', () => {
     cleanup();
     useThemeStore.getState().setTheme('system');
     registerActionMock.mockReset();
+  });
+
+  it('selects and clears a birthday without a native date input', async () => {
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: common.demographics.dateOfBirth }));
+    const day = new Date(new Date().getFullYear() - 25, new Date().getMonth(), 12);
+    const name = new Intl.DateTimeFormat('es', { dateStyle: 'long' }).format(day);
+    await user.click(screen.getByRole('button', { name }));
+    const input = document.getElementById('dateOfBirth');
+    expect(input).toHaveValue([day.getFullYear(), String(day.getMonth()+1).padStart(2,'0'), '12'].join('-'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.click(screen.getByRole('button', { name: common.datePicker.clear }));
+    expect(input).toHaveValue('');
   });
 
   it('keeps the selected gender and entered values when switching themes', async () => {

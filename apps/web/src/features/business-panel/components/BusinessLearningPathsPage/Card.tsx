@@ -1,5 +1,8 @@
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
+import { useMotionSafe } from '@/lib/utils/motion'
 import { motion } from 'framer-motion'
-import { ChevronRight, Film, Layers, Lock, Sparkles, Users } from 'lucide-react'
+import { ChevronRight, Film, Route, Lock, Sparkles, Users } from 'lucide-react'
 import type { BusinessLearningPathItem, BusinessLearningPathsLogic, BusinessLearningPathsTranslate } from './types'
 import styles from '@/app/[orgSlug]/business-panel/courses/ContentPanel.module.css'
 
@@ -12,19 +15,20 @@ interface BusinessLearningPathCardProps {
 }
 
 export function BusinessLearningPathCard({ path, index, logic, t, onOpenVideos }: BusinessLearningPathCardProps) {
+  const { disableHeavy, interfaceTransition, interfaceStaggerSeconds } = useMotionSafe()
   const assignedCount = logic.assignmentsByPathId.get(path.id)?.length ?? 0
   const defaultRulesCount = logic.defaultRulesByPathId.get(path.id)?.length ?? 0
   return (
     <motion.article
       key={path.id}
-      initial={{ opacity: 0, y: 10 }}
+      initial={disableHeavy ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.04 }}
-      className={styles.pathCard}
+      transition={{ ...interfaceTransition, delay: disableHeavy ? 0 : Math.min(index * interfaceStaggerSeconds, 0.1) }}
+      className={`${styles.pathCard} ${glass.glint}`} onPointerMove={trackGlass}
     >
       <header className={styles.pathCardHeader}>
         <span className={styles.pathIcon} aria-hidden="true">
-          <Layers />
+          <Route />
         </span>
         <div className={styles.pathIdentity}>
           <h2>{path.title}</h2>

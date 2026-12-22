@@ -1,3 +1,5 @@
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
 import React from 'react';
 import { useParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -75,7 +77,7 @@ export const HierarchyTree: React.FC<HierarchyTreeProps> = ({ initialStructureId
       </section>
 
       <section className={styles.treeWorkspace}>
-        <aside className={styles.treeSidebar}>
+        <aside className={`${styles.treeSidebar} ${glass.glint}`} onPointerMove={trackGlass}>
           <div className={styles.treeSidebarHeader}>
             <span className={styles.treeSidebarIcon} aria-hidden="true">
               <Network />

@@ -1,5 +1,7 @@
 "use client";
 
+import glass from "@/core/components/panel/AcademyGlass.module.css";
+import { trackGlass } from "@/core/components/panel/AcademyWave";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import {
@@ -87,7 +89,7 @@ export function InstructorHome({ orgSlug, catalog }: { orgSlug: string; catalog:
         </header>
         <div className={styles.quickGrid}>
           {quickActions.map(({ id, icon: Icon, title, description }, index) => (
-            <Link key={id} href={`${base}/${id}`} className={styles.quickCard} style={{ animationDelay: `${index * 40}ms` }}>
+            <Link key={id} href={`${base}/${id}`} onPointerMove={trackGlass} className={`${styles.quickCard} ${glass.glint}`} style={{ animationDelay: `${index * 40}ms` }}>
               <span className={styles.quickIcon} aria-hidden="true"><Icon /></span>
               <span className={styles.quickCopy}><strong>{title}</strong><span>{description}</span></span>
               <ArrowUpRight className={styles.quickArrow} aria-hidden="true" />

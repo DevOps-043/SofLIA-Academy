@@ -264,6 +264,12 @@
   line-height: 1.6;
 }
 
+.card {
+  background: var(--live-sheet);
+  box-shadow: var(--live-depth);
+  border-radius: 1.55rem;
+}
+
 @media (max-width: 640px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);

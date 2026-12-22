@@ -7,7 +7,7 @@ type Translate = (key: string) => string;
 export function buildCountryOptions(): SelectOption[] {
   return COUNTRIES.map((country) => ({
     value: country.code,
-    label: `${country.flag} ${country.dialCode} ${country.name}`,
+    label: `${country.name}  ${country.dialCode}`,
     flag: country.flag,
   }));
 }

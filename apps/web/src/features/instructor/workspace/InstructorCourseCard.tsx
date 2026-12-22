@@ -1,5 +1,7 @@
 "use client";
 
+import glass from "@/core/components/panel/AcademyGlass.module.css";
+import { AcademyWave, trackGlass } from "@/core/components/panel/AcademyWave";
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
@@ -26,7 +28,7 @@ export function InstructorCourseCard({
   course, href, toolLabel, toolIcon: ToolIcon, ctaLabel, caption, index = 0, children,
 }: InstructorCourseCardProps) {
   return (
-    <article className={`${card.card} ${card.grid}`} style={{ "--card-delay": `${Math.min(index, 8) * 50}ms` } as CardStyle}>
+    <article onPointerMove={trackGlass} className={`${glass.glint} ${card.card} ${card.grid}`} style={{ "--card-delay": `${Math.min(index, 8) * 50}ms` } as CardStyle}>
       <Link className={card.clickTarget} href={href} aria-label={course.title} />
       <div className={card.media}>
         {course.thumbnail_url ? (
@@ -35,7 +37,7 @@ export function InstructorCourseCard({
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
           />
         ) : (
-          <div className={card.mediaFallback} aria-hidden="true"><BookOpen /></div>
+          <div className={card.mediaFallback} aria-hidden="true"><AcademyWave still /><BookOpen /></div>
         )}
         <span className={card.mediaShade} aria-hidden="true" />
         <span className={card.status}><ToolIcon aria-hidden="true" />{toolLabel}</span>

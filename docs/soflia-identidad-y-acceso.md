@@ -1,0 +1,72 @@
+# SofLIA · Identidad 3D y acceso
+
+Referencia para Academy, Architect y Hub. La implementación de referencia vive en `apps/web`. Las rutas de código que siguen parten de esa carpeta.
+
+## Familia de producto
+
+| Checkup | Architect | Academy | Hub |
+| --- | --- | --- | --- |
+| ![Cinta de verificación](../apps/web/public/products/checkup.png) | ![Capas de diseño](../apps/web/public/products/architect.png) | ![Red de SofLIA](../apps/web/public/products/academy.png) | ![Nudo de Hub](../apps/web/public/products/hub.png) |
+| Diagnóstico y priorización | Diseño del trabajo | Desarrollo de capacidades | Operación con IA |
+| Una cinta traza una marca de verificación para señalar la prioridad del diagnóstico. | Tres marcos separados representan los hallazgos, las responsabilidades y los recursos. | La red de SofLIA representa capacidades que se conectan en la práctica. | La cinta continua representa la coordinación entre personas y agentes. |
+
+Las funciones proceden del apartado 07 de Plataforma de Marca 2.0 y del vocabulario de Plataforma de Comunicación. Las formas son interpretaciones visuales. En la interfaz se usa **Academy** para el componente de aprendizaje.
+
+El archivo institucional [Logo.png](../apps/web/public/Logo.png) conserva su proporción y se usa en la navegación. La portada de SofLIA y el acceso general de Academy usan directamente [soflia3d.web.glb](../apps/web/public/soflia3d.web.glb) con sus texturas originales. Las organizaciones mantienen su logo y su paleta de acceso mediante `OrganizationAuthLayout`. El nudo que ocupaba la portada identifica ahora a Hub.
+
+## Integración en otra aplicación
+
+1. Para una imagen pequeña usa el PNG transparente de 256 × 256 de `public/products`. Para una imagen grande usa el WebP de 1200 × 1200 de esa carpeta. El WebP original de Hub se conserva en `public/evolution-glass.webp`. Usa proporción 1:1 y ajuste `contain`. El nombre del producto debe acompañar al icono.
+2. Para WebGL reutiliza `Sculpture.tsx`, `evolutionGlass.ts`, `productGlass.ts`, `academyModel.ts`, `logo-stage/ecosystem-tools.config.ts` y las reglas de `Evolution.module.css` de `src/features/landing/components/home`. Requieren React, Motion, OGL y Three.js. Copia el GLB a la raíz pública para cargarlo con GLTFLoader y MeshoptDecoder. Comprueba que /soflia3d.web.glb se sirva directamente como model/gltf-binary sin redirecciones. En Academy esta ruta estática está declarada en src/middleware.ts. El modo `inline` necesita un contenedor con altura definida. El componente es decorativo y el texto del producto se declara aparte.
+3. Importa `Mark` desde `PublicLayout.tsx` si ya compartes el entorno Next.js. Sin producto muestra la marca institucional. Para otro entorno usa los recursos estáticos directamente.
+
+```tsx
+import { Sculpture } from '@/features/landing/components/home/Sculpture'
+import { Mark } from '@/features/landing/components/home/PublicLayout'
+
+<div style={{ height: 220, display: 'grid', placeItems: 'center' }}>
+  <Sculpture inline product="Architect" />
+</div>
+<Mark product="Hub" size={44} />
+```
+
+`product` admite `Checkup`, `Architect`, `Academy` y `Hub`. El visor monta una sola geometría por escena y detiene el dibujo al salir del área visible. Con movimiento reducido o sin WebGL2 utiliza el WebP. Conserva ese recurso al integrar la escena. El selector en `SofliaHome.tsx` muestra una sola escena para los cuatro productos. La página de descarga usa `PulseHubHero.tsx`.
+
+### Regeneración local
+
+Desde la raíz del repositorio, con las dependencias del monorepo instaladas, Node, Sharp, esbuild, Playwright y Chrome disponibles, ejecuta en PowerShell
+
+```powershell
+Set-Location apps/web
+$env:CHROME_CHANNEL = 'chrome'
+node scripts/render-products.mjs
+```
+
+El exportador renderiza el GLB original de SofLIA para Academy. Para Hub conserva el WebP previo y deriva el icono compacto del mismo. Las mallas y materiales están en `productGlass.ts`. Architect conserva sus tres marcos originales y oscurece los tonos medios del cristal en `architectFragment`. Checkup une dos trazos rectos mediante un arco tangente y redondea los extremos para que se distinga en tamaños pequeños. Al modificar la geometría, ejecuta `productGlass.test.ts` y regenera los recursos antes de distribuirlos.
+
+## Tarjetas y controles
+
+- `src/app/auth/AuthShell.tsx` y `AuthPage.module.css` contienen la composición, las tipografías de portada y la superficie de cristal. La luz sigue el borde más próximo al puntero con `--glint` y `--glint-y`. Mantén la máscara de un píxel y evita capturar eventos en el borde.
+- `src/features/auth/components/AccessIcons.ts` contiene pictogramas de dos tonos con `currentColor`. `AccessSeal.tsx` dibuja la huella y el perfil. La huella es decorativa, sin autenticación biométrica. Los botones de Google y Microsoft conservan sus proveedores originales.
+- `OrganizationAuth/organization-register-form` agrupa `OrganizationRegisterDatePicker`, `OrganizationRegisterDropdown` y `RegisterControls.module.css`. El calendario permite elegir año, mes y día, abrir arriba o abajo y limpiar la fecha. Usa la fecha local en formato YYYY-MM-DD, el límite del formulario y los textos de i18next. El selector Radix admite teclado, Escape y posicionamiento automático. Pasa la paleta explícita al portal cuando haya personalización.
+- Para Academy conecta los campos con React Hook Form como en `RegisterDemographicsFields.tsx` y `RegisterPhoneField.tsx`. Conserva los valores internos de género, código de país y fecha. En otras aplicaciones adapta el enlace con sus propios formularios y servicios de identidad.
+
+## Comprobación antes de publicar
+
+- Revisa la portada, las cuatro selecciones de Ecosistema, la descarga y las imágenes estáticas con movimiento reducido.
+- Comprueba los dos temas, 390 px y escritorio, acceso por teclado, el brillo del borde y la legibilidad del texto con un logo de organización.
+- Verifica fecha límite, limpieza, cambio de país, género y preservación de datos al cambiar el tema. Ejecuta las pruebas de `RegisterForm`, `OrganizationAuth`, `ResetPasswordForm` y `src/app/downloads/__tests__`.
+
+## Descargas de Hub
+
+En `src/app/downloads/components/hub`, PlatformLogo reúne los trazados de Windows 11, Apple y Linux (Tux) de Simple Icons 11.15.0. HubIcon combina un trazo de contraste con un segundo tono de la marca. El botón de descarga comparte NavigationIcon con el menú de la portada. El historial de versiones usa Radix Dialog con foco contenido y devuelve el foco al botón de apertura. El turquesa identifica el estado activo y los textos de versión usan el color principal del tema.
+
+## Paneles de Academy
+
+El panel de organización y el espacio de instructores comparten [AcademyGlass](../apps/web/src/core/components/panel/AcademyGlass.module.css) y [AcademyWave](../apps/web/src/core/components/panel/AcademyWave.tsx). Se aplican a navegación, dashboard, usuarios, estructura, cursos, rutas, reportes, analítica, revisiones, configuración e In Live. El tema aporta colores y el borde sigue el puntero mediante trackGlass. Respetar el movimiento reducido y mantener los controles accesibles por teclado.
+
+[PanelHero](../apps/web/src/features/instructor/workspace/PanelHero.tsx) reúne el encabezado y las acciones. [In Live](../apps/web/src/features/live/in-live/InstructorInLivePage.tsx) conserva las pestañas de administración, los filtros, el acceso a Hub y la programación. Antes de publicar, probar sesiones y acceso de instructores con ambos perfiles, búsqueda, vista de lista, apertura y cierre del diálogo y calendario. Revisar el ancho disponible con barra lateral y a 320, 390 y 1024 px.
+
+## Entrega del logo de Hub
+
+La fuente de escritorio es [el render transparente de 1100 px](../apps/web/public/evolution-glass.webp). El script [render-products](../apps/web/scripts/render-products.mjs) genera la [miniatura del ecosistema](../apps/web/public/products/hub.png). En SofLIA-HUB se usa el mismo recorte a 1024 px en public/assets/Icono.png. Seguir docs/operations/identidad-hub.md en ese proyecto al renovar los recursos de instalación. Academy conserva su símbolo institucional y las organizaciones conservan sus propias marcas.

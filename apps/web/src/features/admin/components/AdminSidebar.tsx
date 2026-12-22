@@ -1,4 +1,7 @@
 'use client'
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
+
 
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -170,11 +173,14 @@ export function AdminSidebar({
           width: { duration: 0.3, ease: 'easeInOut' },
           x: { duration: 0.3, ease: [0.32, 0.72, 0, 1] },
         }}
-        className="fixed inset-y-0 left-0 z-[110] flex h-full flex-col overflow-hidden shadow-2xl lg:relative lg:z-0 lg:translate-x-0 lg:shadow-none"
+        data-open={isOpen}
+        onPointerMove={trackGlass}
+        className={`${glass.rail} ${glass.glint} ${glass.adminRail} fixed inset-y-0 left-0 z-[110] flex h-full flex-col overflow-hidden shadow-2xl lg:relative lg:z-0 lg:translate-x-0 lg:shadow-none`}
         style={{
           ...sidebarStyle,
-          backdropFilter: 'blur(20px)',
-          borderRight: `1px solid ${theme.borderColor}`,
+          backgroundColor: sidebarStyle.backgroundColor ? `color-mix(in srgb, ${sidebarStyle.backgroundColor} ${isOpen ? 98 : 84}%, transparent)` : undefined,
+          backdropFilter: 'blur(26px) saturate(150%)',
+          border: `1px solid ${theme.borderColor}`,
         }}
         onHoverStart={() => {
           if (!isMobile && isCollapsed && !isPinned) setIsHovered(true)
@@ -262,6 +268,8 @@ export function AdminSidebar({
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    aria-current={isActive?'page':undefined}
+                    aria-label={label}
                     onClick={() => {
                       if (isMobile) onClose()
                       onSectionChange(item.section)

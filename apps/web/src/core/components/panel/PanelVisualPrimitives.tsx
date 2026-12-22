@@ -1,7 +1,9 @@
 'use client'
 
 import type { ComponentType, CSSProperties, ReactNode } from 'react'
-import Image from 'next/image'
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { AcademyWave, trackGlass } from '@/core/components/panel/AcademyWave'
+
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { ChevronRight } from 'lucide-react'
@@ -68,8 +70,7 @@ export interface PanelDashboardHeroProps {
 export function PanelDashboardHero({
   eyebrow,
   greeting,
-  imageAlt = 'Dashboard Background',
-  imageSrc = '/images/dashboard-header.webp',
+
   subtitle,
   theme,
   todayLabel,
@@ -84,30 +85,10 @@ export function PanelDashboardHero({
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6 }}
-      className="group relative mb-4 overflow-hidden rounded-2xl p-4 md:mb-8 md:rounded-3xl md:p-8"
+      className={`${glass.hero} ${glass.glint} mb-7`}
+      onPointerMove={trackGlass}
     >
-      <div className="absolute inset-0 z-0">
-        <div
-          className="absolute inset-0 z-10 mix-blend-multiply"
-          style={{ backgroundColor: colorWithAlpha(theme.primary, 0.8) }}
-        />
-        <div
-          className="absolute inset-0 z-10"
-          style={{
-            background: `linear-gradient(to right, ${theme.primary}, ${colorWithAlpha(theme.primary, 0.6)}, transparent)`,
-          }}
-        />
-        <Image
-          src={imageSrc}
-          alt={imageAlt}
-          fill
-          priority
-          unoptimized
-          className="object-cover opacity-70 transition-transform duration-700 group-hover:scale-105"
-          sizes="(max-width: 768px) 100vw, 100vw"
-        />
-      </div>
-
+      <AcademyWave />
       <div className="relative z-10">
         {eyebrow ? (
           <div className="mb-1 flex items-center gap-2 md:mb-2 md:gap-3">
@@ -128,7 +109,7 @@ export function PanelDashboardHero({
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.2 }}
         >
-          {greeting}, {userName}
+          {greeting}, <em>{userName}</em>
         </motion.h1>
 
         <motion.p
@@ -188,10 +169,11 @@ export function PanelStatCard({
       animate={{ opacity: 1, scale: 1 }}
       transition={{ delay: delay * 0.05, duration: 0.4, ease: 'easeOut' }}
       whileHover={{ y: -2, transition: { duration: 0.2 } }}
-      className="group relative flex min-h-[90px] items-center justify-start overflow-hidden rounded-[16px] p-4 shadow-sm transition-all duration-300 hover:shadow-md"
+      onPointerMove={trackGlass}
+      className={`${glass.metric} ${glass.glint} group relative flex min-h-[90px] items-center justify-start overflow-hidden rounded-[16px] p-4 shadow-sm transition-all duration-300 hover:shadow-md`}
       id={id}
       style={{
-        backgroundColor: theme.cardBg,
+        backgroundColor: `color-mix(in srgb, ${theme.cardBg} 80%,transparent)`,
         backdropFilter: 'blur(20px)',
         border: `1px solid ${surfaceBorder}`,
         boxShadow: theme.isLightMode

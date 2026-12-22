@@ -1,5 +1,8 @@
 import { BusinessPanelSearchInput } from '../../shared/BusinessPanelSearchInput'
-import { useBusinessPanelTheme } from '../../../hooks/useBusinessPanelTheme'
+import styles from './Reviews.module.css'
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { trackGlass } from '@/core/components/panel/AcademyWave'
+
 import { ReviewTabs } from './ReviewTabs'
 import type { ReviewCounts, ReviewTab, ReviewTranslator } from './types'
 
@@ -20,23 +23,10 @@ export function ReviewFiltersPanel({
   onSearchChange,
   onTabChange,
 }: ReviewFiltersPanelProps) {
-  const panelTheme = useBusinessPanelTheme()
-
   return (
-    <div id="tour-reviews-filters" className="space-y-5">
-      <ReviewTabs
-        activeTab={activeTab}
-        counts={counts}
-        tReviews={tReviews}
-        onTabChange={onTabChange}
-      />
-      <div
-        className="rounded-3xl border p-4"
-        style={{
-          backgroundColor: panelTheme.cardBg,
-          borderColor: panelTheme.borderColor,
-        }}
-      >
+    <div id="tour-reviews-filters" className={`${styles.filters} ${glass.glint}`} onPointerMove={trackGlass}>
+      <ReviewTabs activeTab={activeTab} counts={counts} tReviews={tReviews} onTabChange={onTabChange} />
+      <div className={styles.search}>
         <BusinessPanelSearchInput
           value={searchTerm}
           onChange={onSearchChange}

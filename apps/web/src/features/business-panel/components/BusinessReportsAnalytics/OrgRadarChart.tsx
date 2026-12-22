@@ -1,3 +1,4 @@
+import { useMotionSafe } from '@/lib/utils/motion'
 import {
   PolarAngleAxis,
   PolarGrid,
@@ -54,6 +55,7 @@ function buildRadarData(
 }
 
 export function OrgRadarChart({ data, theme, t }: OrgRadarChartProps) {
+  const { disableHeavy } = useMotionSafe()
   const radarData = buildRadarData(data, t)
 
   return (
@@ -63,11 +65,12 @@ export function OrgRadarChart({ data, theme, t }: OrgRadarChartProps) {
       theme={theme}
     >
       <ResponsiveContainer width="100%" height="100%">
-        <RadarChart data={radarData} margin={{ top: 10, right: 30, bottom: 10, left: 30 }}>
+        <RadarChart data={radarData} margin={{ top: 18, right: 48, bottom: 20, left: 48 }}>
           <PolarGrid stroke={theme.dividerColor} />
           <PolarAngleAxis
             dataKey="axis"
-            tick={{ fill: theme.subtextColor, fontSize: 11 }}
+            tick={{ fill: theme.subtextColor, fontSize: 11, width: 82, textAnchor: "middle" }}
+            tickSize={15}
           />
           <PolarRadiusAxis
             angle={90}
@@ -90,7 +93,7 @@ export function OrgRadarChart({ data, theme, t }: OrgRadarChartProps) {
             ]}
           />
           {/* Benchmark reference polygon */}
-          <Radar
+          <Radar isAnimationActive={!disableHeavy} animationDuration={620} animationBegin={0}
             name="benchmark"
             dataKey="benchmark"
             stroke={theme.dividerColor}
@@ -99,7 +102,7 @@ export function OrgRadarChart({ data, theme, t }: OrgRadarChartProps) {
             fill="transparent"
           />
           {/* Org actual values */}
-          <Radar
+          <Radar isAnimationActive={!disableHeavy} animationDuration={620} animationBegin={0}
             name="value"
             dataKey="value"
             stroke={theme.accentColor}

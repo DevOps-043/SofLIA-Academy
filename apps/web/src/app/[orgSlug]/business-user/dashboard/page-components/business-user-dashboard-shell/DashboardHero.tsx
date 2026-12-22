@@ -2,8 +2,9 @@ import { Award, BarChart3, BookOpen, type LucideIcon } from 'lucide-react'
 import { motion, type Transition } from 'framer-motion'
 
 import { BusinessUserGreeting } from './BusinessUserGreeting'
-import { HeroBackground } from './HeroBackground'
-import { HeroDecorations } from './HeroDecorations'
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { AcademyWave, trackGlass } from '@/core/components/panel/AcademyWave'
+
 import type { BusinessUserDashboardShellProps } from './types'
 import styles from '../BusinessUserDashboard.module.css'
 
@@ -50,7 +51,6 @@ export function DashboardHero({
   handleCertificatesClick,
   handleNotebookClick,
   interfaceTransition,
-  orgColors,
   t,
   user,
 }: DashboardHeroProps) {
@@ -90,10 +90,10 @@ export function DashboardHero({
         initial={motionInitial}
         animate={motionAnimate}
         transition={motionTransition}
-        className={styles.hero}
+        className={`${styles.hero} ${glass.hero} ${glass.glint}`}
+        onPointerMove={disableHeavyEffects?undefined:trackGlass}
       >
-        <HeroBackground disableHeavyEffects={disableHeavyEffects} orgColors={orgColors} />
-        {!disableHeavyEffects ? <HeroDecorations orgColors={orgColors} /> : null}
+        <AcademyWave still={disableHeavyEffects} />
         <div className={styles.heroGrid}>
           <div className={styles.heroCopy}>
             <motion.p

@@ -1,5 +1,7 @@
 "use client";
 
+import glass from "@/core/components/panel/AcademyGlass.module.css";
+import { trackGlass } from "@/core/components/panel/AcademyWave";
 import { useTranslation } from "react-i18next";
 import { BookOpen, CalendarClock, History, LayoutGrid, List, Search, SlidersHorizontal } from "lucide-react";
 import { PremiumSelect } from "@/shared/components/premium-form-controls";
@@ -33,7 +35,7 @@ export function InLiveToolbar(props: InLiveToolbarProps) {
   ];
 
   return (
-    <section className={styles.controls} aria-label={t("inLive.filters.label", "Buscar y filtrar sesiones")}>
+    <section onPointerMove={trackGlass} className={`${styles.controls} ${glass.glint}`} aria-label={t("inLive.filters.label", "Buscar y filtrar sesiones")}>
       <label className={styles.search}>
         <span className="sr-only">{t("inLive.filters.search", "Buscar sesiones")}</span>
         <Search className={styles.searchIcon} aria-hidden="true" />

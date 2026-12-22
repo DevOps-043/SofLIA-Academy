@@ -1,5 +1,8 @@
 "use client";
 
+import glass from "@/core/components/panel/AcademyGlass.module.css";
+import { AcademyWave, trackGlass } from "@/core/components/panel/AcademyWave";
+import { useMotionSafe } from "@/lib/utils/motion";
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
@@ -20,26 +23,21 @@ interface PanelHeroProps {
 
 /** Hero del panel del instructor: mismo lenguaje que "Biblioteca de cursos" del panel de organización. */
 export function PanelHero({ eyebrow, title, description, icon: Icon, imageUrl, titleId, children }: PanelHeroProps) {
+  const { disableHeavy } = useMotionSafe();
   return (
-    <section className={cn(inLive.hero, imageUrl && styles.heroWithImage)} aria-labelledby={titleId}>
+    <section onPointerMove={trackGlass} className={cn(glass.hero, glass.glint, inLive.hero, imageUrl && styles.heroWithImage)} aria-labelledby={titleId}>
       {imageUrl && (
         <div className={styles.heroImage} aria-hidden="true">
           <Image src={imageUrl} alt="" fill priority sizes="(max-width: 1024px) 100vw, 75vw" />
         </div>
       )}
-      <div className={inLive.heroAtmosphere} aria-hidden="true" />
-      <div className={inLive.heroRingLarge} aria-hidden="true" />
-      <div className={inLive.heroRingSmall} aria-hidden="true" />
-      <div className={inLive.heroDot} aria-hidden="true" />
-      <div className={inLive.heroCopy}>
-        <p className={inLive.eyebrow}>{eyebrow}</p>
+      <AcademyWave still={disableHeavy} />
+      <div className={inLive.heroCopy} key={title}>
+        <p className={inLive.eyebrow}><Icon aria-hidden="true" />{eyebrow}</p>
         <h1 id={titleId} className={inLive.heroTitle}>{title}</h1>
         {description && <p className={inLive.heroDescription}>{description}</p>}
       </div>
-      <div className={cn(inLive.heroActions, styles.panelActions)}>
-        <span className={inLive.heroIcon} aria-hidden="true"><Icon /></span>
-        {children}
-      </div>
+      {children && <div className={cn(inLive.heroActions, styles.panelActions)}>{children}</div>}
     </section>
   );
 }
@@ -53,7 +51,7 @@ export interface PanelStat {
 /** Franja de métricas con divisores, como en el catálogo de cursos. */
 export function PanelStats({ items, label }: { items: PanelStat[]; label?: string }) {
   return (
-    <dl className={inLive.stats} aria-label={label} style={{ "--stat-columns": items.length } as CSSProperties}>
+    <dl onPointerMove={trackGlass} className={cn(inLive.stats, glass.glint)} aria-label={label} style={{ "--stat-columns": items.length } as CSSProperties}>
       {items.map(({ icon: Icon, label: itemLabel, value }, index) => (
         <div key={itemLabel} className={inLive.stat} style={{ animationDelay: `${index * 50}ms` }}>
           <span className={inLive.statIcon} aria-hidden="true"><Icon /></span>

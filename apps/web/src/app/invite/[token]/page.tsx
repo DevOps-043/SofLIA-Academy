@@ -1,8 +1,8 @@
-'use client';
+'use client'
 
-import { useEffect, useState, type ReactNode } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { useTranslation } from 'react-i18next';
+import { useEffect, useState, type ReactNode } from 'react'
+import { useParams, useRouter } from 'next/navigation'
+import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle,
   CheckCircle2,
@@ -14,91 +14,112 @@ import {
   UserPlus,
   Users,
   XCircle,
-} from 'lucide-react';
-import {
-  AuthExperience,
-  authExperienceStyles,
-} from '@/features/auth/components/AuthExperience';
-import { SocialLoginButtons } from '@/features/auth/components/SocialLoginButtons/SocialLoginButtons';
-import { useAuth } from '@/features/auth/hooks/useAuth';
+} from 'lucide-react'
+import { AuthShell } from '@/app/auth/AuthShell'
+import { OrganizationAuthLayout } from '@/features/auth/components/OrganizationAuth/OrganizationAuthLayout'
+import styles from './Invitation.module.css'
+import { SocialLoginButtons } from '@/features/auth/components/SocialLoginButtons/SocialLoginButtons'
+import { useAuth } from '@/features/auth/hooks/useAuth'
 import {
   getInvitationErrorTranslationKey,
   getInvitationRoleTranslationKey,
-} from '@/features/auth/services/invitation-i18n.service';
-import { useLanguage } from '@/core/providers/I18nProvider';
+} from '@/features/auth/services/invitation-i18n.service'
+import { useLanguage } from '@/core/providers/I18nProvider'
 
 interface InviteData {
-  id: string;
-  name: string;
-  role: string;
-  remainingUses: number;
-  expiresAt: string;
+  id: string
+  name: string
+  role: string
+  remainingUses: number
+  expiresAt: string
 }
 
 interface OrganizationData {
-  id: string;
-  name: string;
-  slug: string;
-  logoUrl: string | null;
-  primaryColor: string | null;
-  accentColor: string | null;
-  googleLoginEnabled?: boolean;
-  microsoftLoginEnabled?: boolean;
+  id: string
+  name: string
+  slug: string
+  logoUrl: string | null
+  primaryColor: string | null
+  accentColor: string | null
+  googleLoginEnabled?: boolean
+  microsoftLoginEnabled?: boolean
 }
 
 interface InviteResponse {
-  success: boolean;
-  valid: boolean;
-  invite?: InviteData;
-  organization?: OrganizationData;
-  error?: string;
-  reason?: string;
+  success: boolean
+  valid: boolean
+  invite?: InviteData
+  organization?: OrganizationData
+  error?: string
+  reason?: string
 }
 
-type PageState = 'loading' | 'valid' | 'invalid' | 'error';
+type PageState = 'loading' | 'valid' | 'invalid' | 'error'
 
-const roleColors: Record<string, string> = {
-  member: 'text-blue-700 dark:text-blue-400 bg-blue-500/10 border-blue-500/20',
-  admin: 'text-amber-700 dark:text-amber-400 bg-amber-500/10 border-amber-500/20',
-  owner: 'text-purple-700 dark:text-purple-400 bg-purple-500/10 border-purple-500/20',
-};
+function InvitationShell({
+  organization,
+  children,
+}: {
+  organization: OrganizationData | null
+  children: ReactNode
+}) {
+  if (!organization) return <AuthShell>{children}</AuthShell>
+  return (
+    <OrganizationAuthLayout
+      organization={{
+        id: organization.id,
+        name: organization.name,
+        slug: organization.slug,
+        logo_url: organization.logoUrl,
+        brand_color_primary: organization.primaryColor,
+        login_styles: organization.accentColor
+          ? { accent_color: organization.accentColor }
+          : undefined,
+      }}
+    >
+      {children}
+    </OrganizationAuthLayout>
+  )
+}
 
 export default function InvitePage() {
-  const params = useParams();
-  const router = useRouter();
-  const { t } = useTranslation('common');
-  const { language } = useLanguage();
-  const token = params?.token as string;
-  const { user, loading: authLoading, refreshUser } = useAuth();
+  const params = useParams()
+  const router = useRouter()
+  const { t } = useTranslation('common')
+  const { language } = useLanguage()
+  const token = params?.token as string
+  const { user, loading: authLoading, refreshUser } = useAuth()
 
-  const [pageState, setPageState] = useState<PageState>('loading');
-  const [invite, setInvite] = useState<InviteData | null>(null);
-  const [organization, setOrganization] = useState<OrganizationData | null>(null);
-  const [errorKey, setErrorKey] = useState('');
-  const [errorReason, setErrorReason] = useState('');
-  const [accepting, setAccepting] = useState(false);
-  const [accepted, setAccepted] = useState(false);
-  const [alreadyMember, setAlreadyMember] = useState(false);
-  const [acceptedOrgSlug, setAcceptedOrgSlug] = useState<string | null>(null);
-  const [actionErrorKey, setActionErrorKey] = useState('');
+  const [pageState, setPageState] = useState<PageState>('loading')
+  const [invite, setInvite] = useState<InviteData | null>(null)
+  const [organization, setOrganization] = useState<OrganizationData | null>(
+    null,
+  )
+  const [errorKey, setErrorKey] = useState('')
+  const [errorReason, setErrorReason] = useState('')
+  const [accepting, setAccepting] = useState(false)
+  const [accepted, setAccepted] = useState(false)
+  const [alreadyMember, setAlreadyMember] = useState(false)
+  const [acceptedOrgSlug, setAcceptedOrgSlug] = useState<string | null>(null)
+  const [actionErrorKey, setActionErrorKey] = useState('')
 
   useEffect(() => {
     if (!token) {
-      setPageState('invalid');
-      setErrorKey('auth.invitation.errors.missingToken');
-      return;
+      setPageState('invalid')
+      setErrorKey('auth.invitation.errors.missingToken')
+      return
     }
 
     const validateToken = async () => {
       try {
-        const response = await fetch(`/api/invite/${token}`);
-        const data: InviteResponse = await response.json();
+        const response = await fetch(`/api/invite/${token}`)
+        const data: InviteResponse = await response.json()
 
         if (data.success && data.valid && data.invite && data.organization) {
-          setInvite(data.invite);
-          setOrganization(data.organization);
-          setPageState('valid');
-          return;
+          setInvite(data.invite)
+          setOrganization(data.organization)
+          setPageState('valid')
+          return
         }
 
         setErrorKey(
@@ -106,109 +127,96 @@ export default function InvitePage() {
             error: data.error,
             reason: data.reason,
           }),
-        );
-        setErrorReason(data.reason || 'unknown');
-        setPageState('invalid');
+        )
+        setErrorReason(data.reason || 'unknown')
+        setPageState('invalid')
       } catch {
-        setErrorKey('auth.invitation.errors.verifyFailed');
-        setPageState('error');
+        setErrorKey('auth.invitation.errors.verifyFailed')
+        setPageState('error')
       }
-    };
+    }
 
-    void validateToken();
-  }, [token]);
-
-  const primaryColor = organization?.primaryColor || 'var(--color-legacy-14b8a6)';
-  const authBrand = organization
-    ? {
-        logoUrl: organization.logoUrl || '/icono.png',
-        name: organization.name,
-        primaryColor,
-      }
-    : undefined;
+    void validateToken()
+  }, [token])
 
   const handleCreateAccount = () => {
     if (organization?.slug) {
-      router.push(`/auth/${organization.slug}/register?bulk_token=${token}`);
+      router.push(`/auth/${organization.slug}/register?bulk_token=${token}`)
     }
-  };
+  }
 
   const handleLogin = () => {
     if (organization?.slug) {
-      router.push(`/auth/${organization.slug}?bulk_token=${token}`);
+      router.push(`/auth/${organization.slug}?bulk_token=${token}`)
     }
-  };
+  }
 
   const handleAcceptInvite = async () => {
-    if (!user?.id || !token) return;
+    if (!user?.id || !token) return
 
-    setAccepting(true);
-    setActionErrorKey('');
+    setAccepting(true)
+    setActionErrorKey('')
     try {
       const response = await fetch(`/api/invite/${token}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: user.id }),
         credentials: 'same-origin',
-      });
-      const data = await response.json();
+      })
+      const data = await response.json()
 
       if (data.success) {
-        setAlreadyMember(Boolean(data.alreadyMember));
-        setAccepted(true);
-        setAcceptedOrgSlug(data.organizationSlug);
+        setAlreadyMember(Boolean(data.alreadyMember))
+        setAccepted(true)
+        setAcceptedOrgSlug(data.organizationSlug)
       } else if (response.status === 401 || response.status === 403) {
-        await refreshUser();
+        await refreshUser()
         setActionErrorKey(
           getInvitationErrorTranslationKey({ error: data.error }),
-        );
+        )
       } else {
-        setErrorKey(getInvitationErrorTranslationKey({ error: data.error }));
-        setPageState('invalid');
+        setErrorKey(getInvitationErrorTranslationKey({ error: data.error }))
+        setPageState('invalid')
       }
     } catch {
-      setErrorKey('auth.invitation.errors.acceptConnection');
-      setPageState('error');
+      setErrorKey('auth.invitation.errors.acceptConnection')
+      setPageState('error')
     } finally {
-      setAccepting(false);
+      setAccepting(false)
     }
-  };
+  }
 
   if (pageState === 'loading' || authLoading) {
     return (
-      <AuthExperience>
-        <div className={authExperienceStyles.content}>
-          <header className={authExperienceStyles.header}>
-            <span className={authExperienceStyles.iconBadge}>
-              <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
-            </span>
-            <p className={authExperienceStyles.subtitle}>
-              {t('auth.invitation.verifying')}
-            </p>
-          </header>
+      <AuthShell
+        organization={{ identity: null, style: {}, registration: false }}
+      >
+        <div className={styles.pending} role="status">
+          <Loader2 className="h-7 w-7 animate-spin" aria-hidden />
+          {t('auth.invitation.verifying')}
         </div>
-      </AuthExperience>
-    );
+      </AuthShell>
+    )
   }
 
   if (accepted) {
     return (
-      <AuthExperience brand={authBrand}>
-        <div className={authExperienceStyles.content}>
-          <header className={authExperienceStyles.header}>
-            <span className={authExperienceStyles.iconBadge}>
+      <InvitationShell organization={organization}>
+        <div className={styles.content}>
+          <header data-auth-header>
+            <span className={styles.iconBadge}>
               {alreadyMember ? (
                 <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
               ) : (
                 <PartyPopper className="h-6 w-6" aria-hidden="true" />
               )}
             </span>
-            <h1 className={authExperienceStyles.title}>
+            <h1>
               {alreadyMember
                 ? t('auth.invitation.alreadyMemberTitle')
                 : t('auth.invitation.acceptedTitle')}
             </h1>
-            <p className={authExperienceStyles.subtitle}>
+            <p className={styles.subtitle}>
               {alreadyMember
                 ? t('auth.invitation.alreadyMemberDescriptionPrefix')
                 : t('auth.invitation.acceptedDescriptionPrefix')}{' '}
@@ -224,18 +232,14 @@ export default function InvitePage() {
                   : '/',
               )
             }
-            className={authExperienceStyles.primaryButton}
-            style={{
-              width: '100%',
-              backgroundColor: primaryColor,
-              color: 'var(--color-bg-light)',
-            }}
+            data-auth-primary
+            className={styles.primaryButton}
           >
             {t('auth.invitation.goToDashboard')}
           </button>
         </div>
-      </AuthExperience>
-    );
+      </InvitationShell>
+    )
   }
 
   if (pageState === 'invalid' || pageState === 'error') {
@@ -245,35 +249,33 @@ export default function InvitePage() {
       not_found: <XCircle className="h-6 w-6" />,
       paused: <AlertTriangle className="h-6 w-6" />,
       inactive: <AlertTriangle className="h-6 w-6" />,
-    };
+    }
 
     return (
-      <AuthExperience brand={authBrand}>
-        <div className={authExperienceStyles.content}>
-          <header className={authExperienceStyles.header}>
-            <span className={authExperienceStyles.iconBadge}>
+      <InvitationShell organization={organization}>
+        <div className={styles.content}>
+          <header data-auth-header>
+            <span className={styles.iconBadge}>
               {errorIcons[errorReason] || <XCircle className="h-6 w-6" />}
             </span>
-            <h1 className={authExperienceStyles.title}>
-              {t('auth.invitation.unavailableTitle')}
-            </h1>
-            <p className={authExperienceStyles.subtitle}>
+            <h1>{t('auth.invitation.unavailableTitle')}</h1>
+            <p className={styles.subtitle}>
               {t(errorKey || 'auth.invitation.errors.invalid')}
             </p>
           </header>
-          <a href="/auth" className={authExperienceStyles.backLink}>
+          <a href="/auth" className={styles.backLink}>
             {t('auth.invitation.goToLogin')}
           </a>
         </div>
-      </AuthExperience>
-    );
+      </InvitationShell>
+    )
   }
 
   const dateLocaleByLanguage = {
     en: 'en-US',
     es: 'es-ES',
     pt: 'pt-BR',
-  } as const;
+  } as const
   const expiresDate = invite?.expiresAt
     ? new Date(invite.expiresAt).toLocaleDateString(
         dateLocaleByLanguage[language],
@@ -283,43 +285,39 @@ export default function InvitePage() {
           year: 'numeric',
         },
       )
-    : null;
+    : null
 
   return (
-    <AuthExperience brand={authBrand}>
-      <div className={authExperienceStyles.content}>
-        <header className={authExperienceStyles.header}>
-          <span className={authExperienceStyles.iconBadge}>
+    <InvitationShell organization={organization}>
+      <div className={styles.content}>
+        <header data-auth-header>
+          <span className={styles.iconBadge}>
             <UserPlus className="h-6 w-6" aria-hidden="true" />
           </span>
-          <h1 className={authExperienceStyles.title}>{organization?.name}</h1>
-          <p className={authExperienceStyles.subtitle}>
+          <h1>{t('auth.invitation.title')}</h1>
+          <p className={styles.subtitle}>
             {t('auth.invitation.organizationInviteDescription')}
           </p>
         </header>
 
-        <div className={authExperienceStyles.details}>
-          <div className={authExperienceStyles.detailsRow}>
+        <div className={styles.details}>
+          <div className={styles.detailsRow}>
             <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
             <span>{t('auth.invitation.valid')}</span>
           </div>
 
-          <div className={authExperienceStyles.detailsRow}>
+          <div className={styles.detailsRow}>
             <Shield className="h-5 w-5" aria-hidden="true" />
             <div className="flex items-center gap-2">
               <span>{t('auth.invitation.assignedRole')}</span>
-              <span
-                className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
-                  roleColors[invite?.role || 'member']
-                }`}
-              >
+              <span className={styles.role}>
                 {t(getInvitationRoleTranslationKey(invite?.role))}
               </span>
             </div>
           </div>
 
           {invite?.remainingUses !== undefined && (
-            <div className={authExperienceStyles.detailsRow}>
+            <div className={styles.detailsRow}>
               <Users className="h-5 w-5" aria-hidden="true" />
               <span>
                 {t('auth.invitation.remainingUses', {
@@ -330,7 +328,7 @@ export default function InvitePage() {
           )}
 
           {expiresDate && (
-            <div className={authExperienceStyles.detailsRow}>
+            <div className={styles.detailsRow}>
               <Clock className="h-5 w-5" aria-hidden="true" />
               <span>
                 {t('auth.invitation.validUntil', { date: expiresDate })}
@@ -339,15 +337,15 @@ export default function InvitePage() {
           )}
         </div>
 
-        <div className={authExperienceStyles.actions}>
+        <div className={styles.actions}>
           {actionErrorKey ? (
-            <p className={authExperienceStyles.subtitle} role="alert">
+            <p className={styles.alert} role="alert">
               {t(actionErrorKey)}
             </p>
           ) : null}
           {user ? (
             <>
-              <div className={authExperienceStyles.status}>
+              <div className={styles.status}>
                 <div className="flex h-9 w-9 flex-none items-center justify-center rounded-full border text-sm font-bold">
                   {user.first_name?.[0] ||
                     user.email?.[0]?.toUpperCase() ||
@@ -364,12 +362,9 @@ export default function InvitePage() {
                 type="button"
                 onClick={handleAcceptInvite}
                 disabled={accepting}
-                className={authExperienceStyles.primaryButton}
-                style={{
-                  width: '100%',
-                  backgroundColor: primaryColor,
-                  color: 'var(--color-bg-light)',
-                }}
+                data-auth-primary
+                aria-busy={accepting}
+                className={styles.primaryButton}
               >
                 {accepting ? (
                   <Loader2 className="h-5 w-5 animate-spin" />
@@ -386,12 +381,8 @@ export default function InvitePage() {
               <button
                 type="button"
                 onClick={handleCreateAccount}
-                className={authExperienceStyles.primaryButton}
-                style={{
-                  width: '100%',
-                  backgroundColor: primaryColor,
-                  color: 'var(--color-bg-light)',
-                }}
+                data-auth-primary
+                className={styles.primaryButton}
               >
                 <UserPlus className="h-5 w-5" />
                 {t('auth.invitation.createAccountAndJoin')}
@@ -399,8 +390,7 @@ export default function InvitePage() {
               <button
                 type="button"
                 onClick={handleLogin}
-                className={authExperienceStyles.secondaryButton}
-                style={{ width: '100%' }}
+                className={styles.secondaryButton}
               >
                 <LogIn className="h-5 w-5" />
                 {t('auth.invitation.alreadyHaveAccount')}
@@ -421,10 +411,8 @@ export default function InvitePage() {
           )}
         </div>
 
-        <p className={authExperienceStyles.subtitle}>
-          {t('auth.invitation.termsNotice')}
-        </p>
+        <p className={styles.notice}>{t('auth.invitation.termsNotice')}</p>
       </div>
-    </AuthExperience>
-  );
+    </InvitationShell>
+  )
 }

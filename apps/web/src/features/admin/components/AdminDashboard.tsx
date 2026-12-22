@@ -1,4 +1,7 @@
 'use client'
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import type {CSSProperties} from 'react'
+
 
 import {
   AdminDashboardActivitySection,
@@ -22,8 +25,8 @@ export function AdminDashboard() {
 
   return (
     <div
-      className="min-h-screen p-3 transition-colors duration-300 md:p-6 lg:p-8"
-      style={{ backgroundColor: themeColors.background }}
+      className={glass.admin}
+      style={{'--dashboard-text': themeColors.textPrimary,'--dashboard-accent':themeColors.accent,'--dashboard-primary':themeColors.primary} as CSSProperties}
     >
       <AdminDashboardHero
         greeting={greeting}

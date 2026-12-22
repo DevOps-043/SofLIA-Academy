@@ -1,5 +1,7 @@
 "use client";
 
+import glass from "@/core/components/panel/AcademyGlass.module.css";
+import { trackGlass } from "@/core/components/panel/AcademyWave";
 import type { ComponentProps } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useTranslation } from "react-i18next";
@@ -25,7 +27,7 @@ export function NewSessionDialog({ open, onOpenChange, busy, ...formProps }: New
       <Dialog.Portal>
         <InLiveSurface>
           <Dialog.Overlay className={styles.overlay} />
-          <Dialog.Content className={styles.sheet} aria-describedby={undefined}>
+          <Dialog.Content onPointerMove={trackGlass} className={`${styles.sheet} ${glass.glint}`} aria-describedby={undefined}>
             <Dialog.Title className="sr-only">{t("inLive.form.title", "Nueva sesión")}</Dialog.Title>
             <div className={styles.sheetBody}>
               <InstructorScheduleForm {...formProps} busy={busy} onClose={busy ? undefined : () => onOpenChange(false)} />

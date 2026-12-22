@@ -4,7 +4,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Mail, Loader2, LogIn } from 'lucide-react';
+import { AccessSeal } from '../AccessSeal';
+import { IdentityIcon } from '../AccessIcons';
+import { Loader2, ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LoginFormData } from '../../types/auth.types';
 import { getLoginSchema } from './LoginForm.schema';
@@ -293,6 +295,7 @@ export function LoginForm() {
             transition={{ delay: 0.1, duration: 0.4 }}
             className="text-center mb-8"
           >
+            <AccessSeal />
             <h1 className="text-3xl sm:text-4xl font-bold text-primary dark:text-white mb-2">
               {t('auth.login.title')}
             </h1>
@@ -324,7 +327,7 @@ export function LoginForm() {
                 id="emailOrUsername"
                 label={t('auth.login.emailOrUsernameLabel')}
                 placeholder={t('auth.login.emailOrUsernamePlaceholder')}
-                icon={Mail}
+                icon={IdentityIcon}
                 autoComplete="username"
                 autoCapitalize="none"
                 autoCorrect="off"
@@ -343,6 +346,7 @@ export function LoginForm() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.3, duration: 0.4 }}
             >
+              <label htmlFor="password" data-auth-inline-label className="block">{t('auth.login.passwordLabel')}</label>
               <PasswordInput
                 id="password"
                 placeholder="••••••••"
@@ -436,7 +440,7 @@ export function LoginForm() {
                 </>
               ) : (
                 <>
-                  <LogIn className="w-5 h-5" />
+                  <ArrowRight className="order-last w-5 h-5" />
                   <span>{t('auth.login.signIn')}</span>
                 </>
               )}

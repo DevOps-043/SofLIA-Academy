@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { SocialLoginButtons } from '../SocialLoginButtons/SocialLoginButtons'
 import { HumanVerificationField } from '../HumanVerificationField'
 import { MfaChallengeForm } from '../LoginForm/MfaChallengeForm'
-import { authExperienceStyles } from '../AuthExperience'
+import styles from './OrganizationAccess.module.css'
 import { useOrganizationAuthStyles } from './useOrganizationAuthStyles'
 import {
   formatRedirectCountdownMessage,
@@ -63,12 +63,21 @@ export function OrganizationLoginForm(props: OrganizationLoginFormProps) {
 
   return (
     <>
-      <form onSubmit={handleSubmit(login.onSubmit)} className={`${authExperienceStyles.form} space-y-5`} aria-busy={login.isPending}>
-        <motion.div className={authExperienceStyles.header} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}>
-          <h2 className={authExperienceStyles.title} style={{ color: palette.textColor }}>
+      <form
+        onSubmit={handleSubmit(login.onSubmit)}
+        className={styles.form}
+        aria-busy={login.isPending}
+      >
+        <motion.div
+          className={styles.header}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.1 }}
+        >
+          <h1 className={styles.title} style={{ color: palette.textColor }}>
             {t('auth.org.welcomeBack')}
-          </h2>
-          <p className={authExperienceStyles.subtitle} style={{ color: palette.textColor }}>
+          </h1>
+          <p className={styles.subtitle} style={{ color: palette.textColor }}>
             {t('auth.org.signInToContinue')}
           </p>
         </motion.div>
@@ -96,13 +105,17 @@ export function OrganizationLoginForm(props: OrganizationLoginFormProps) {
           showPassword={login.showPassword}
         />
         <OrganizationLoginOptionsRow
+          organizationSlug={props.organizationSlug}
           palette={palette}
           register={register}
           rememberMe={watch('rememberMe')}
           router={router}
         />
         <HumanVerificationField onTokenChange={login.setCaptchaToken} />
-        <OrganizationLoginSubmitButton isPending={login.isPending} palette={palette} />
+        <OrganizationLoginSubmitButton
+          isPending={login.isPending}
+          palette={palette}
+        />
       </form>
       {(props.googleLoginEnabled || props.microsoftLoginEnabled) && (
         <SocialLoginButtons

@@ -1,5 +1,6 @@
 'use server';
 
+import { resetPasswordPath } from '../../recovery-links';
 import { z } from 'zod';
 import { createAdminClient } from '../../../../lib/supabase/admin';
 import { createAuthActionClient } from '../../../../lib/supabase/auth-server';
@@ -66,11 +67,12 @@ export async function requestPasswordResetAction(
       return { error: PASSWORD_RESET_ERROR_MESSAGE };
     }
 
+    const organization = formData instanceof FormData ? formData.get('organizationSlug') : null;
     const authClient = await createAuthActionClient();
     const { error: resetError } = await authClient.auth.resetPasswordForEmail(
       email.trim().toLowerCase(),
       {
-        redirectTo: `${getEmailAppUrl()}/auth/reset-password?mode=supabase`,
+        redirectTo: `${getEmailAppUrl()}${resetPasswordPath(organization)}`,
       },
     );
 

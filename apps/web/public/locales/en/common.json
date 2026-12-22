@@ -254,10 +254,11 @@
         "strong": "Strong"
       },
       "requirements": {
-        "minChars": "8+ characters",
+        "minChars": "12+ characters",
         "uppercase": "Uppercase",
         "lowercase": "Lowercase",
-        "number": "A number"
+        "number": "A number",
+        "special": "A symbol"
       },
       "validation": {
         "passwordMin": "Password must be at least 12 characters",
@@ -281,6 +282,7 @@
       "owner": "Owner"
     },
     "invitation": {
+      "title": "Your invitation",
       "verifying": "Verifying invitation...",
       "acceptedTitle": "You have joined successfully!",
       "acceptedDescriptionPrefix": "You are now part of",
@@ -290,8 +292,8 @@
       "organizationInviteDescription": "You have been invited to join this organization",
       "valid": "Valid invitation",
       "assignedRole": "Assigned role:",
-      "remainingUses": "{{count}} spot available",
-      "remainingUses_plural": "{{count}} spots available",
+      "remainingUses_one": "{{count}} spot available",
+      "remainingUses_other": "{{count}} spots available",
       "validUntil": "Valid until {{date}}",
       "joining": "Joining...",
       "acceptAndJoin": "Accept invitation and join",
@@ -1051,16 +1053,19 @@
     },
     "contactPage": {
       "eyebrow": "Contact SofLIA",
-      "title": "Let's talk about your AI training strategy",
-      "subtitle": "Tell us what your organization needs and we will prepare a focused conversation: demo, assessment, or Enterprise plan based on your context.",
+      "title": "What would you",
+      "titleAccent": "like to improve?",
+      "subtitle": "Tell us how your team works and what gets in the way. We can review a process, arrange a demo or answer a question about SofLIA.",
       "backHome": "Back to home",
-      "formTitle": "Request an executive demo",
+      "formTitle": "Your message",
       "formSubtitle": "Complete the form and our team will contact you to coordinate the next step.",
-      "responseNote": "We usually respond in less than 24 business hours.",
+      "responseNote": "We usually reply within 24 business hours.",
       "form": {
+        "submit": "Send message",
+        "success": "Thank you for reaching out. Our team will be in touch soon.",
         "phone": "Phone or WhatsApp",
         "companySize": "Company size",
-        "interest": "What would you like to review",
+        "interest": "Reason for contact",
         "message": "Tell us about your goals, team, or main challenge",
         "companySizeOptions": {
           "small": "1-50 employees",

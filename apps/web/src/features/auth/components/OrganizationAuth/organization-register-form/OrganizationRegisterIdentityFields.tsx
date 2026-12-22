@@ -2,7 +2,8 @@
 
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { Briefcase, CheckCircle, Mail, ShieldCheck, User } from 'lucide-react'
+import { LetterIcon as Mail, ProfileIcon as User } from '../../AccessIcons'
+import { Briefcase, CheckCircle, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useFormContext } from 'react-hook-form'
 import { USER_GENDER_VALUES } from '../../../../../lib/schemas/user-demographics.schema'
@@ -10,7 +11,7 @@ import type { RegisterFormData } from '../../../types/auth.types'
 import { OrganizationRegisterDatePicker } from './OrganizationRegisterDatePicker'
 import { OrganizationRegisterField } from './OrganizationRegisterField'
 import { OrganizationRegisterDropdown } from './OrganizationRegisterDropdown'
-import { authExperienceStyles } from '../../AuthExperience'
+import styles from '../OrganizationAccess.module.css'
 import type { OrganizationRegisterIdentityFieldsProps } from './types'
 
 export function OrganizationRegisterIdentityFields({
@@ -42,23 +43,23 @@ export function OrganizationRegisterIdentityFields({
   return (
     <>
       <motion.header
-        className={authExperienceStyles.header}
+        className={styles.header}
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
       >
         <div>
-          <motion.h2
-            className={authExperienceStyles.title}
+          <motion.h1
+            className={styles.title}
             style={{ color: palette.textColor }}
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.2, duration: 0.5, ease: 'easeOut' }}
           >
             {t('auth.register.title')}
-          </motion.h2>
+          </motion.h1>
           <motion.p
-            className={authExperienceStyles.subtitle}
+            className={styles.subtitle}
             style={{ color: palette.textColor }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -67,7 +68,6 @@ export function OrganizationRegisterIdentityFields({
             {t('auth.register.subtitle')}
           </motion.p>
         </div>
-
       </motion.header>
 
       {invitedRole ? (
@@ -79,7 +79,10 @@ export function OrganizationRegisterIdentityFields({
             color: palette.textColor,
           }}
         >
-          <ShieldCheck className="h-4 w-4 shrink-0" style={{ color: palette.focusColor }} />
+          <ShieldCheck
+            className="h-4 w-4 shrink-0"
+            style={{ color: palette.focusColor }}
+          />
           <span>
             {t('auth.org.platformRoleLabel')}{' '}
             <strong style={{ color: palette.focusColor }}>

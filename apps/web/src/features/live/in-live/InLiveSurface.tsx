@@ -9,6 +9,7 @@ import styles from "./InLive.module.css";
 
 /** Tokens de color de In Live; mismos nombres que el catálogo de cursos (`--content-*`). */
 export interface InLiveTokens {
+  primary: string;
   accent: string;
   action: string;
   border: string;
@@ -28,6 +29,7 @@ export interface InLiveTokens {
 
 /** Fuera de OrganizationStylesProvider (pruebas, vistas aisladas): paleta del design system. */
 const DESIGN_SYSTEM_TOKENS: InLiveTokens = {
+  primary: "var(--color-primary)",
   accent: "var(--color-accent)",
   action: "var(--color-primary)",
   border: "color-mix(in srgb, var(--color-contrast) 9%, transparent)",
@@ -69,6 +71,7 @@ export function useInLiveControlPalette(): PremiumControlPalette {
 
 function tokensFromTheme(theme: BusinessPanelThemeTokens): InLiveTokens {
   return {
+    primary: theme.primaryColor,
     accent: theme.accentColor,
     action: theme.actionColor,
     border: theme.borderColor,
@@ -91,6 +94,7 @@ type SurfaceVariables = CSSProperties & Record<`--content-${string}`, string>;
 
 function surfaceVariables(tokens: InLiveTokens): SurfaceVariables {
   return {
+    "--content-primary": tokens.primary,
     "--content-accent": tokens.accent,
     "--content-action": tokens.action,
     "--content-border": tokens.border,

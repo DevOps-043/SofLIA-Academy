@@ -14,9 +14,9 @@ export function BusinessUserGreeting({ firstName, t }: BusinessUserGreetingProps
   return (
     <>
       {getBusinessUserDashboardGreeting(currentTime, t)},{' '}
-      <span className="text-white">
+      <em>
         {firstName || t('dashboard.userFallback', 'Usuario')}
-      </span>
+      </em>
     </>
   )
 }

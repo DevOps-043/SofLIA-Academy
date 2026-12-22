@@ -1,5 +1,7 @@
 "use client";
 
+import glass from "@/core/components/panel/AcademyGlass.module.css";
+import { trackGlass } from "@/core/components/panel/AcademyWave";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertCircle, ArrowLeft, CheckCircle2, Mail, ShieldCheck, UserPlus } from "lucide-react";
@@ -41,14 +43,12 @@ export function InstructorAccessForm({ orgSlug }: { orgSlug: string }) {
 
   return (
     <div className={styles.accessLayout}>
-      <form aria-labelledby="live-instructor-access" className={styles.accessCard} onSubmit={submit}>
+      <form aria-labelledby="live-instructor-access" onPointerMove={trackGlass} className={`${styles.accessCard} ${glass.glint}`} onSubmit={submit}>
         <div className={styles.accessHeader}>
           <span className={styles.sectionNavIcon} aria-hidden="true"><UserPlus /></span>
           <div>
             <h2 id="live-instructor-access" className={styles.accessTitle}>{t("inLive.access.title", "Acceso de instructor")}</h2>
-            <p className={styles.accessText}>
-              {t("inLive.access.description", "Habilita In Live para un miembro activo de SofLIA Academy en esta organización. Los cursos se asignan por separado.")}
-            </p>
+
           </div>
         </div>
 

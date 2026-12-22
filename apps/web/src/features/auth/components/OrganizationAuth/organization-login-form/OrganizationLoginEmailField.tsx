@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Mail } from 'lucide-react'
+import { IdentityIcon as Mail } from '../../AccessIcons'
 import { useTranslation } from 'react-i18next'
 
 import { FieldError } from './FieldError'

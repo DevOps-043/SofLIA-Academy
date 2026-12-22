@@ -59,6 +59,8 @@ function SidebarNavigationLink({
       <a
         id={item.id}
         href={item.href}
+        aria-current={isActive?'page':undefined}
+        aria-label={item.name}
         onClick={() => {
           if (isMobile) onClose()
           onSectionChange(item.href.split('/').pop() || '')
@@ -101,7 +103,7 @@ function NavigationLabel({ name }: { name: string }) {
       exit={{ opacity: 0, width: 0 }}
       transition={{ duration: 0.2 }}
       className="overflow-hidden whitespace-nowrap text-[0.78rem] font-medium tracking-[-0.01em]"
-      style={{ fontFamily: 'var(--font-system-ui)' }}
+      style={{ fontFamily: 'var(--font-inter-tight)' }}
     >
       {name}
     </motion.span>

@@ -1,3 +1,4 @@
+import { useMotionSafe } from '@/lib/utils/motion'
 import { memo, useMemo } from 'react'
 import { Cell, Pie, PieChart, RadialBar, RadialBarChart, ResponsiveContainer, Tooltip } from 'recharts'
 import type { ReportsAnalyticsBreakdownItem } from '../../types/reports-analytics.types'
@@ -14,6 +15,7 @@ export const CircularBreakdownChart = memo(function CircularBreakdownChart({
   theme: ThemeTokens
   variant: Exclude<BreakdownChartVariant, 'horizontalBar'>
 }) {
+  const { disableHeavy } = useMotionSafe()
   const chartData = useMemo<Array<Record<string, string | number>>>(
     () => data.map((item) => ({
       fill: item.fill,
@@ -36,7 +38,7 @@ export const CircularBreakdownChart = memo(function CircularBreakdownChart({
         ) : (
           <PieChart>
             <Tooltip contentStyle={{ backgroundColor: theme.cardBg, borderColor: theme.borderColor, color: theme.textColor }} />
-            <Pie data={chartData} dataKey="value" nameKey="label" innerRadius={64} outerRadius={98} paddingAngle={2}>
+            <Pie isAnimationActive={!disableHeavy} animationDuration={620} animationBegin={0} data={chartData} dataKey="value" nameKey="label" innerRadius={64} outerRadius={98} paddingAngle={2}>
               {data.map((entry) => <Cell key={entry.key} fill={entry.fill} />)}
             </Pie>
           </PieChart>

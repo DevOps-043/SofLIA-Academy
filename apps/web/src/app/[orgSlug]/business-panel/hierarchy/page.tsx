@@ -1,5 +1,8 @@
 'use client';
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { AcademyWave, trackGlass } from '@/core/components/panel/AcademyWave'
+import { useMotionSafe } from '@/lib/utils/motion'
 import { motion } from 'framer-motion';
 import type { CSSProperties } from 'react';
 import { useEffect, useState } from 'react';
@@ -17,6 +20,7 @@ type HierarchyVariables = CSSProperties & Record<`--hierarchy-${string}`, string
 export default function BusinessPanelHierarchyPage() {
   const [activeTab, setActiveTab] = useState<'settings' | 'tree'>('tree');
   const { t } = useTranslation('business');
+  const { disableHeavy } = useMotionSafe()
   const theme = useBusinessPanelTheme();
   const { autoStartIfNeeded } = useTour(businessPanelHierarchyTour);
 
@@ -54,15 +58,12 @@ export default function BusinessPanelHierarchyPage() {
     >
       <div className={styles.pageStack}>
         <section
-          className={styles.hero}
-          style={{ background: theme.heroBackground, borderColor: theme.heroBorderColor }}
+          className={`${styles.hero} ${glass.hero} ${glass.glint}`}
+          onPointerMove={trackGlass}
           data-tour-id="business-panel-hierarchy--header"
           aria-labelledby="hierarchy-page-title"
         >
-          <div className={styles.heroAtmosphere} aria-hidden="true" />
-          <div className={styles.heroRingLarge} aria-hidden="true" />
-          <div className={styles.heroRingSmall} aria-hidden="true" />
-          <div className={styles.heroDot} aria-hidden="true" />
+          <AcademyWave still={disableHeavy} />
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>{t('hierarchy.pageKicker')}</p>
             <h1 id="hierarchy-page-title" className={styles.heroTitle}>
@@ -101,9 +102,9 @@ export default function BusinessPanelHierarchyPage() {
           id={`hierarchy-${activeTab}-panel`}
           role="tabpanel"
           key={activeTab}
-          initial={{ opacity: 0, y: 8 }}
+          initial={disableHeavy ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
+          transition={{ duration: 0.34, ease: [0.2, 0.74, 0.2, 1] }}
           className={styles.tabPanel}
         >
           {activeTab === 'settings' ? <HierarchySettings /> : <HierarchyTree />}

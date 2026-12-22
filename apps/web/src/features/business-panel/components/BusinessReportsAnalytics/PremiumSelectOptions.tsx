@@ -1,3 +1,4 @@
+import { useMotionSafe } from '@/lib/utils/motion'
 import { motion } from 'framer-motion'
 import styles from './ReportsAnalytics.module.css'
 
@@ -16,12 +17,13 @@ export function PremiumSelectOptions({
   value: string
   onChange: (value: string) => void
 }) {
+  const { disableHeavy } = useMotionSafe()
   return (
     <motion.div
       initial={{ opacity: 0, y: -8, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -8, scale: 0.97 }}
-      transition={{ duration: 0.15 }}
+      transition={{ duration: disableHeavy ? 0 : 0.22, ease: [0.2, 0.74, 0.2, 1] }}
       className={styles.selectMenu}
       id={id}
       role="listbox"

@@ -1,5 +1,7 @@
 "use client";
 
+import glass from "@/core/components/panel/AcademyGlass.module.css";
+import { AcademyWave, trackGlass } from "@/core/components/panel/AcademyWave";
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
@@ -57,7 +59,8 @@ export function LiveSessionCard({ session, orgSlug, now, variant = "grid", detai
 
   return (
     <article
-      className={cn(styles.card, styles[variant], live && styles.isLive, starting && styles.isStarting, !joinable && styles.isClosed)}
+      onPointerMove={trackGlass}
+      className={cn(glass.glint, styles.card, styles[variant], live && styles.isLive, starting && styles.isStarting, !joinable && styles.isClosed)}
       style={{ "--card-delay": `${Math.min(index, 8) * 50}ms` } as CardStyle}
       aria-labelledby={titleId}
     >
@@ -75,7 +78,7 @@ export function LiveSessionCard({ session, orgSlug, now, variant = "grid", detai
             sizes={variant === "list" ? "160px" : "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"}
           />
         ) : (
-          <div className={styles.mediaFallback} aria-hidden="true"><Radio /></div>
+          <div className={styles.mediaFallback} aria-hidden="true"><AcademyWave still /><Radio /></div>
         )}
         <span className={styles.mediaShade} aria-hidden="true" />
         {live && <span className={styles.scanline} aria-hidden="true" />}

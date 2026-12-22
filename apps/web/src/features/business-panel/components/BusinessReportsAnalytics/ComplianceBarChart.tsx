@@ -1,5 +1,6 @@
 'use client'
 
+import { useMotionSafe } from '@/lib/utils/motion'
 import { useState } from 'react'
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { ReportsAnalyticsHierarchyRankingRow, ReportsAnalyticsResponse } from '../../types/reports-analytics.types'
@@ -10,9 +11,9 @@ const COMPLIANCE_TARGET = 80
 type ComplianceTab = 'teams' | 'regions' | 'zones'
 
 function getBarColor(rate: number): string {
-  if (rate >= COMPLIANCE_TARGET) return '#10b981'
-  if (rate >= 50) return '#f59e0b'
-  return '#ef4444'
+  if (rate >= COMPLIANCE_TARGET) return 'var(--report-success-ink)'
+  if (rate >= 50) return 'var(--report-warning-ink)'
+  return 'var(--report-danger-ink)'
 }
 
 interface BarRow {
@@ -71,12 +72,12 @@ function ComplianceTooltip({
         {row.overdue > 0 && (
           <div className="flex justify-between gap-6">
             <span>{t('reportsAnalytics.table.overdue')}</span>
-            <span className="font-bold tabular-nums" style={{ color: '#ef4444' }}>{row.overdue}</span>
+            <span className="font-bold tabular-nums" style={{ color: 'var(--report-danger-ink)' }}>{row.overdue}</span>
           </div>
         )}
         <div className="flex justify-between gap-6">
           <span>{t('reportsAnalytics.compliance.target')} ({COMPLIANCE_TARGET}%)</span>
-          <span className="font-semibold" style={{ color: row.atTarget ? '#10b981' : '#ef4444' }}>
+          <span className="font-semibold" style={{ color: row.atTarget ? 'var(--report-success-ink)' : 'var(--report-danger-ink)' }}>
             {row.atTarget ? '✓' : `–${COMPLIANCE_TARGET - row.completionRate}pp`}
           </span>
         </div>
@@ -92,6 +93,7 @@ interface ComplianceBarChartProps {
 }
 
 export function ComplianceBarChart({ data, theme, t }: ComplianceBarChartProps) {
+  const { disableHeavy } = useMotionSafe()
   const [activeTab, setActiveTab] = useState<ComplianceTab>('teams')
 
   const visibleTabs = (['teams', 'regions', 'zones'] as ComplianceTab[]).filter((tab) => {
@@ -154,9 +156,9 @@ export function ComplianceBarChart({ data, theme, t }: ComplianceBarChartProps) 
         {/* Summary chips */}
         <div className="mb-4 flex flex-wrap gap-3">
           {[
-            { label: t('reportsAnalytics.compliance.healthy'), count: atTarget.length, color: '#10b981', bg: '#10b98118' },
-            { label: t('reportsAnalytics.compliance.acceptable'), count: rows.filter((r) => !r.atTarget && r.completionRate >= 50).length, color: '#f59e0b', bg: '#f59e0b18' },
-            { label: t('reportsAnalytics.compliance.atRisk'), count: rows.filter((r) => r.completionRate < 50).length, color: '#ef4444', bg: '#ef444418' },
+            { label: t('reportsAnalytics.compliance.healthy'), count: atTarget.length, color: 'var(--report-success-ink)', bg: 'color-mix(in srgb, var(--reports-success) 10%, transparent)' },
+            { label: t('reportsAnalytics.compliance.acceptable'), count: rows.filter((r) => !r.atTarget && r.completionRate >= 50).length, color: 'var(--report-warning-ink)', bg: 'color-mix(in srgb, var(--reports-warning) 10%, transparent)' },
+            { label: t('reportsAnalytics.compliance.atRisk'), count: rows.filter((r) => r.completionRate < 50).length, color: 'var(--report-danger-ink)', bg: 'color-mix(in srgb, var(--reports-danger) 10%, transparent)' },
           ].map(({ label, count, color, bg }) => (
             <div key={label} className="flex items-center gap-2 rounded-lg px-3 py-1.5" style={{ backgroundColor: bg }}>
               <span className="text-lg font-bold tabular-nums" style={{ color }}>{count}</span>
@@ -165,7 +167,7 @@ export function ComplianceBarChart({ data, theme, t }: ComplianceBarChartProps) 
           ))}
           {belowTarget.length > 0 && (
             <div className="ml-auto flex items-center gap-1.5 text-xs" style={{ color: theme.mutedTextColor }}>
-              <span className="h-3 w-0.5 rounded-full" style={{ backgroundColor: '#ef4444' }} />
+              <span className="h-3 w-0.5 rounded-full" style={{ backgroundColor: 'var(--report-danger-ink)' }} />
               {t('reportsAnalytics.compliance.targetLabel')} {COMPLIANCE_TARGET}%
             </div>
           )}
@@ -203,13 +205,13 @@ export function ComplianceBarChart({ data, theme, t }: ComplianceBarChartProps) 
               />
               <ReferenceLine
                 x={COMPLIANCE_TARGET}
-                stroke="#ef4444"
+                stroke="var(--report-danger-ink)"
                 strokeDasharray="5 3"
                 strokeWidth={1.5}
               />
-              <Bar dataKey="completionRate" radius={[0, 4, 4, 0]} maxBarSize={30}>
+              <Bar isAnimationActive={!disableHeavy} animationDuration={620} animationBegin={0} dataKey="completionRate" radius={[0, 4, 4, 0]} maxBarSize={30}>
                 {rows.map((row, i) => (
-                  <Cell key={i} fill={`${row.color}CC`} />
+                  <Cell key={i} fill={row.color} fillOpacity={0.8} />
                 ))}
               </Bar>
             </BarChart>
@@ -217,7 +219,7 @@ export function ComplianceBarChart({ data, theme, t }: ComplianceBarChartProps) 
         </div>
 
         {/* Target legend */}
-        <div className="mt-1 flex items-center justify-end gap-1.5 text-xs pr-1" style={{ color: '#ef4444' }}>
+        <div className="mt-1 flex items-center justify-end gap-1.5 text-xs pr-1" style={{ color: 'var(--report-danger-ink)' }}>
           <span>— —</span>
           <span>{t('reportsAnalytics.compliance.targetLabel')} {COMPLIANCE_TARGET}%</span>
         </div>

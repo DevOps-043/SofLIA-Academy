@@ -1,5 +1,7 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { AcademyWave, trackGlass } from '@/core/components/panel/AcademyWave'
 import { motion } from 'framer-motion'
 import Image from 'next/image'
 import {
@@ -44,15 +46,15 @@ function getLevelStyles(
   switch (level?.toLowerCase()) {
     case 'beginner':
     case 'principiante':
-      return { bg: `color-mix(in srgb, ${difficultyColors.beginner} 12.5%, transparent)`, color: difficultyColors.beginner, text: translate('courses.levels.beginner') }
+      return { color: difficultyColors.beginner, text: translate('courses.levels.beginner') }
     case 'intermediate':
     case 'intermedio':
-      return { bg: `color-mix(in srgb, ${difficultyColors.intermediate} 12.5%, transparent)`, color: difficultyColors.intermediate, text: translate('courses.levels.intermediate') }
+      return { color: difficultyColors.intermediate, text: translate('courses.levels.intermediate') }
     case 'advanced':
     case 'avanzado':
-      return { bg: `color-mix(in srgb, ${difficultyColors.advanced} 12.5%, transparent)`, color: difficultyColors.advanced, text: translate('courses.levels.advanced') }
+      return { color: difficultyColors.advanced, text: translate('courses.levels.advanced') }
     default:
-      return { bg: `color-mix(in srgb, ${difficultyColors.default} 12.5%, transparent)`, color: difficultyColors.default, text: level || 'N/A' }
+      return { color: difficultyColors.default, text: level || 'N/A' }
   }
 }
 
@@ -67,11 +69,11 @@ export function CourseCard({ course, index, onClick }: CourseCardProps) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={disableHeavy ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ ...interfaceTransition, delay: entranceDelay }}
       onClick={onClick}
-      className={styles.courseCard}
+      className={`${styles.courseCard} ${glass.glint}`} onPointerMove={trackGlass}
     >
       <div className={styles.courseMedia}>
         {course.thumbnail_url ? (
@@ -84,6 +86,7 @@ export function CourseCard({ course, index, onClick }: CourseCardProps) {
           />
         ) : (
           <div className={styles.courseFallback}>
+            <AcademyWave still />
             <BookOpen aria-hidden="true" />
           </div>
         )}
@@ -91,8 +94,8 @@ export function CourseCard({ course, index, onClick }: CourseCardProps) {
         <span
           className={styles.courseBadge}
           style={{
-            backgroundColor: levelStyles.bg,
-            color: levelStyles.color,
+            backgroundColor: `color-mix(in srgb, var(--content-card) 94%, ${levelStyles.color})`,
+            color: `color-mix(in srgb, ${levelStyles.color} 38%, var(--content-text))`,
             borderColor: `color-mix(in srgb, ${levelStyles.color} 28%, transparent)`,
           }}
         >

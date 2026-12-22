@@ -3,7 +3,6 @@ import styles from '@/app/[orgSlug]/business-panel/courses/ContentPanel.module.c
 export function BusinessLearningPathsLoading() {
   return (
     <div className={styles.loadingPage} aria-label="Cargando rutas de aprendizaje">
-      <div className={`${styles.skeleton} ${styles.skeletonHero}`} />
       <div className={`${styles.skeleton} ${styles.skeletonStats}`} />
       <div className={`${styles.skeleton} ${styles.skeletonToolbar}`} />
       <div className={styles.skeletonGrid}>

@@ -2,7 +2,7 @@
 'use client'
 
 import { AdminPendingCourseDetailPage } from '@/features/admin/components/AdminPendingCourseDetailPage'
-import { useParams } from 'next/navigation'
+import styles from '@/features/business-panel/components/PanelDetails.module.css'
 
 interface PageProps {
     params: {
@@ -17,5 +17,9 @@ export default function BusinessReviewDetailPage({ params }: PageProps) {
     const orgSlug = params.orgSlug
     const successRedirectPath = `/${orgSlug}/business-panel/reviews`
 
-    return <AdminPendingCourseDetailPage courseId={params.id} successRedirectPath={successRedirectPath} />
+    return (
+        <div className={styles.review}>
+            <AdminPendingCourseDetailPage courseId={params.id} successRedirectPath={successRedirectPath} />
+        </div>
+    )
 }

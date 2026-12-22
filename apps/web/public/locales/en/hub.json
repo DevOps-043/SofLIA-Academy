@@ -1,9 +1,9 @@
 {
   "hero": {
-    "eyebrow": "Pulse Hub · Desktop app",
+    "eyebrow": "SofLIA Hub · Desktop app",
     "titleStart": "Your whole ecosystem,",
-    "titleHighlight": "one pulse away.",
-    "description": "Pulse Hub brings SofLIA to your desktop: your AI assistant, courses and productivity tools integrated with your operating system, no browser required.",
+    "titleHighlight": "on your desktop.",
+    "description": "SofLIA Hub brings SofLIA to your desktop: your AI assistant, courses and productivity tools integrated with your operating system, no browser required.",
     "versionBadge": "Version {{version}} available",
     "downloadFor": "Download for {{platform}}",
     "goToPlatforms": "See all platforms",
@@ -21,7 +21,7 @@
     "recommended": "Detected on your device",
     "download": "Download",
     "comingSoon": "Coming soon",
-    "comingSoonNote": "We are bringing Pulse Hub to macOS. It will be available very soon.",
+    "comingSoonNote": "This release does not include an installer for {{platform}}.",
     "sizeLabel": "Size",
     "ram": "4 GB RAM (8 GB recommended)",
     "disk": "~300 MB of disk space",
@@ -85,7 +85,7 @@
       },
       {
         "title": "Sync",
-        "description": "Sign in and enjoy Pulse Hub in your daily flow."
+        "description": "Sign in and enjoy SofLIA Hub in your daily flow."
       }
     ]
   },
@@ -95,7 +95,7 @@
     "updates": "Built-in automatic updates"
   },
   "changelog": {
-    "title": "What's new in Pulse Hub",
+    "title": "What's new in SofLIA Hub",
     "subtitle": "Version history and improvements.",
     "close": "Close",
     "empty": "No history available yet.",

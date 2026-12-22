@@ -1,10 +1,11 @@
 'use client'
 
+import glass from '@/core/components/panel/AcademyGlass.module.css'
+import { AcademyWave, trackGlass } from '@/core/components/panel/AcademyWave'
 import { motion } from 'framer-motion'
 import { Download, Mail, Plus, RefreshCw, Upload } from 'lucide-react'
 import type { TFunction } from 'i18next'
 
-import { useBusinessPanelTheme } from '@/features/business-panel/hooks/useBusinessPanelTheme'
 import { useMotionSafe } from '@/lib/utils/motion'
 
 import styles from './UsersPanel.module.css'
@@ -21,10 +22,6 @@ interface UsersPageHeaderProps {
 
 export function UsersPageHeader({ t, onExportUsers, onImportClick, onInviteClick, onAddClick, onRefresh, isRefreshing }: UsersPageHeaderProps) {
   const { disableHeavy, interfaceStaggerSeconds, interfaceTransition } = useMotionSafe()
-  const {
-    heroBackground,
-    heroBorderColor,
-  } = useBusinessPanelTheme()
   const labels = {
     refresh: translateLabel(t, 'users.buttons.refresh', 'common.refresh'),
     exportCsv: translateLabel(t, 'users.buttons.exportCsv', 'reportsAnalytics.actions.exportCsv'),
@@ -39,24 +36,18 @@ export function UsersPageHeader({ t, onExportUsers, onImportClick, onInviteClick
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={interfaceTransition}
-      className={styles.hero}
-      style={{
-        background: heroBackground,
-        borderColor: heroBorderColor,
-      }}
+      className={`${styles.hero} ${glass.hero} ${glass.glint}`}
+      onPointerMove={trackGlass}
       aria-labelledby="users-page-title"
     >
-      <div className={styles.heroAtmosphere} aria-hidden="true" />
-      <div className={styles.heroRingLarge} aria-hidden="true" />
-      <div className={styles.heroRingSmall} aria-hidden="true" />
-      <div className={styles.heroDot} aria-hidden="true" />
+      <AcademyWave still={disableHeavy} />
 
       <div className={styles.heroCopy}>
-        <p className={styles.eyebrow}>{t('sidebar.users')}</p>
+        <p className={styles.eyebrow}>{t('dashboard.title')}</p>
         <motion.h1
           id="users-page-title"
           className={styles.heroTitle}
-          initial={{ opacity: 0, x: -16 }}
+          initial={disableHeavy ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, x: 0 }}
           transition={interfaceTransition}
         >
@@ -64,7 +55,7 @@ export function UsersPageHeader({ t, onExportUsers, onImportClick, onInviteClick
         </motion.h1>
         <motion.p
           className={styles.heroDescription}
-          initial={{ opacity: 0, x: -16 }}
+          initial={disableHeavy ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, x: 0 }}
           transition={interfaceTransition}
         >
@@ -83,7 +74,7 @@ export function UsersPageHeader({ t, onExportUsers, onImportClick, onInviteClick
             id={id}
             key={id}
             type="button"
-            initial={{ opacity: 0, y: 8 }}
+            initial={disableHeavy ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
               ...interfaceTransition,
@@ -101,7 +92,7 @@ export function UsersPageHeader({ t, onExportUsers, onImportClick, onInviteClick
         <motion.button
           id="tour-users-add-button"
           type="button"
-          initial={{ opacity: 0, y: 8 }}
+          initial={disableHeavy ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{
             ...interfaceTransition,

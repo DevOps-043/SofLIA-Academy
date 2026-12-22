@@ -254,10 +254,11 @@
         "strong": "Forte"
       },
       "requirements": {
-        "minChars": "8+ caracteres",
+        "minChars": "12+ caracteres",
         "uppercase": "Maiúscula",
         "lowercase": "Minúscula",
-        "number": "Um número"
+        "number": "Um número",
+        "special": "Um símbolo"
       },
       "validation": {
         "passwordMin": "A senha deve ter pelo menos 12 caracteres",
@@ -281,6 +282,7 @@
       "owner": "Proprietário"
     },
     "invitation": {
+      "title": "Seu convite",
       "verifying": "Verificando convite...",
       "acceptedTitle": "Você entrou com sucesso!",
       "acceptedDescriptionPrefix": "Agora você faz parte de",
@@ -290,8 +292,8 @@
       "organizationInviteDescription": "Você foi convidado para entrar nesta organização",
       "valid": "Convite válido",
       "assignedRole": "Função atribuída:",
-      "remainingUses": "{{count}} vaga disponível",
-      "remainingUses_plural": "{{count}} vagas disponíveis",
+      "remainingUses_one": "{{count}} vaga disponível",
+      "remainingUses_other": "{{count}} vagas disponíveis",
       "validUntil": "Válido até {{date}}",
       "joining": "Entrando...",
       "acceptAndJoin": "Aceitar convite e entrar",
@@ -1051,16 +1053,19 @@
     },
     "contactPage": {
       "eyebrow": "Contato SofLIA",
-      "title": "Vamos falar sobre sua estrategia de capacitacao em IA",
-      "subtitle": "Conte o que sua organizacao precisa e prepararemos uma conversa objetiva: demo, diagnostico ou plano Enterprise conforme seu contexto.",
+      "title": "O que você quer",
+      "titleAccent": "melhorar?",
+      "subtitle": "Conte como sua equipe trabalha e quais dificuldades enfrenta. Podemos analisar um processo, preparar uma demonstração ou tirar dúvidas sobre a SofLIA.",
       "backHome": "Voltar ao inicio",
-      "formTitle": "Solicite uma demo executiva",
+      "formTitle": "Sua mensagem",
       "formSubtitle": "Preencha o formulario e nossa equipe entrara em contato para coordenar o proximo passo.",
-      "responseNote": "Normalmente respondemos em menos de 24 horas uteis.",
+      "responseNote": "Costumamos responder em até 24 horas úteis.",
       "form": {
+        "submit": "Enviar mensagem",
+        "success": "Agradecemos a mensagem. Nossa equipe entrará em contato em breve.",
         "phone": "Telefone ou WhatsApp",
         "companySize": "Tamanho da empresa",
-        "interest": "O que voce quer revisar",
+        "interest": "Motivo do contato",
         "message": "Conte sobre seus objetivos, equipe ou principal desafio",
         "companySizeOptions": {
           "small": "1-50 colaboradores",
@@ -1070,7 +1075,7 @@
         },
         "interestOptions": {
           "demo": "Demo executiva",
-          "assessment": "Diagnostico de capacitacao",
+          "assessment": "Diagnóstico de necessidades",
           "enterprise": "Plano Enterprise",
           "support": "Outra consulta"
         }

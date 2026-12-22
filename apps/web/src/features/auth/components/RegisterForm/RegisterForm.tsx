@@ -21,7 +21,7 @@ const LegalDocumentsModal = dynamic(
   { ssr: false }
 );
 
-export function RegisterForm() {
+export function RegisterForm({ showThemeToggle = true }: { showThemeToggle?: boolean } = {}) {
   const logic = useRegisterFormLogic();
   const {
     register,
@@ -37,9 +37,11 @@ export function RegisterForm() {
           data-auth-card
           className="bg-white dark:bg-carbon-800 rounded-2xl shadow-xl dark:shadow-2xl border border-gray-200 dark:border-gray-500/30 p-5 sm:p-6 lg:p-8"
         >
-          <div className="mb-2 flex justify-end">
-            <ThemeToggle />
-          </div>
+          {showThemeToggle && (
+            <div className="mb-2 flex justify-end">
+              <ThemeToggle />
+            </div>
+          )}
           {logic.registeredEmail ? (
             <RegisterStatusMessage
               email={logic.registeredEmail}
@@ -70,6 +72,7 @@ export function RegisterForm() {
                   errors={errors}
                   register={register}
                   setValue={setValue}
+                  dateOfBirth={logic.form.watch("dateOfBirth")}
                   selectedGender={logic.selectedGender ?? null}
                   genderOptions={logic.genderOptions}
                   maxDateOfBirth={logic.maxDateOfBirth}

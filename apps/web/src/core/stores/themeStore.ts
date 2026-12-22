@@ -2,6 +2,7 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { transitionTheme } from '../theme/transition-theme';
 
 export type Theme = 'light' | 'dark' | 'system';
 
@@ -19,6 +20,8 @@ const getSystemTheme = (): 'light' | 'dark' => {
   if (typeof window === 'undefined') return 'dark';
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 };
+
+const resolveTheme = (theme: Theme) => theme === 'system' ? getSystemTheme() : theme;
 
 // Función helper para aplicar el tema al documento
 const applyTheme = (resolvedTheme: 'light' | 'dark') => {
@@ -39,19 +42,11 @@ export const useThemeStore = create<ThemeState>()(
       getSystemTheme,
 
       setTheme: (theme: Theme) => {
-        set({ theme });
-        
-        // Resolver el tema basado en la selección
-        let resolved: 'light' | 'dark';
-        
-        if (theme === 'system') {
-          resolved = getSystemTheme();
-        } else {
-          resolved = theme;
-        }
-        
-        set({ resolvedTheme: resolved });
-        applyTheme(resolved);
+        transitionTheme(resolveTheme(theme), () => {
+          const resolvedTheme = resolveTheme(theme);
+          set({ theme, resolvedTheme });
+          applyTheme(resolvedTheme);
+        });
       },
 
       initializeTheme: () => {
@@ -65,11 +60,9 @@ export const useThemeStore = create<ThemeState>()(
           cleanup();
         }
         
-        // Obtener tema guardado o usar 'system' por defecto
-        const savedTheme = theme || 'system';
-        
-        // Inicializar el tema
-        get().setTheme(savedTheme);
+        const resolvedTheme = resolveTheme(theme);
+        set({ resolvedTheme });
+        applyTheme(resolvedTheme);
         
         // Escuchar cambios en las preferencias del sistema
         const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');

@@ -23,16 +23,14 @@ export function InLiveSectionNav({ tab, onTabChange, showInstructors, broadcasti
     ...(showInstructors ? [{ id: "instructors" as const, label: t("inLive.nav.instructors", "Instructores"), icon: UserPlus }] : []),
   ];
 
+  if (!showInstructors && !broadcasting) return null;
   return (
     <nav className={styles.sectionNav} aria-label={t("inLive.nav.label", "Secciones de In Live")}>
-      <div className={styles.sectionNavLabel}>
-        <span className={styles.sectionNavIcon} data-live={broadcasting} aria-hidden="true"><Radio /></span>
-        <span className={styles.sectionNavCopy}>
-          <span className={styles.sectionNavEyebrow}>{t("inLive.nav.eyebrow", "Centro en vivo")}</span>
-          <strong>{t("inLive.nav.title", "In Live")}</strong>
-          <span className={styles.sectionNavDescription}>{t("inLive.nav.description", "Sesiones, historial y accesos")}</span>
+      {broadcasting && (
+        <span className={styles.onAir}>
+          <Radio aria-hidden="true" /> {t("inLive.card.live", "En vivo")}
         </span>
-      </div>
+      )}
       {tabs.length > 1 && (
         <div className={styles.sectionTabs} role="tablist" aria-label={t("inLive.nav.label", "Secciones de In Live")}>
           {tabs.map(({ id, label, icon: Icon }) => (

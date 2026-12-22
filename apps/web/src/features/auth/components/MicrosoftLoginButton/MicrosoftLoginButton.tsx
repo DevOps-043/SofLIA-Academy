@@ -60,7 +60,8 @@ export function MicrosoftLoginButton({
 
   return (
     <motion.button
-      data-auth-provider
+      data-auth-provider="Microsoft"
+      aria-label="Microsoft"
       type="button"
       onClick={handleLogin}
       disabled={isLoading}
@@ -85,6 +86,7 @@ export function MicrosoftLoginButton({
       ) : (
         <MicrosoftIcon />
       )}
+      <span data-provider-name className="hidden">Microsoft</span>
     </motion.button>
   );
 }

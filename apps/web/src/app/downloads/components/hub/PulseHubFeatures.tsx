@@ -1,14 +1,6 @@
 'use client'
 
-import {
-  BarChart3,
-  Bot,
-  Layers,
-  MessageCircle,
-  Search,
-  Settings,
-  Sparkles,
-} from 'lucide-react'
+import { HubIcon } from './HubIcon'
 import { motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { SectionHeading } from '@/features/landing/components/home/SectionHeading'
@@ -21,7 +13,14 @@ interface HubFeature {
   description: string
 }
 
-const FEATURE_ICONS = [Bot, Layers, MessageCircle, Search, BarChart3, Settings] as const
+const FEATURE_ICONS = [
+  'assistant',
+  'ecosystem',
+  'connections',
+  'desktop',
+  'activity',
+  'controls',
+] as const
 
 export function PulseHubFeatures() {
   const { t } = useTranslation('hub')
@@ -33,6 +32,7 @@ export function PulseHubFeatures() {
       aria-labelledby="hub-features-title"
     >
       <SectionHeading
+        titleId="hub-features-title"
         eyebrow={t('features.eyebrow')}
         title={t('features.title')}
         description={t('features.description')}
@@ -40,7 +40,7 @@ export function PulseHubFeatures() {
 
       <div className={styles.featuresGrid}>
         {features.map((feature, index) => {
-          const Icon = FEATURE_ICONS[index] ?? Sparkles
+          const icon = FEATURE_ICONS[index] ?? 'assistant'
           return (
             <motion.div
               key={feature.title}
@@ -55,7 +55,7 @@ export function PulseHubFeatures() {
             >
               <SpotlightCard className={styles.featureCard}>
                 <span className={styles.featureIcon}>
-                  <Icon size={19} aria-hidden="true" />
+                  <HubIcon name={icon} />
                 </span>
                 <h3>{feature.title}</h3>
                 <p>{feature.description}</p>
