@@ -126,6 +126,7 @@ void main(){
 export function mountGlass(
   canvas: HTMLCanvasElement,
   product: Exclude<Product, 'Academy'> = 'Hub',
+  { maxSize = 1400 } = {},
 ) {
   const renderer = new Renderer({ canvas, alpha: true, antialias: true })
   canvas.style.width = canvas.style.height = '100%'
@@ -194,9 +195,10 @@ export function mountGlass(
   })
   observer.observe(canvas)
   const resize = new ResizeObserver(() => {
+    // Supersample thin glass reflections while bounding GPU work on dense displays.
     const size = Math.min(
-      1400,
-      Math.round(canvas.clientWidth * window.devicePixelRatio),
+      maxSize,
+      Math.round(canvas.clientWidth * window.devicePixelRatio) * (hub ? 1 : 2),
     )
     if (size) {
       renderer.setSize(size, size)

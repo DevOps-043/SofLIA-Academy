@@ -2,6 +2,12 @@ import { chromium } from 'playwright'
 import { build } from 'esbuild'
 import sharp from 'sharp'
 import { mkdirSync } from 'node:fs'
+const products = ['Academy', 'Checkup', 'Architect', 'Hub']
+const selected = process.argv.length > 2 ? process.argv.slice(2) : products
+if (selected.some((name) => !products.includes(name))) {
+  throw new Error('Expected product names from ' + products.join(', '))
+}
+
 const { outputFiles } = await build({
   stdin: {
     contents: "export * from './evolutionGlass';export * from './academyModel'",
@@ -17,13 +23,17 @@ const browser = await chromium.launch({
 })
 try {
   mkdirSync('public/products', { recursive: true })
-  await sharp('public/evolution-glass.webp')
-    .trim()
-    .resize(256, 256, { fit: 'contain', background: 'transparent' })
-    .png()
-    .toFile('public/products/hub.png')
-  for (const name of ['Academy', 'Checkup', 'Architect']) {
+  for (const name of selected) {
+    if (name === 'Hub') {
+      await sharp('public/evolution-glass.webp')
+        .trim()
+        .resize(256, 256, { fit: 'contain', background: 'transparent' })
+        .png()
+        .toFile('public/products/hub.png')
+      continue
+    }
     const page = await browser.newPage({
+      deviceScaleFactor: name === 'Academy' ? 1 : 2,
       viewport: { width: 1200, height: 1200 },
     })
     await page.route('http://model.local/**', (route) =>
@@ -52,7 +62,10 @@ try {
         return 0
       }
       if (name === 'Academy') await glass.mountAcademy(canvas)
-      else glass.mountGlass(canvas, name)
+      else {
+        canvas.getContext('webgl2', { alpha: true, antialias: true })
+        glass.mountGlass(canvas, name, { maxSize: 2400 })
+      }
     }, name)
     await page.waitForFunction(() => window.rendered === true, undefined, {
       polling: 100,
@@ -61,7 +74,8 @@ try {
     const png = await page.screenshot({ omitBackground: true })
     const base = 'public/products/' + name.toLowerCase()
     await sharp(png)
-      .webp({ quality: 96 })
+      .resize(1200, 1200)
+      .webp({ quality: 96, smartSubsample: name !== 'Academy' })
       .toFile(base + '.webp')
     await sharp(png)
       .trim()

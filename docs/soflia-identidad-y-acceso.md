@@ -44,6 +44,14 @@ node scripts/render-products.mjs
 
 El exportador renderiza el GLB original de SofLIA para Academy. Para Hub conserva el WebP previo y deriva el icono compacto del mismo. Las mallas y materiales están en `productGlass.ts`. Architect conserva sus tres marcos originales y oscurece los tonos medios del cristal en `architectFragment`. Checkup une dos trazos rectos mediante un arco tangente y redondea los extremos para que se distinga en tamaños pequeños. Al modificar la geometría, ejecuta `productGlass.test.ts` y regenera los recursos antes de distribuirlos.
 
+### Suavizado de Checkup y Architect · 22 de diciembre de 2026
+
+En la sección Ecosistema, los bordes diagonales y los reflejos estrechos mostraban escalones al reducir los modelos. Para estos dos productos, `mountGlass` duplica la resolución de cada eje después de aplicar la densidad de pantalla, con un máximo de 1400 px por eje en la web. En `productGlass.ts`, la función GLSL `highlight` integra la luz sobre el ancho del píxel estimado con `fwidth`. Así los reflejos mantienen su continuidad durante el movimiento. Se conservan las geometrías, la paleta y la animación.
+
+Desde `apps/web`, con Chrome configurado como arriba, ejecuta `node scripts/render-products.mjs Checkup Architect` para regenerar únicamente estos dos productos. La captura de 2400 × 2400 px se reduce a WebP de 1200 × 1200 para la escena estática y a PNG transparente de 256 × 256 para la lista. Sin argumentos se regeneran los cuatro productos.
+
+Para verificar el resultado, compara ambos modelos a 238 px de ancho con densidades 1× y 2×. Revisa los bordes interiores de los tres marcos de Architect y la curva de Checkup. Activa la preferencia de movimiento reducido para comprobar los WebP. Confirma que los archivos de Hub y Academy siguen intactos.
+
 ## Tarjetas y controles
 
 - `src/app/auth/AuthShell.tsx` y `AuthPage.module.css` contienen la composición, las tipografías de portada y la superficie de cristal. La luz sigue el borde más próximo al puntero con `--glint` y `--glint-y`. Mantén la máscara de un píxel y evita capturar eventos en el borde.

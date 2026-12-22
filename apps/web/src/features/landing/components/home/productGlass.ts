@@ -118,12 +118,26 @@ export function productGeometry(
   })
 }
 
+// Integrate the exponential highlight across one fragment. Even when its
+// center falls between pixels, the strip contributes its share of the light.
+const highlight = `
+float highlight(float x, float width) {
+  float span = max(.5 * fwidth(x), .001);
+  float d = abs(x);
+  if (d < span) {
+    return width * (2. - exp(-(span-d)/width) - exp(-(span+d)/width)) / (2.*span);
+  }
+  return width * (exp(-(d-span)/width) - exp(-(d+span)/width)) / (2.*span);
+}
+`
+
 export const architectFragment = `#version 300 es
 precision highp float;
 in vec3 n,p;
 in vec2 st;
 uniform float time;
 out vec4 outputColor;
+${highlight}
 float line(float x,float w){return exp(-abs(x)/w);}
 void main(){
  vec3 N=normalize(n);
@@ -138,7 +152,7 @@ void main(){
  float band=line(arc+.61,.21);
  vec3 color=vec3(.015,.043,.081)+glass*(.12+.52*band+.32*edge+.28*max(0.,light));
  color+=glass*(.71*line(arc+.65,.055)+.51*line(light-.24,.12));
- color+=ice*(.38*line(light-.62,.14)+.93*line(light-.63,.023)+.63*line(arc+.72,.021)+.78*edge);
+ color+=ice*(.38*line(light-.62,.14)+.93*highlight(light-.63,.023)+.63*highlight(arc+.72,.021)+.78*edge);
  float groove=158.*N.z+6.*sin(p.x+p.y);
  color+=mix(glass,ice,.52)*.18*pow(.5+.5*cos(groove),4.)*(1.-smoothstep(1.,5.,fwidth(groove)));
  // Dark optical glass. Compress the midtones and preserve narrow highlights.
@@ -152,6 +166,7 @@ in vec3 n,p;
 in vec2 st;
 uniform float time;
 out vec4 outputColor;
+${highlight}
 float line(float x,float w){return exp(-abs(x)/w);}
 void main(){
  vec3 R=reflect(vec3(0.,0.,-1.),normalize(n));
@@ -165,7 +180,7 @@ void main(){
  color+=glass*(.69*line(arc+.65,.08)+.34*line(light-.24,.12));
  color+=glass*(.07+.28*line(abs(st.y)-.88,.06));
  color+=glass*(.48*line(st.y-.82,.11)+.08);
- color+=ice*(.36*line(st.y-.91,.025)+.31*line(light-.62,.09)+.87*line(light-.63,.016)+.47*line(arc+.72,.016)+.72*edge);
+ color+=ice*(.36*line(st.y-.91,.025)+.31*line(light-.62,.09)+.87*highlight(light-.63,.016)+.47*highlight(arc+.72,.016)+.72*edge);
  float groove=145.*st.y;
  color+=mix(glass,ice,.35)*.20*pow(.5+.5*cos(groove),4.)*(1.-smoothstep(1.,5.,fwidth(groove)));
  outputColor=vec4(color*clamp(.94+.105*p.z,.68,1.),1.);
