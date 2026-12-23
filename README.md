@@ -2,7 +2,7 @@
 
 SofLIA Academy es una plataforma B2B de capacitacion en inteligencia artificial para organizaciones. Combina gestion de cursos, rutas de aprendizaje, certificaciones, analitica empresarial, asistencia con IA y automatizaciones operativas sobre una arquitectura monorepo con Next.js, Express y Supabase.
 
-Este README esta actualizado a Junio 2026 con base en los ultimos commits y los cambios staged actuales del repositorio.
+El repositorio también se conoce como SofLIA Learning. Academy gestiona el aprendizaje y la programación. Architect entrega cursos para revisión y Hub ejecuta las clases en directo.
 
 ## Contenido
 
@@ -25,7 +25,8 @@ Este README esta actualizado a Junio 2026 con base en los ultimos commits y los 
 
 La plataforma esta orientada a empresas que necesitan capacitar equipos en IA, medir progreso y emitir certificados verificables. El producto cubre:
 
-- Cursos estructurados con modulos, lecciones, videos, quizzes, actividades, preguntas y notas.
+- Cursos asíncronos con módulos, lecciones, vídeos, cuestionarios, actividades, preguntas y notas.
+- Talleres híbridos con trabajo en Academy, sesiones en SofLIA Hub y grabaciones que el instructor puede compartir según el alcance autorizado.
 - Panel empresarial para organizaciones, usuarios, equipos, jerarquias, reportes y analitica.
 - Dashboard de empleado con cursos asignados, rutas, progreso, certificados y recomendaciones.
 - SofLIA, asistente con Google Gemini, contexto de curso/planner/dashboard y acciones proactivas.
@@ -65,6 +66,7 @@ Requisitos:
 | Admin | Administrador de plataforma SofLIA | `/admin/*` |
 | Business | Administrador de organizacion | `/[orgSlug]/business-panel/*`, `/business-panel/*` |
 | BusinessUser | Colaborador/empleado de organizacion | `/[orgSlug]/business-user/*`, `/dashboard`, `/courses/*` |
+| Instructor | Docente autorizado para gestionar sus cursos, talleres y sesiones | `/{orgSlug}/instructor`, `/{orgSlug}/live/{sessionId}` |
 | Publico | Landing, auth, verificacion y paginas legales | `/`, `/business`, `/auth/*`, `/verification/*`, `/terms`, `/privacy` |
 
 ## Arquitectura
@@ -108,7 +110,7 @@ Notas importantes:
 
 ## Modulos principales
 
-Los modulos activos en `apps/web/src/features` son:
+Principales módulos en `apps/web/src/features`:
 
 | Modulo | Responsabilidad |
 | --- | --- |
@@ -117,9 +119,11 @@ Los modulos activos en `apps/web/src/features` son:
 | `business-panel` | Panel empresarial, dashboards, usuarios, equipos, jerarquia, analitica y settings |
 | `certificates` | Emision, consulta, snapshots, PDF y verificacion de certificados |
 | `courses` | Catalogo, curso, lecciones, actividades, preguntas, quizzes y aprendizaje |
+| `instructor` | Mis cursos, alumnos, progreso y acceso a la gestión de talleres |
 | `landing` | Landing B2B, header, contenido publico y conversion |
 | `learning-paths` | Rutas ordenadas de aprendizaje, asignaciones y acceso |
 | `lia` | UI y hooks del asistente SofLIA |
+| `live` | In Live, agenda, preparación de talleres e historial de grabaciones |
 | `notebook` | Notas del usuario, editor y contenidos guardados |
 | `notifications` | Notificaciones in-app, acciones, preferencias, catalogo y entregas externas |
 | `onboarding` | Flujos de incorporacion a organizaciones |
@@ -133,32 +137,13 @@ Los modulos activos en `apps/web/src/features` son:
 
 ## Cambios recientes
 
-Snapshot basado en los ultimos commits y el stage actual:
-
-- Sistema de notificaciones v1:
-  - Catalogo central de eventos/canales (`in_app`, `email`, `push`, `sms`, `whatsapp`).
-  - `system_login_unusual` reemplaza el spam de login normal y evita mostrar IP al usuario.
-  - Acciones optimistas para marcar como leida, archivar y eliminar.
-  - RPCs ligeras en Supabase para mutaciones de notificaciones.
-  - `dedup_key`, preferencias `whatsapp_enabled` y tabla `notification_channel_deliveries`.
-  - Cola REST outbound hacia SofLIA Hub para WhatsApp con firma, retries y backoff.
-  - Recordatorios diarios `learning_daily_summary` via Netlify Function.
-- Certificados:
-  - Emision conectada a notificacion `certificate_generated`.
-  - Accion directa a certificados y deduplicacion por usuario/curso/certificado.
-- Business panel y analytics:
-  - Suite de analitica empresarial localizada.
-  - Mejoras en estadisticas de usuario, KPIs, reportes y hooks de jerarquia.
-  - Seccion de contexto SofLIA por organizacion.
-- Multi-tenant branding y UI:
-  - Sistema de branding por organizacion, logos, tema y motion guard.
-  - Ajustes de dropdown de usuario, navbar, landing y comportamiento responsive.
-- Cursos y aprendizaje:
-  - Preguntas de curso con alcance de leccion (`lesson_scope`) y nueva migracion.
-  - Mejoras en la experiencia de aprendizaje, tabs, preguntas y prefetch.
-- Infraestructura:
-  - Netlify Functions para lecciones inactivas, inbox de CourseEngine, TTS, privacidad, video transcoding, recordatorios y entregas de notificaciones.
-  - Tipos de Supabase actualizados para nuevas tablas/RPCs.
+- **Identidad y acceso.** Se renovaron la portada, el inicio de sesión, la recuperación de cuenta y la selección de organización. Los paneles de empresa e instructor comparten el diseño de Academy. [Identidad y acceso](docs/soflia-identidad-y-acceso.md).
+- **Aula y espacio personal.** Se actualizaron la navegación de las lecciones, el cuaderno, el perfil, la analítica personal y los certificados. La antigua ruta de planes empresariales redirige a la configuración de la misma organización. [Interfaces de Academy](docs/soflia-identidad-y-acceso.md#academy--segunda-etapa-de-interfaces).
+- **Publicación desde Architect.** Academy recibe los talleres híbridos para revisión privada y permite a la administración aprobarlos y asignar alumnos. Desde Mis cursos, el instructor puede consultar alumnos y progreso y abrir la gestión del taller. [Recepción de talleres híbridos](docs/architecture/hybrid-publication-bridge.md).
+- **In Live y agenda.** Academy administra el calendario, el acceso y las fichas de sesión. El instructor puede programar ediciones de plantillas aprobadas y volver a impartir una sesión finalizada con su preparación. El aula en directo se abre en SofLIA Hub. [In Live](docs/architecture/in-live.md) y [sesiones de Academy en Hub](docs/architecture/learning-hub-synchronous-plan.md).
+- **Grabaciones.** Desde el historial de In Live, el instructor puede revisar las ediciones listas y elegir el alcance de publicación. Las compartidas con toda la organización aparecen en el dashboard, incluso para miembros sin matrícula. [Grabaciones de webinars](docs/live-recordings.md).
+- **Cambios en `main`.** La agenda inteligente permite proponer y programar el calendario completo de un curso síncrono o taller híbrido. También se habilitó la asignación de cursos propios de Architect sin compra comercial. [Agenda inteligente](https://github.com/DevOps-043/SofLIA-Academy/blob/5e9d2b2ae186e9fffc3d7d5fc128b95f9683fcf8/docs/agenda-inteligente.md) y [asignación de cursos](https://github.com/DevOps-043/SofLIA-Academy/commit/44d302a3789c47933e6559b0ad7c2019ffa0ee85).
+- **Cambios en desarrollo local.** El menú de cuenta, los controles de administración y empresa, las tarjetas de rutas, el reproductor de vídeo, los cuestionarios y los controles de lectura se están actualizando.
 
 ## Instalacion local
 
@@ -369,7 +354,7 @@ Netlify ejecuta funciones tradicionales y programadas desde `netlify/functions`.
 | `process-security-alerts` | bajo demanda/programable | Procesar alertas de seguridad |
 | `transcode-video-background` | background | Transcoding HLS via FFmpeg |
 
-La configuracion de schedules vive en `netlify.toml`.
+La programación de estos jobs vive en `netlify.toml`. La importación de grabaciones de Zoom se ejecuta por separado mediante GitHub Actions. [Flujo de importación](.github/workflows/live-recording-importer.yml).
 
 ## Internacionalizacion
 
@@ -458,23 +443,9 @@ npm run type-check:features --workspace=apps/web
 
 - [Ciclo de vida de usuarios y membresías](docs/operations/ciclo-de-vida-de-usuarios.md).
 
-- `AGENTS.md`: reglas de trabajo para agentes/codex.
-- `docs/ARQUITECTURA-COMPLETA.md`: contexto historico de arquitectura.
-- `docs/PRD_MASTER.md`: requerimientos de producto.
-- `docs/tech-debt/`: deuda tecnica y auditorias.
-- `docs/codex-tasks/`: backlog tecnico por areas.
-
-## Estado del repositorio
-
-Snapshot al actualizar este README:
-
-- Feature folders web: 17.
-- API route files en `apps/web/src/app/api`: aproximadamente 493.
-- Migraciones Supabase: 78.
-- Documentos en `docs`: aproximadamente 169.
-- Netlify Functions activas: jobs de lecciones, inbox, TTS, privacidad, seguridad, video, recordatorios y notificaciones.
-
-Estos numeros son orientativos; el codigo y las migraciones son la fuente de verdad.
+- [Diseño de Academy](docs/SOFIA_DESIGN_SYSTEM.md).
+- [Cursos y actividades](docs/SOFLIA_CURSOS_ACTIVIDADES.md).
+- [Deuda técnica](docs/tech-debt/README.md).
 
 ---
 
